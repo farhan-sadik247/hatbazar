@@ -30,5 +30,6 @@ export function describeLedgerError(message: string): string {
     return `${code} cannot go below zero. Nothing was moved.`;
   }
   if (message.startsWith("unbalanced")) return "The payment did not balance and was refused. Nothing was moved.";
+  if (message.startsWith("already posted")) return "This payment has already been posted. Nothing was moved twice.";
   return "The payment could not be posted. Nothing was moved.";
 }

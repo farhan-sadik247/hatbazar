@@ -103,7 +103,7 @@ export const codeHash = (userId: string, code: string) =>
 
 ## 4. Core database (every group)
 
-**Source of truth:** [`supabase/migrations/20261129161501_core_foundation.sql`](../supabase/migrations/20261129161501_core_foundation.sql), tested by `tests/core/foundation.test.ts` (runs the migration on PGlite, so `npm test` needs no Docker and no cloud database). Read the file; this section only summarises it.
+**Source of truth:** the files in [`supabase/migrations/`](../supabase/migrations/) (`core_foundation`, then `core_post_once`), tested by `tests/core/foundation.test.ts` (runs the migration on PGlite, so `npm test` needs no Docker and no cloud database). Read the file; this section only summarises it.
 
 | Piece | What it guarantees |
 |---|---|
@@ -113,10 +113,10 @@ export const codeHash = (userId: string, code: string) =>
 | `ledger_entries` | One side per line, never negative |
 | `audit_log` | Who, what, when, which rule |
 | Append-only triggers | `UPDATE` and `DELETE` on `ledger_entries` and `audit_log` raise an error. (`TRUNCATE` is allowed so the seed can reset test data.) |
-| `post_transaction(p_txn_id, p_entries)` | The only way money moves. Refuses unbalanced entries, unknown accounts, fractions, and any account going below zero unless `may_go_negative`. Locks the accounts it touches so two payments cannot overspend together |
+| `post_transaction(p_txn_id, p_entries)` | The only way money moves. Posts each transaction id **once only** (locks the transaction row, refuses an id that already has ledger lines, has no row, or is `failed`). Refuses unbalanced entries, unknown accounts, fractions, and any account going below zero unless `may_go_negative`. Locks the accounts it touches so two payments cannot overspend together |
 | `balances` view | `SUM(credit) − SUM(debit)` per account. There is no balance column |
 
-Errors from `post_transaction()` start with `unbalanced:`, `bad entry:` or `insufficient:<account>`. `lib/core/ledger.ts` wraps the call; `describeLedgerError()` turns these into screen messages.
+Errors from `post_transaction()` start with `unbalanced:`, `bad entry:`, `already posted:` or `insufficient:<account>`. `lib/core/ledger.ts` wraps the call; `describeLedgerError()` turns these into screen messages.
 
 ### Grants: nothing is automatic
 

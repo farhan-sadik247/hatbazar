@@ -80,6 +80,29 @@ describe("post_transaction", () => {
     expect(await balance("W-01711000002")).toBe(before);
   });
 
+  it("posts each transaction id only once (no double posting)", async () => {
+    await addTxn("TWCEAAAA");
+    const entries = [D("W-01711000001", 100), C("W-01711000002", 100)];
+    await post("TWCEAAAA", entries);
+    const before = await balance("W-01711000002");
+    await expect(post("TWCEAAAA", entries)).rejects.toThrow(/already posted: TWCEAAAA/);
+    expect(await balance("W-01711000002")).toBe(before);
+  });
+
+  it("refuses an id with no transaction row", async () => {
+    await expect(post("NQRQWAAA", [D("W-01711000001", 10), C("W-01711000002", 10)])).rejects.toThrow(
+      /no transaction NQRQWAAA/,
+    );
+  });
+
+  it("refuses to post a failed transaction", async () => {
+    await pg.query(
+      `insert into public.transactions (id, product_line, txn_type, amount, channel, city, status)
+       values ('FAXLAAAA', 'wallet', 'send', 10, 'web', 'Dhaka', 'failed')`,
+    );
+    await expect(post("FAXLAAAA", [D("W-01711000001", 10), C("W-01711000002", 10)])).rejects.toThrow(/is failed/);
+  });
+
   it("lets issuance go negative (it is the source of test e-money)", async () => {
     expect(await balance("SYS-ISSUE")).toBe(-500000);
   });
