@@ -69,7 +69,6 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 | # | Decision | Proposed | Owner | Due |
 |---|---|---|---|---|
 | D1 | Wallet fees (send, cash-out, merchant pay) | Send Tk 5 flat; cash-out 1% min Tk 10; merchant pay free | Product leads G1, G2 | Before build step 2 |
-| D2 | Daily send limit per tier | Full Tk 25,000; basic Tk 5,000 | G1 product lead | Before step 4 |
 | D3 | Merchant settlement fee | 1% of takings, paid by the shop | G2 product lead | Before step 3 |
 | D4 | Delivery fee and COD charge | Dhaka Tk 60, elsewhere Tk 120; COD Tk 20 | G3 product lead | Before step 2 |
 | D5 | Bazar commission | 5% of item subtotal, from the seller's share | G4 product lead | Before step 2 |
@@ -86,6 +85,7 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 | — | Stack: Next.js (App Router, TypeScript) + Supabase Postgres, one website that installs on a phone | |
 | — | Login: PIN step, then a one-time code shown on screen (no SMS) | |
 | — | One repository, one website, branches per group (`WORKFLOW.md`) | |
+| D2 | Send limits: Tk 25,000 a day (basic tier Tk 5,000) and Tk 3,00,000 a calendar month | 2026-11-30 |
 
 ## 7. Working rhythm
 
