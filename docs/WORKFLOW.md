@@ -44,7 +44,7 @@ main                      always deployable; production site deploys from here
 
 1. Open a draft PR early; title starts with the area: `g1: Add cash-out confirm screen`.
 2. Paste the PR checklist from `CONVENTIONS.md`.
-3. CI must pass: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+3. The `ci` check must pass (it runs `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`; run them locally first).
 4. Reviews: one approving review from the area owner (plus a core reviewer if `lib/core`, `components/` or `supabase/` changed), then the PM's code-owner review.
 5. **Only the PM merges** (squash and merge) into `main`. Delete the branch.
 
@@ -54,7 +54,7 @@ Every merge to `main` deploys the live site (Vercel). Every PR gets its own prev
 
 - Target: default branch (`main`). Enforcement: Active.
 - Bypass list: **Repository admin** only (the PM). Teammates are collaborators with **Write**, never Admin.
-- Rules: Restrict updates · Restrict deletions · Block force pushes · Require a pull request (1 approval, review from Code Owners) · Require status checks `typecheck`, `lint`, `test`, `build` once CI exists.
+- Rules: Restrict updates · Restrict deletions · Block force pushes · Require a pull request (1 approval, review from Code Owners) · Require status check **`ci`** (from `.github/workflows/ci.yml`: type-check, lint, test, build).
 - Result: nobody but the PM can push to or merge into `main`; everyone else works on branches and opens pull requests.
 
 ## 5. Database changes without collisions
