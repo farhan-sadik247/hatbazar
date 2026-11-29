@@ -52,7 +52,9 @@ export async function requireSession(): Promise<Session & Required<Pick<SessionD
 export async function requireRole(...roles: string[]) {
   const s = await requireSession();
   if (!roles.includes(s.role)) {
-    throw new ApiError(403, "forbidden", `This needs a ${roles.join(" or ")} account. You are signed in as ${s.role}.`);
+    const need = roles.join(" or ");
+    const article = /^[aeiou]/.test(need) ? "an" : "a";
+    throw new ApiError(403, "forbidden", `This needs ${article} ${need} account. You are signed in as ${s.role}.`);
   }
   return s;
 }
