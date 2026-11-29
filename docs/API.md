@@ -175,13 +175,15 @@ Fees live in `lib/wallet/fees.ts` (one place). Amounts are whole taka, Tk 1 to T
 ```json
 {
   "quote_id": "6f0c…", "type": "send",
-  "to": { "wallet_id": "01711000002", "name": "Tanvir Hasan", "role": "customer", "city": "Chattogram" },
+  "to": { "wallet_id": "01711000002", "name": "Tanvir H." },
   "amount": 500, "fee": 5, "fee_rule": "Tk 5 flat", "total": 505,
   "balance_before": 5000, "balance_after": 4495, "enough_balance": true,
   "expires_in": 300, "next": "POST /api/v1/payments/confirm with this quote_id and your PIN"
 }
 ```
-Errors: `403` wrong role for this type · `422` unknown counterparty, paying yourself, bad amount.
+The other person's name is masked ("Tanvir H."); shops and agents show their full trading name. Role and city are not returned, and an unknown id and an id of the wrong kind get the same `422` answer, so quotes cannot be used to build a list of customers.
+
+Errors: `403` wrong role for this type · `422` unknown counterparty, paying yourself, bad amount · `429 too_many_quotes` after 30 quotes in 10 minutes.
 
 ### `POST /api/v1/payments/confirm`
 ```json

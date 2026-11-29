@@ -18,6 +18,13 @@ export const QUOTE_TTL_SECONDS = 300;
 /** Wrong PINs allowed on one quote before it is cancelled. */
 export const QUOTE_MAX_PIN_TRIES = 3;
 
+/**
+ * Quotes one account may ask for in a window. Each quote looks up a wallet id, so this
+ * stops anyone stepping through numbers to collect who has a wallet.
+ */
+export const QUOTE_MAX_PER_WINDOW = 30;
+export const QUOTE_WINDOW_MINUTES = 10;
+
 export function feeFor(type: PaymentType, amount: number): number {
   const f = FEES[type];
   if (f.kind === "flat") return f.value;

@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { entryError } from "@/lib/core/ledger-rules";
 import { feeFor, quote } from "@/lib/wallet/fees";
-import { channelFor, entriesFor, parseCounterparty, txnFields, type Party } from "@/lib/wallet/postings";
+import { channelFor, displayName, entriesFor, parseCounterparty, txnFields, type Party } from "@/lib/wallet/postings";
 import { freshDb } from "../helpers/pg";
 
 const customer: Party = { id: "c1", wallet_id: "01711000001", role: "customer", city: "Dhaka", name: "Farzana" };
@@ -84,6 +84,19 @@ describe("transaction fields for the export", () => {
 
   it("cash-in is filed under the customer's city, not the agent's", () => {
     expect(txnFields("cash_in", agent, friend, "web").city).toBe("Chattogram");
+  });
+});
+
+describe("names shown on a quote", () => {
+  it("masks a person's surname, so quotes cannot build a directory", () => {
+    expect(displayName("Tanvir Hasan", "customer")).toBe("Tanvir H.");
+    expect(displayName("Md. Farhan Sadik", "customer")).toBe("Md. S.");
+    expect(displayName("Rokeya", "customer")).toBe("Rokeya");
+  });
+
+  it("keeps shop and agent trading names in full (they are on the sign)", () => {
+    expect(displayName("Tong Cha Corner", "merchant")).toBe("Tong Cha Corner");
+    expect(displayName("Hatbazar Point Mirpur", "agent")).toBe("Hatbazar Point Mirpur");
   });
 });
 

@@ -5,8 +5,16 @@ import { ApiError } from "../core/errors";
 import { describeLedgerError } from "../core/ledger-rules";
 import { transfer } from "../core/mock-mfs";
 import { recordTransaction, type AuditLine } from "../core/record";
-import { FEES, QUOTE_MAX_PIN_TRIES, QUOTE_TTL_SECONDS, quote, type PaymentType } from "./fees";
-import { ROLES, channelFor, entriesFor, mainAccount, parseCounterparty, txnFields, type Party } from "./postings";
+import {
+  FEES,
+  QUOTE_MAX_PER_WINDOW,
+  QUOTE_MAX_PIN_TRIES,
+  QUOTE_TTL_SECONDS,
+  QUOTE_WINDOW_MINUTES,
+  quote,
+  type PaymentType,
+} from "./fees";
+import { ROLES, channelFor, displayName, entriesFor, mainAccount, parseCounterparty, txnFields, type Party } from "./postings";
 
 type SignedIn = { userId: string; walletId: string; role: string };
 
@@ -37,6 +45,18 @@ export async function createQuote(
   if (me.role !== roles.payer) {
     throw new ApiError(403, "forbidden", `${FEES[body.type].label} is done from a ${roles.payer} account.`);
   }
+  // Each quote looks up a wallet id: cap them so ids cannot be stepped through.
+  const since = new Date(Date.now() - QUOTE_WINDOW_MINUTES * 60_000).toISOString();
+  const { count, error: cntErr } = await db()
+    .from("payment_quotes")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", me.userId)
+    .gte("created_at", since);
+  if (cntErr) throw new Error(cntErr.message);
+  if ((count ?? 0) >= QUOTE_MAX_PER_WINDOW) {
+    throw new ApiError(429, "too_many_quotes", `Too many payment quotes. Wait ${QUOTE_WINDOW_MINUTES} minutes and try again.`);
+  }
+
   const walletId = parseCounterparty(body.to);
   const hint = `Enter ${roles.noun === "wallet" ? "a" : "the"} ${roles.noun} id, for example ${roles.example}.`;
   if (!walletId) throw new ApiError(422, "validation", "Some fields need fixing.", { to: hint });
@@ -72,7 +92,8 @@ export async function createQuote(
   return {
     quote_id: saved.id,
     type: body.type,
-    to: { wallet_id: to.wallet_id, name: to.name, role: to.role, city: to.city },
+    // Masked name only: enough to check the person, not enough to build a directory.
+    to: { wallet_id: to.wallet_id, name: displayName(to.name, to.role) },
     amount: q.amount,
     fee: q.fee,
     fee_rule: feeRule(body.type),
@@ -209,7 +230,7 @@ export async function confirmQuote(me: SignedIn, body: { quote_id: string; pin: 
     amount: q.amount,
     fee: q.fee,
     total: q.total,
-    to: { wallet_id: to.wallet_id, name: to.name },
+    to: { wallet_id: to.wallet_id, name: displayName(to.name, to.role) },
     balance: await balanceOf(mainAccount(payer)),
   };
 }
