@@ -5,7 +5,7 @@
 - Tablet or second phone: merchant `01911000001` signed in on `/merchant`, QR visible, facing the room.
 - Phone: Hatbazar installed, customer `01711000001` signed out, balance above Tk 500.
 - Laptop: ops desk `01511000001` on Overview, Audit log, Export; Looker Studio open.
-- Backup: local server and hotspot.
+- Backup: phone hotspot, and `npm run dev` on a laptop if the hosted site is down.
 
 ## The ten minutes
 

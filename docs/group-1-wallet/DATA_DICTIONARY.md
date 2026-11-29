@@ -4,7 +4,7 @@ Owner: data and analytics lead. Ships with the CSV (deliverable 5) and drives th
 
 ## Export: `transactions.csv`
 
-The whole site writes **one** `transactions.csv` (columns listed in `../STACK.md`). Group 1's rows are `product_line = wallet`, plus `merchant_pay` rows (`product_line = merchant`) because paying a shop is a wallet must-have. Set-up `float_issue` rows are excluded. Produced by `pnpm export` or Ops desk → Export → Write.
+The whole site writes **one** `transactions.csv` (columns listed in `../STACK.md`). Group 1's rows are `product_line = wallet`, plus `merchant_pay` rows (`product_line = merchant`) because paying a shop is a wallet must-have. Set-up `float_issue` rows are excluded. Produced by `npm run export` or Ops desk → Export → Write.
 
 | Column | Type | Allowed values | Blank? | Used for |
 |---|---|---|---|---|

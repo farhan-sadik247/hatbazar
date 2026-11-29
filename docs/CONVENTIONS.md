@@ -5,7 +5,7 @@ How every Hatbazar group writes, names, reviews and ships code in the one shared
 ## Language and tooling
 
 - TypeScript everywhere (`strict: true`). No `any` in code that touches money.
-- Node.js 20 LTS or newer, `pnpm` (or `npm`, but one per repo).
+- Node.js 22 or newer and **npm** (commit `package-lock.json`; do not use pnpm or yarn).
 - Format with Prettier, lint with ESLint (Next.js config). CI runs both on every pull request.
 
 ## Naming

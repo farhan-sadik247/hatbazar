@@ -9,7 +9,7 @@ All four groups build **one website in one repository**, on the same stack and t
 | Website + installable wallet | **Next.js** (App Router) + **TypeScript** | One codebase serves the laptop website and the phone wallet |
 | Styling | **Tailwind CSS** with the tokens in `DESIGN.md`; **Lucide** icons; **Anek Bangla** via `next/font` | Consistent look across groups |
 | Server logic | Next.js **Server Actions** and **Route Handlers**, files under `lib/` marked `import 'server-only'` | "Screens display, the server decides" |
-| Database | **Supabase Postgres** (cloud for the demo, `supabase start` locally as backup) | Real transactions, triggers, functions |
+| Database | **Supabase Postgres, cloud only** (free tier; no Docker needed). The Supabase CLI is used only to link the project and push migrations | Real transactions, triggers, functions |
 | Money posting | One Postgres function, `post_transaction()` | Debits = credits and no-negative enforced in one place |
 | Sessions | **iron-session** (encrypted httpOnly cookie) | Simple, no third-party auth needed |
 | PIN hashing | Node `crypto.scrypt` with a 16-byte salt | Built in, works on Vercel |
@@ -50,7 +50,7 @@ lib/
   shop/                cart, checkout, payment validation, order states, shop rules           ← G3 + G4
   bazar/               listings, escrow release                                               ← G4
 supabase/migrations/   YYYYMMDDHHMM_<core|g1|g2|g3|g4>_<what>.sql
-scripts/seed/          core.ts, wallet.ts, merchant.ts, store.ts, bazar.ts  (run by `pnpm seed`)
+scripts/seed/          core.ts, wallet.ts, merchant.ts, store.ts, bazar.ts  (run by `npm run seed`)
 scripts/export.ts
 tests/                 core/, wallet/, merchant/, shop/, bazar/
 public/sw.js, public/icons/
@@ -279,7 +279,7 @@ Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending i
 ## 8. Export → Google Sheets → Looker Studio
 
 - `lib/export.ts` builds one row per transaction from `transactions` (+ `orders` for shops). It never reads `users.name`, devices, OTPs, PIN hashes or `vault`.
-- Ops desk button "Write export" (and `pnpm export`) writes `transactions.csv`, `data_dictionary.csv` and `data_dictionary.md` to Supabase Storage or `public/export`, served read-only at `/export/transactions.csv`.
+- Ops desk button "Write export" (and `npm run export`) writes `transactions.csv`, `data_dictionary.csv` and `data_dictionary.md` to Supabase Storage or `public/export`, served read-only at `/export/transactions.csv`.
 - Google Sheet: `=IMPORTDATA("https://<site>/export/transactions.csv")`. Looker Studio connects to that Sheet.
 - Times exported as `YYYY-MM-DDTHH:MM:SS+06:00`.
 
@@ -290,14 +290,21 @@ Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending i
 ## 10. Running it
 
 ```bash
-pnpm install
+npm install
 cp .env.example .env.local          # fill SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET
-supabase start                      # local Postgres (needs Docker) — or use the cloud project
-supabase db reset                   # applies supabase/migrations
-pnpm seed                           # test accounts + 300+ transactions
-pnpm dev                            # http://localhost:3000
-pnpm export                         # writes the CSV and dictionary
-pnpm test
+npm run dev                         # http://localhost:3000
+npm test
+
+# core team only (they change the shared cloud database):
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npm run db:push                     # applies supabase/migrations to the cloud project
+npm run seed                        # test accounts + 300+ transactions
+npm run export                      # writes the CSV and dictionary
 ```
 
-Before every checkpoint: open the cloud Supabase project (free projects pause after a week idle) and run the demo once on the local copy too.
+Rules for a shared cloud database:
+
+- Only the core team runs `db:push` and `seed` on the shared project; a seed resets everyone's data.
+- Teammates who want to experiment create their own free Supabase project (2 per account) and point their own `.env.local` at it.
+- Before every checkpoint, open the shared project (free projects pause after a week idle).

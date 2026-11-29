@@ -7,7 +7,7 @@ Owner: project manager with the whole group. Rehearse once as a group before dem
 - Laptop: ops desk signed in as `01511000001`, tabs open on Overview, Audit log, Export, and the Looker Studio dashboard.
 - Phone: Hatbazar installed from `/app`, signed out. Customer `01711000001` (PIN 1234) has enough balance.
 - Second customer for receiving: `01711000002`.
-- Backup: local copy running (`supabase start`, `pnpm dev`), and a phone hotspot.
+- Backup: phone hotspot, and `npm run dev` on a laptop if the hosted site is down (the database is in the cloud).
 - Do not release or reject holds belonging to other groups.
 
 ## The ten minutes
@@ -23,7 +23,7 @@ Owner: project manager with the whole group. Rehearse once as a group before dem
 | 8:00 | Data | Ops → Export → Write, then the dashboard | Point at transaction count, success rate or held-by-rule chart; say the number |
 | 9:30 | Product lead | — | The decision in the memo, in one sentence |
 
-If the network fails: switch to the local server. The transaction must still be made live and found in the ledger and log. A recording does not count.
+If the network fails: switch to the hotspot and the laptop's `npm run dev`. The transaction must still be made live and found in the ledger and log. A recording does not count.
 
 ## Defence: one question per member
 

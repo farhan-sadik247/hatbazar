@@ -7,7 +7,7 @@ Each group runs its own ten minutes with its own live transaction.
 - Laptop A: shopper `01711000001` signed out, on `/store` (G3) or `/bazar` (G4).
 - Laptop B (or second browser): ops desk `01511000001` on Orders, Audit log, Export; Looker Studio filtered to the group's `product_line`.
 - G4 only: seller `01611000001` signed in on `/seller`.
-- Backup: local server and hotspot.
+- Backup: phone hotspot, and `npm run dev` on a laptop if the hosted site is down.
 
 ## Group 3: Store
 

@@ -21,25 +21,24 @@ Repository: <https://github.com/farhan-sadik247/hatbazar>
 
 ## Run it locally
 
-Requirements: Node.js 20+, pnpm, Docker and the Supabase CLI.
+Requirements: Node.js 22+ and npm. No Docker: the database is a free Supabase cloud project.
 
 ```bash
 git clone https://github.com/farhan-sadik247/hatbazar.git
 cd hatbazar
-pnpm install
-cp .env.example .env.local      # fill in the four values below
-supabase start                  # local Postgres
-supabase db reset               # tables, post_transaction(), triggers, vault, RLS
-pnpm seed                       # test accounts + 300+ transactions per product over 21 days
-pnpm dev                        # http://localhost:3000
+npm install
+cp .env.example .env.local      # fill in the four values below (Supabase → Project Settings → API)
+npm run db:push                 # core team only: applies supabase/migrations to the cloud project
+npm run seed                    # core team only: test accounts + 300+ transactions per product over 21 days
+npm run dev                     # http://localhost:3000
 ```
 
 `.env.local`:
 
 ```
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_SERVICE_ROLE_KEY=<from `supabase status`>
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service_role / secret key from Project Settings → API>
 SESSION_SECRET=<32+ random characters>
 ```
 
@@ -68,9 +67,9 @@ Mock payment page for Store and Bazar ("Hatbazar Pay"): test MFS number `0170000
 ## Seed, export, test
 
 ```bash
-pnpm seed        # resets data; replays 21 days through the real rules (fixed random seed)
-pnpm export      # writes the CSV + dictionary (also: Ops desk → Export → Write)
-pnpm test        # fees, rules, ledger, login, orders
+npm run seed      # resets data; replays 21 days through the real rules (fixed random seed)
+npm run export    # writes the CSV + dictionary (also: Ops desk → Export → Write)
+npm test          # fees, rules, ledger, login, orders
 ```
 
 | Group | Google Sheet | Looker Studio (filter `product_line`) |

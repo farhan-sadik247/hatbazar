@@ -97,8 +97,8 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 
 | Risk | What we do |
 |---|---|
-| Supabase free project pauses after a week idle | Open it before every checkpoint; keep the local copy (`supabase start`) working |
-| Network fails on demo day | Run locally; the brief allows it as long as the transaction is made live |
+| Supabase free project pauses after a week idle | Open it before every checkpoint and the day before demo day |
+| Network fails on demo day | The database is in the cloud, so the site always needs internet: bring a phone hotspot as backup, and run `npm run dev` on a laptop on the hotspot if the hosted site is unreachable |
 | Screens drift from the design | Front-end owners review each other's PRs against `DESIGN.md` |
 | Groups break each other's code on `main` | CODEOWNERS reviews, CI on every PR, preview deploys, branch protection (`WORKFLOW.md`) |
 | Two groups edit the same migration or table | Migrations prefixed by area; core tables only via `core/` PRs |
