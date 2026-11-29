@@ -16,10 +16,17 @@ export type City = (typeof CITIES)[number];
 export const AUTH = {
   /** One-time code lifetime. */
   otpTtlSeconds: 180,
-  /** Wrong codes allowed before the code is deleted and the user must start again. */
+  /** Wrong codes allowed per sign-in (kept across resends) before the user must start again. */
   otpMaxTries: 3,
-  /** Wrong PINs allowed per wallet inside the window before sign-in is paused. */
-  pinMaxFailures: 5,
+  /** Codes that can be sent per sign-in (first one + resends) before the PIN is needed again. */
+  otpMaxSends: 3,
+  /** Wrong PINs per wallet from one device inside the window. */
+  pinDeviceMax: 5,
+  /**
+   * Wrong PINs per wallet from all devices the owner has never used. A device the owner
+   * has signed in from is not blocked by this cap, so a stranger cannot lock the owner out.
+   */
+  pinWalletMax: 20,
   pinWindowMinutes: 15,
   /** Signed-in session lifetime. */
   sessionHours: 8,

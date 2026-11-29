@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { audit } from "./audit";
 import { AUTH } from "./config";
-import { hashPin, newOtp, otpHash, pinMatches, sameHash } from "./crypto";
+import { hashPin, newOtp, otpHash, pinMatches } from "./crypto";
 import { ApiError } from "./http";
 import { ekyc } from "./kyc";
 import type { LoginBody, RegisterBody } from "./schemas";
@@ -72,41 +72,44 @@ export async function register(body: RegisterBody): Promise<PublicUser> {
   };
 }
 
-async function recentPinFailures(walletId: string): Promise<number> {
-  const since = new Date(Date.now() - AUTH.pinWindowMinutes * 60_000).toISOString();
-  const { count, error } = await db()
-    .from("audit_log")
-    .select("id", { count: "exact", head: true })
-    .eq("actor", walletId)
-    .eq("action", "login_pin_failed")
-    .gte("at", since);
-  if (error) throw new Error(error.message);
-  return count ?? 0;
-}
-
-async function issueOtp(userId: string): Promise<string> {
+/** Issue a code through the database so the send counter and tries cannot be raced or reset. */
+async function issueOtp(userId: string, fresh: boolean): Promise<string> {
   const code = newOtp();
-  const { error } = await db()
-    .from("otps")
-    .upsert({
-      user_id: userId,
-      otp_hash: otpHash(userId, code),
-      expires_at: new Date(Date.now() + AUTH.otpTtlSeconds * 1000).toISOString(),
-      tries: 0,
-    });
+  const { data, error } = await db().rpc("otp_issue", {
+    p_user_id: userId,
+    p_hash: otpHash(userId, code),
+    p_ttl_seconds: AUTH.otpTtlSeconds,
+    p_fresh: fresh,
+    p_max_sends: AUTH.otpMaxSends,
+  });
   if (error) throw new Error(error.message);
+  if (data === "no_login") {
+    throw new ApiError(409, "no_login_in_progress", "There is no code to resend. Start with POST /api/v1/auth/login.");
+  }
+  if (data === "too_many_sends") {
+    throw new ApiError(429, "too_many_codes", `${AUTH.otpMaxSends} codes were sent. Sign in again with your PIN.`);
+  }
   return code;
 }
 
 /** Step 1: wallet id + PIN. On success a one-time code is issued and the session waits for it. */
-export async function loginWithPin(session: Session, body: LoginBody): Promise<{ otp: string }> {
-  if ((await recentPinFailures(body.wallet_id)) >= AUTH.pinMaxFailures) {
-    await audit(body.wallet_id, "login_locked", { detail: `${AUTH.pinMaxFailures} wrong PINs in ${AUTH.pinWindowMinutes} minutes` });
-    throw new ApiError(
-      429,
-      "too_many_attempts",
-      `Too many wrong PINs. Wait ${AUTH.pinWindowMinutes} minutes and try again.`,
-    );
+export async function loginWithPin(session: Session, body: LoginBody, device: string): Promise<{ otp: string }> {
+  // Reserve this attempt under a per-wallet lock before checking the PIN (see core_auth_hardening.sql).
+  const { data: gate, error: gerr } = await db()
+    .rpc("pin_gate", {
+      p_wallet_id: body.wallet_id,
+      p_device: device,
+      p_window_minutes: AUTH.pinWindowMinutes,
+      p_device_max: AUTH.pinDeviceMax,
+      p_wallet_max: AUTH.pinWalletMax,
+    })
+    .single<{ allowed: boolean; reason: string | null; reservation_id: number | null }>();
+  if (gerr) throw new Error(gerr.message);
+  if (!gate.allowed) {
+    await audit(body.wallet_id, "login_locked", {
+      detail: gate.reason === "device" ? "too many wrong PINs from this device" : "too many wrong PINs from new devices",
+    });
+    throw new ApiError(429, "too_many_attempts", `Too many wrong PINs. Wait ${AUTH.pinWindowMinutes} minutes and try again.`);
   }
 
   const { data: user, error } = await db()
@@ -117,12 +120,19 @@ export async function loginWithPin(session: Session, body: LoginBody): Promise<{
   if (error) throw new Error(error.message);
 
   if (!user || !pinMatches(body.pin, user.pin_salt, user.pin_hash)) {
+    // The reservation stays and counts as one failure.
     await audit(body.wallet_id, "login_pin_failed", { detail: user ? "wrong PIN" : "unknown wallet id" });
     // Same answer either way, so the API does not reveal which wallet ids exist.
     throw new ApiError(401, "invalid_credentials", "The wallet id or PIN is not right. Check both and try again.");
   }
 
-  const code = await issueOtp(user.id);
+  // Right PIN: this attempt is not a failure.
+  if (gate.reservation_id !== null) {
+    const { error: okErr } = await db().rpc("pin_ok", { p_reservation_id: gate.reservation_id });
+    if (okErr) throw new Error(okErr.message);
+  }
+
+  const code = await issueOtp(user.id, true);
   session.userId = undefined;
   session.walletId = undefined;
   session.role = undefined;
@@ -132,51 +142,53 @@ export async function loginWithPin(session: Session, body: LoginBody): Promise<{
   return { otp: code };
 }
 
-/** Issue a fresh code for the sign-in in progress. */
+/** A new code for the sign-in in progress. Wrong-code tries carry over; resends are capped. */
 export async function resendOtp(session: Session): Promise<{ otp: string }> {
   const p = session.pending;
   if (!p) throw new ApiError(409, "no_login_in_progress", "Start with POST /api/v1/auth/login.");
-  const code = await issueOtp(p.userId);
+  let code: string;
+  try {
+    code = await issueOtp(p.userId, false);
+  } catch (err) {
+    if (err instanceof ApiError) {
+      session.pending = undefined;
+      await session.save();
+      await audit(p.walletId, "otp_resend_refused", { detail: err.code });
+    }
+    throw err;
+  }
   session.pending = { ...p, exp: Date.now() + AUTH.otpTtlSeconds * 1000 };
   await session.save();
   await audit(p.walletId, "otp_resent");
   return { otp: code };
 }
 
-/** Step 2: the one-time code. On success the session is signed in; the code is deleted. */
+/** Step 2: the one-time code. Checked atomically in the database; on success the code is deleted. */
 export async function verifyOtp(session: Session, code: string, device: string): Promise<PublicUser> {
   const p = session.pending;
   if (!p) throw new ApiError(409, "no_login_in_progress", "Start with POST /api/v1/auth/login.");
 
-  const { data: row, error } = await db().from("otps").select("*").eq("user_id", p.userId).maybeSingle();
+  const { data: res, error } = await db()
+    .rpc("otp_attempt", { p_user_id: p.userId, p_hash: otpHash(p.userId, code), p_max_tries: AUTH.otpMaxTries })
+    .single<{ status: "ok" | "invalid" | "locked" | "expired" | "missing"; tries_left: number }>();
   if (error) throw new Error(error.message);
 
-  const restart = async (message: string) => {
-    await db().from("otps").delete().eq("user_id", p.userId);
-    session.pending = undefined;
-    await session.save();
-    throw new ApiError(401, "otp_expired", message);
-  };
-
-  if (!row) return restart("This code has expired or was already used. Sign in again for a new code.");
-  if (new Date(row.expires_at).getTime() < Date.now()) {
-    await audit(p.walletId, "login_otp_failed", { detail: "expired" });
-    return restart("This code has expired. Sign in again for a new code.");
-  }
-  if (!sameHash(row.otp_hash, otpHash(p.userId, code))) {
-    const tries = row.tries + 1;
-    await audit(p.walletId, "login_otp_failed", { detail: `wrong code, try ${tries} of ${AUTH.otpMaxTries}` });
-    if (tries >= AUTH.otpMaxTries) {
-      return restart(`${AUTH.otpMaxTries} wrong codes. Sign in again for a new code.`);
-    }
-    await db().from("otps").update({ tries }).eq("user_id", p.userId);
-    throw new ApiError(401, "otp_invalid", `That code is not right. ${AUTH.otpMaxTries - tries} tries left.`, {
+  if (res.status === "invalid") {
+    await audit(p.walletId, "login_otp_failed", { detail: `wrong code, ${res.tries_left} tries left` });
+    throw new ApiError(401, "otp_invalid", `That code is not right. ${res.tries_left} tries left.`, {
       otp: "That code is not right.",
     });
   }
-
-  // Correct: the code is used up.
-  await db().from("otps").delete().eq("user_id", p.userId);
+  if (res.status !== "ok") {
+    session.pending = undefined;
+    await session.save();
+    await audit(p.walletId, "login_otp_failed", { detail: res.status });
+    const message =
+      res.status === "locked"
+        ? `${AUTH.otpMaxTries} wrong codes. Sign in again with your PIN.`
+        : "This code has expired or was already used. Sign in again with your PIN.";
+    throw new ApiError(401, "otp_expired", message);
+  }
 
   const { data: user, error: uerr } = await db().from("users").select(PUBLIC_COLUMNS).eq("id", p.userId).single();
   if (uerr) throw new Error(uerr.message);

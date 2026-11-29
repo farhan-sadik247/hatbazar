@@ -31,7 +31,7 @@ Every error, on every endpoint:
 | 409 | `wallet_taken`, `no_login_in_progress` | Conflicts with the current state |
 | 415 | `unsupported_media_type` | Not sent as JSON |
 | 422 | `validation`, `kyc_refused` | Fields need fixing (`fields` says which) |
-| 429 | `too_many_attempts` | 5 wrong PINs for one wallet in 15 minutes |
+| 429 | `too_many_attempts`, `too_many_codes` | Too many wrong PINs, or too many codes sent for one sign-in |
 | 500 | `internal` | Server error; nothing was changed |
 
 ## Step 0: health
@@ -52,7 +52,16 @@ No sign-in. Checks the server can reach Supabase and that the ledger balances.
 
 ## Step 1: auth
 
-Sign-in is two steps: **PIN, then a one-time code**. The PIN is checked against a salted scrypt hash; the code is stored only as a SHA-256 hash, lasts 3 minutes, allows 3 tries, and is deleted once used. Test money has no SMS, so the code comes back in the login response as `mock_sms` (turn this off with `HATBAZAR_SHOW_OTP=false`).
+Sign-in is two steps: **PIN, then a one-time code**. The PIN is checked against a salted scrypt hash; the code is stored only as a SHA-256 hash, lasts 3 minutes and is deleted once used.
+
+**Limits** (checked inside the database under a lock, so parallel requests cannot race past them):
+
+| Limit | Value | After the limit |
+|---|---|---|
+| Wrong codes per sign-in | 3, **kept across resends** | Code deleted; enter the PIN again |
+| Codes sent per sign-in (first + resends) | 3 | `429 too_many_codes`; enter the PIN again |
+| Wrong PINs per wallet from one device | 5 per 15 minutes | `429 too_many_attempts` for that device |
+| Wrong PINs per wallet from devices the owner never used | 20 per 15 minutes | `429` for new devices only. **The owner's known devices still get in**, so a stranger cannot lock the owner out | Test money has no SMS, so the code comes back in the login response as `mock_sms` (turn this off with `HATBAZAR_SHOW_OTP=false`).
 
 ### `POST /api/v1/auth/register`
 Opens a **customer** wallet with mock e-KYC. Agents, merchants, sellers and the ops desk are created by the seed script.
@@ -88,7 +97,7 @@ Creates, in one database transaction: the user, the `W-<wallet_id>` ledger accou
 { "status": "otp_required", "next": "POST /api/v1/auth/verify-otp", "expires_in": 180,
   "mock_sms": { "otp": "482915", "note": "Shown because test money has no SMS gateway." } }
 ```
-Wrong wallet id or PIN → `401 invalid_credentials` (same answer for both, so wallet ids can't be discovered). Audit: `login_pin_ok` / `login_pin_failed`; `login_locked` after 5 failures in 15 minutes.
+Wrong wallet id or PIN → `401 invalid_credentials` (same answer for both, so wallet ids can't be discovered). Over a PIN limit → `429 too_many_attempts`. Audit: `login_pin_ok` / `login_pin_failed` / `login_locked`.
 
 ### `POST /api/v1/auth/verify-otp`
 ```json
@@ -98,10 +107,10 @@ Wrong wallet id or PIN → `401 invalid_credentials` (same answer for both, so w
 ```json
 { "status": "signed_in", "user": { "wallet_id": "01799000001", "name": "Postman Tester", "role": "customer", "city": "Dhaka", "tier": "full", "masked_id": "****-****-6789" } }
 ```
-Wrong code → `401 otp_invalid` (with tries left); third wrong code or expired → `401 otp_expired`, start again at login. Records the device. Audit: `login_ok` / `login_otp_failed`.
+Wrong code → `401 otp_invalid` (with tries left); third wrong code, expired or already used → `401 otp_expired`, start again at login. Records the device. Audit: `login_ok` / `login_otp_failed`.
 
 ### `POST /api/v1/auth/resend-otp`
-No body. New code for the sign-in in progress (`409 no_login_in_progress` otherwise). Audit: `otp_resent`.
+No body. New code for the sign-in in progress (`409 no_login_in_progress` otherwise). Wrong-code tries carry over. After 3 codes → `429 too_many_codes` and the sign-in is cancelled. Audit: `otp_resent` / `otp_resend_refused`.
 
 ### `POST /api/v1/auth/logout`
 No body. Ends the session; safe to call when signed out. Audit: `logout`.
@@ -130,3 +139,4 @@ No body. Ends the session; safe to call when signed out. Audit: `logout`.
 | `lib/core/crypto.ts`, `lib/core/kyc.ts` | Hashing and mock e-KYC (unit-tested) |
 | `lib/core/audit.ts` | Audit log writer |
 | `supabase/migrations/*_core_auth.sql` | `register_user()`, `ledger_totals()` |
+| `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
