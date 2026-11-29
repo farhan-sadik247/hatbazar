@@ -1,0 +1,37 @@
+// Group 1 fees, in ONE place. The quote, the confirm step and (later) the fees page all read this.
+// Values are the PROPOSED defaults from docs/PLAN.md decision D1. The product lead confirms them.
+
+export type PaymentType = "send" | "cash_out" | "merchant_pay" | "cash_in";
+
+type Fee = { kind: "flat"; value: number } | { kind: "percent"; value: number; min: number };
+
+export const FEES: Record<PaymentType, Fee & { label: string; paidBy: string }> = {
+  send: { label: "Send money", kind: "flat", value: 5, paidBy: "sender" },
+  cash_out: { label: "Cash-out at an agent", kind: "percent", value: 1, min: 10, paidBy: "customer" },
+  merchant_pay: { label: "Pay a shop", kind: "flat", value: 0, paidBy: "nobody" },
+  cash_in: { label: "Cash-in at an agent", kind: "flat", value: 0, paidBy: "nobody" },
+};
+
+/** Quote time-to-live: the customer has this long to enter the PIN after seeing the fee. */
+export const QUOTE_TTL_SECONDS = 300;
+
+/** Wrong PINs allowed on one quote before it is cancelled. */
+export const QUOTE_MAX_PIN_TRIES = 3;
+
+export function feeFor(type: PaymentType, amount: number): number {
+  const f = FEES[type];
+  if (f.kind === "flat") return f.value;
+  return Math.max(Math.round((amount * f.value) / 100), f.min);
+}
+
+/** What the confirm screen shows. Cash-in: the customer receives the amount; the agent pays it. */
+export function quote(type: PaymentType, amount: number) {
+  const fee = feeFor(type, amount);
+  return { amount, fee, total: amount + fee };
+}
+
+export function feeText(type: PaymentType): string {
+  const f = FEES[type];
+  if (f.kind === "flat") return f.value === 0 ? "Free" : `Tk ${f.value} flat`;
+  return `${f.value}% (minimum Tk ${f.min})`;
+}
