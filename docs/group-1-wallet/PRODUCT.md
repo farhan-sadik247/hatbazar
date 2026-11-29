@@ -48,7 +48,7 @@ To go live, Hatbazar Wallet needs **a licensed MFS issuer** (a bank-led mobile f
 
 ## Fees the customer sees before confirming
 
-> TBD until decision D1 and D2 in `../PLAN.md` are settled. Proposed values below are what the design shows.
+> Send limits are decided (D2). Fees stay proposed until decision D1 in `../PLAN.md` is settled.
 
 | Product | Fee | Who pays |
 |---|---|---|
@@ -59,8 +59,9 @@ To go live, Hatbazar Wallet needs **a licensed MFS issuer** (a bank-led mobile f
 
 | Limit | Value |
 |---|---|
-| Daily send limit, full tier | Tk 25,000 (proposed) |
+| Daily send limit, full tier | Tk 25,000 |
 | Daily send limit, basic tier (partial e-KYC match) | Tk 5,000 (proposed) |
+| Monthly send limit, every tier | Tk 3,00,000 |
 | Balance | Never below Tk 0 |
 
 ## Unit economics (show the arithmetic)

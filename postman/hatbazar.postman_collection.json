@@ -52,6 +52,14 @@
     {
       "key": "txnId",
       "value": ""
+    },
+    {
+      "key": "velocityHoldId",
+      "value": ""
+    },
+    {
+      "key": "cashoutHoldId",
+      "value": ""
     }
   ],
   "item": [
@@ -1344,6 +1352,988 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Fraud rules and holds (Group 1)",
+      "description": "Triggers each wallet rule on purpose, then the ops desk releases one hold and rejects the other. Run after folders 2 and 3.",
+      "item": [
+        {
+          "name": "Agent login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01811000001\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agent login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash-in quote: Tk 30,000 to 01711000003",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"cash_in\",\n  \"to\": \"01711000003\",\n  \"amount\": 30000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash-in confirm to 01711000003",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 posted', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash-in quote: Tk 2,000 to 01711000006",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"cash_in\",\n  \"to\": \"01711000006\",\n  \"amount\": 2000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash-in confirm to 01711000006",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 posted', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash-in quote: Tk 20,000 to 01711000007",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"cash_in\",\n  \"to\": \"01711000007\",\n  \"amount\": 20000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash-in confirm to 01711000007",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 posted', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agent logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 03 login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01711000003\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 03 login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "daily_send_limit: send Tk 15,000 quote",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"send\",\n  \"to\": \"01711000002\",\n  \"amount\": 15000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "daily_send_limit: send Tk 15,000 confirm (201, or 422 if already sent today)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201, or 422 on a second run today', () => pm.expect(pm.response.code).to.be.oneOf([201, 422]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "daily_send_limit: send Tk 12,000 quote",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"send\",\n  \"to\": \"01711000002\",\n  \"amount\": 12000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "daily_send_limit: confirm (expect 422 refused)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 refused', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('rule daily_send_limit', () => pm.expect(j.rule).to.eql('daily_send_limit'));",
+                  "pm.test('recorded as failed, nothing moved', () => pm.expect(j.status).to.eql('failed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 03 logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 06 login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01711000006\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 06 login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "velocity: 6th payment in 10 minutes, quote (its script first makes 5 quick payments)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"merchant_pay\",\n  \"to\": \"M-01911000001\",\n  \"amount\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Five quick shop payments (quote + confirm each), so the next attempt is the 6th in 10 minutes.",
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const pin = pm.collectionVariables.get('pin');",
+                  "const post = (path, body, cb) => pm.sendRequest({ url: base + path, method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: JSON.stringify(body) } }, cb);",
+                  "function one(i) {",
+                  "  if (i >= 5) return;",
+                  "  post('/api/v1/payments/quote', { type: 'merchant_pay', to: 'M-01911000001', amount: 10 }, (e, r) => {",
+                  "    post('/api/v1/payments/confirm', { quote_id: r.json().quote_id, pin }, () => one(i + 1));",
+                  "  });",
+                  "}",
+                  "one(0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "velocity: confirm (expect 202 held)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 held', () => pm.response.to.have.status(202));",
+                  "const j = pm.response.json();",
+                  "pm.test('rule velocity', () => pm.expect(j.rule).to.eql('velocity'));",
+                  "pm.collectionVariables.set('velocityHoldId', j.txn_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History shows the hold",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/history?limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the held row is there with its rule and no effect on the balance', () => {",
+                  "  const r = pm.response.json().rows.find(x => x.txn_id === pm.collectionVariables.get('velocityHoldId'));",
+                  "  pm.expect(r.status).to.eql('held'); pm.expect(r.rule).to.eql('velocity'); pm.expect(r.effect_on_balance).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 06 logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 07 (Postman is a device first seen today) login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01711000007\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 07 (Postman is a device first seen today) login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "cashout_after_cashin: cash-out Tk 6,000 quote",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"cash_out\",\n  \"to\": \"A-01811000001\",\n  \"amount\": 6000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 quote', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('quoteId', pm.response.json().quote_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "cashout_after_cashin: confirm (expect 202 held)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/payments/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quoteId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 held', () => pm.response.to.have.status(202));",
+                  "const j = pm.response.json();",
+                  "pm.test('rule cashout_after_cashin', () => pm.expect(j.rule).to.eql('cashout_after_cashin'));",
+                  "pm.collectionVariables.set('cashoutHoldId', j.txn_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 07 logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01511000001\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List holds",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/holds"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const holds = pm.response.json().holds;",
+                  "const ids = holds.map(h => h.txn_id);",
+                  "pm.test('both new holds are listed', () => {",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('velocityHoldId'));",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('cashoutHoldId'));",
+                  "});",
+                  "pm.test('each hold names its rule and why', () => holds.forEach(h => { pm.expect(h.rule).to.be.a('string'); pm.expect(h.why).to.be.a('string'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release the velocity hold (posts it)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/ops/holds/{{velocityHoldId}}/release"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 released', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().decision).to.eql('released'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release it again (expect 409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/ops/holds/{{velocityHoldId}}/release"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 not_held', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('not_held'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject the cash-out hold (nothing moves)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/ops/holds/{{cashoutHoldId}}/reject",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"cash-out right after a large cash-in on a new phone\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 rejected', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().decision).to.eql('rejected'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Released transaction: ledger and audit",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/txn/{{velocityHoldId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('posted and balanced', () => { pm.expect(j.transaction.status).to.eql('success'); pm.expect(j.ledger.balanced).to.eql(true); pm.expect(j.ledger.lines.length).to.eql(2); });",
+                  "pm.test('audit: hold_placed then hold_released', () => { const a = j.audit.map(x => x.action); pm.expect(a).to.include('hold_placed'); pm.expect(a).to.include('hold_released'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected transaction: nothing posted",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/txn/{{cashoutHoldId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('failed with no ledger lines', () => { pm.expect(j.transaction.status).to.eql('failed'); pm.expect(j.ledger.lines.length).to.eql(0); });",
+                  "pm.test('audit: hold_rejected', () => pm.expect(j.audit.map(x => x.action)).to.include('hold_rejected'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Holds when signed out (expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/holds"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
                 ]
               }
             }

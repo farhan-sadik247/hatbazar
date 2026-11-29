@@ -2,7 +2,7 @@ import "server-only";
 import { checkPin } from "../core/auth";
 import { db } from "../core/db";
 import { ApiError } from "../core/errors";
-import { describeLedgerError } from "../core/ledger-rules";
+import { newTxnId } from "../core/ids";
 import { transfer } from "../core/mock-mfs";
 import { recordTransaction, type AuditLine } from "../core/record";
 import {
@@ -14,6 +14,7 @@ import {
   quote,
   type PaymentType,
 } from "./fees";
+import { WALLET_LIMITS } from "./rules";
 import { ROLES, channelFor, displayName, entriesFor, mainAccount, parseCounterparty, txnFields, type Party } from "./postings";
 
 type SignedIn = { userId: string; walletId: string; role: string };
@@ -112,6 +113,26 @@ function feeRule(type: PaymentType): string {
   return `${f.value}%, minimum Tk ${f.min}`;
 }
 
+/** Calls wallet_payment() with a fresh transaction id, retrying if the id is already taken. */
+async function walletPayment(
+  txn: Record<string, unknown>,
+  entries: ReturnType<typeof entriesFor>,
+  attempt: AuditLine,
+): Promise<{ txn_id: string; status: "success" | "failed" | "held"; rule: string | null; reason: string | null }> {
+  for (let i = 0; i < 3; i++) {
+    const { data, error } = await db().rpc("wallet_payment", {
+      p_txn: { ...txn, id: newTxnId() },
+      p_entries: entries.filter((e) => e.debit + e.credit > 0),
+      p_attempt: attempt,
+      p_limits: WALLET_LIMITS,
+    });
+    if (!error) return data;
+    if (error.code === "23505" && error.message.includes("transactions_pkey")) continue;
+    throw new Error(error.message);
+  }
+  throw new Error("Could not find a free transaction id after 3 tries.");
+}
+
 export type PaymentResult = {
   txn_id: string;
   status: "success" | "failed" | "held";
@@ -188,12 +209,10 @@ export async function confirmQuote(me: SignedIn, body: { quote_id: string; pin: 
     detail: `Tk ${q.amount} + fee Tk ${q.fee} to ${to.wallet_id} via ${fields.channel}`,
   };
 
-  // Step 4 adds the fraud rules here (daily_send_limit, velocity, cashout_after_cashin),
-  // before the payment service is called.
-
+  // The mock payment service returns a reference and the amount it approved; it must match the quote.
   const ack = transfer({ amount: q.amount });
   let txnId: string;
-  let result: Pick<PaymentResult, "status" | "reason">;
+  let result: Pick<PaymentResult, "status" | "reason" | "rule">;
   if (ack.status !== "approved" || ack.amount !== q.amount) {
     const reason = "The payment service did not confirm the amount. Nothing moved.";
     txnId = await recordTransaction(db(), { ...base, status: "failed", reason }, null, [
@@ -202,24 +221,15 @@ export async function confirmQuote(me: SignedIn, body: { quote_id: string; pin: 
     ]);
     result = { status: "failed", reason };
   } else {
-    try {
-      txnId = await recordTransaction(
-        db(),
-        { ...base, status: "success", provider_ref: ack.ref },
-        entriesFor(type, payer, to, q.amount, q.fee),
-        [attempt, { actor: payer.wallet_id, action: `${type}_posted`, detail: `Tk ${q.amount} + fee Tk ${q.fee}, provider ${ack.ref}` }],
-      );
-      result = { status: "success" };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (!message.includes("insufficient:")) throw err;
-      const reason = describeLedgerError(message);
-      txnId = await recordTransaction(db(), { ...base, status: "failed", reason }, null, [
-        attempt,
-        { actor: payer.wallet_id, action: `${type}_refused`, detail: reason },
-      ]);
-      result = { status: "failed", reason };
-    }
+    // Rules + posting in ONE database step under a per-payer lock (g1_wallet_rules.sql):
+    // daily_send_limit refuses, velocity and cashout_after_cashin hold, otherwise the entries post.
+    const out = await walletPayment(
+      { ...base, provider_ref: ack.ref },
+      entriesFor(type, payer, to, q.amount, q.fee),
+      attempt,
+    );
+    txnId = out.txn_id;
+    result = { status: out.status, reason: out.reason ?? undefined, rule: out.rule ?? undefined };
   }
 
   await db().from("payment_quotes").update({ txn_id: txnId }).eq("id", q.id);

@@ -13,13 +13,14 @@ Owner: risk and QA lead. Worth 15 marks. This file becomes pages 6–8 of the pr
 
 Mock e-KYC: NID of 10, 13 or 17 digits. Ends in `00` → partial match, **basic** tier. Ends in `13` → sanction hit, refused (audit `kyc_refused`). Otherwise full match, **full** tier.
 
-## 2. Three fraud rules
+## 2. Fraud rules (the brief's three, plus a monthly send limit)
 
 Thresholds are proposed (decision D6); change them only through `lib/config.ts` and this table.
 
 | Rule | Applies to | Condition | Action | Audit line |
 |---|---|---|---|---|
 | `daily_send_limit` | send | Today's successful + held sends + this amount > Tk 25,000 (full) or Tk 5,000 (basic) | **Refuse.** Status `failed`, nothing posts | `send_refused`, rule `daily_send_limit` |
+| `monthly_send_limit` | send | This calendar month's successful + held sends + this amount > Tk 3,00,000 (every tier) | **Refuse.** Status `failed`, nothing posts | `send_refused`, rule `monthly_send_limit` |
 | `velocity` | send, merchant pay, cash-out | 5 or more payment attempts by this wallet in the last 10 minutes (any status) → the 6th is held | **Hold.** Status `held`, entries stored, balance unchanged | `hold_placed`, rule `velocity` |
 | `cashout_after_cashin` | cash-out | Amount > Tk 5,000, and a cash-in ≥ Tk 10,000 to this wallet today, and the device was first seen today | **Hold** | `hold_placed`, rule `cashout_after_cashin` |
 

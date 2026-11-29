@@ -198,7 +198,7 @@ Errors: `403` wrong role for this type · `422` unknown counterparty, paying you
 | `401 wrong_pin` | PIN wrong. 3 wrong PINs cancel the quote; wrong PINs also count toward the sign-in limits | error |
 | `404 quote_not_found` · `409 quote_used` / `quote_cancelled` · `410 quote_expired` | Quote problems | error |
 
-Order of work on confirm: quote checks → PIN (shared wrong-PIN limits) → claim the quote once → audit `<type>_attempt` → *(step 4: fraud rules)* → mock payment service returns a reference and the amount, which must equal the quote → `record_transaction()` posts the entries and writes `<type>_posted`, or records a refusal with `<type>_refused`.
+Order of work on confirm: quote checks → PIN (shared wrong-PIN limits) → claim the quote once → mock payment service returns a reference and the amount, which must equal the quote → `wallet_payment()` runs the fraud rules (step 4) and, in the same database step, posts the entries (`<type>_posted`), holds them (`hold_placed`) or records a refusal (`<type>_refused`), always after the `<type>_attempt` audit line.
 
 Channel: `send` is `app` or `web` (header `X-Channel: app`, or the `hb_channel` cookie set by the installed app; default `web`); shop payments are `qr`; cash-in and cash-out are `agent`.
 
@@ -211,11 +211,34 @@ Your transactions, newest first (max 200), including refused and held ones. Each
 ### `GET /api/v1/txn/:id`
 One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`) and its **audit trail**. Only the two parties and the ops desk can see it; anyone else gets `404` (the same answer as a missing id).
 
+## Step 4: fraud rules and holds (Group 1)
+
+Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()` in `g1_wallet_rules.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are proposed (decision D6).
+
+| Rule | Applies to | Condition | Action | Confirm returns | Audit |
+|---|---|---|---|---|---|
+| `daily_send_limit` | send | Today's (Bangladesh day) successful + held sends + this amount > **Tk 25,000** (full tier) or **Tk 5,000** (basic tier) | Refuse; nothing moves | `422`, `rule: "daily_send_limit"`, `error.code: "daily_send_limit"` | `send_refused` with the rule |
+| `monthly_send_limit` | send | This calendar month's (Bangladesh) successful + held sends + this amount > **Tk 3,00,000** (every tier) | Refuse; nothing moves | `422`, `rule: "monthly_send_limit"` | `send_refused` with the rule |
+| `velocity` | send, merchant pay, cash-out | **5** payment attempts (any outcome) by this wallet in the last **10 minutes**: the next is held | Hold; entries stored, balance unchanged | `202`, `status: "held"`, `rule: "velocity"` | `hold_placed` with the rule |
+| `cashout_after_cashin` | cash-out | Amount > **Tk 5,000**, a cash-in of at least **Tk 10,000** to this wallet today, and the device was first seen today | Hold | `202`, `rule: "cashout_after_cashin"` | `hold_placed` with the rule |
+
+Rules run in that order and the first one that fires decides. If none fires, the payment posts; if a balance would go below zero it is refused with no rule (`422 insufficient_balance`).
+
+### Ops desk: review held payments (admin only)
+
+| Method and path | Does | Returns |
+|---|---|---|
+| `GET /api/v1/ops/holds` | Every held payment, oldest first: who, to whom, amount, fee, `rule`, `why` (from the `hold_placed` audit line) and `entries_if_released` | `{ count, holds: [...] }` |
+| `POST /api/v1/ops/holds/:id/release` | Posts the stored entries now (balances are checked again), marks `success`, audit `hold_released` | `200 { txn_id, status: "success", decision: "released" }` |
+| `POST /api/v1/ops/holds/:id/reject` | Optional body `{ "note": "why" }`. Marks `failed`, posts nothing, audit `hold_rejected` | `200 { txn_id, status: "failed", decision: "rejected" }` |
+
+Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `409 cannot_release` (a balance would go below zero now; it stays held). A released or rejected payment keeps its `rule_name`, so the dashboard can count how each rule's holds were decided.
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**), or use **Run collection**. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**), or use **Run collection**. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -241,5 +264,8 @@ One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`
 | `lib/core/mock-mfs.ts` | Mock payment service |
 | `supabase/migrations/*_g1_payment_quotes.sql` | `payment_quotes`, `claim_quote()` |
 | `supabase/migrations/*_g1_lookup_gate.sql` | `lookup_attempts`, `lookup_gate()` |
+| `lib/wallet/rules.ts` | Fraud-rule thresholds (one place) |
+| `app/api/v1/ops/holds/*`, `lib/core/holds.ts` | Hold review for the ops desk |
+| `supabase/migrations/*_g1_wallet_rules.sql` | `wallet_payment()` (rules + posting), `release_hold()`, `reject_hold()`, `dhaka_day_start()`, `dhaka_month_start()` |
 | `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
 | `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
