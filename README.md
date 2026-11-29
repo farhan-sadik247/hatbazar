@@ -100,6 +100,7 @@ The backend is a JSON API under `/api/v1`. With `npm run dev` running, import [`
 | [`AGENTS.md`](AGENTS.md) | Hard rules for anyone (or any AI tool) writing code |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Naming, money, definition of done |
 | [`docs/DESIGN.md`](docs/DESIGN.md) + [`design/hatbazar-ui-design.html`](design/hatbazar-ui-design.html) | How every screen looks and reads |
+| [`docs/REFERENCE.md`](docs/REFERENCE.md) | What the instructor's demo build does, and the earlier prototype's rules and postings to reuse for Groups 2–4 |
 | [`docs/API.md`](docs/API.md) | The JSON API: conventions, error shape, every endpoint, Postman |
 | [`docs/STACK.md`](docs/STACK.md) | Next.js + Supabase, repo layout, auth, ledger, export |
 | `docs/group-*/` | Each group's product, data model, API, controls, dictionary, demo, memo |
