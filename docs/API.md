@@ -121,11 +121,41 @@ No body. Ends the session; safe to call when signed out. Audit: `logout`.
 ### `GET /api/v1/me`
 `200 { "user": { … } }`, or `401 unauthenticated`. Never returns the PIN hash, salt or NID.
 
+## Step 2: test people and agent float
+
+### One-time set-up: `npm run seed:basics`
+Run once against the database in `.env.local` (core team only on the shared project). Creates the fixed, fictional test accounts from the README, all with PIN **1234**, and gives each agent **Tk 5,00,000** of test e-money float. Running it again skips everything that exists.
+
+| Role | Wallet ids |
+|---|---|
+| Ops desk (admin) | `01511000001` |
+| Agents | `01811000001`–`01811000005` (Mirpur, Agrabad, Zindabazar, Sonadanga, Shaheb Bazar) |
+| Merchants | `01911000001`–`01911000004` |
+| Bazar sellers | `01611000001`–`01611000004` |
+| Customers | `01711000001`–`01711000012` (`01711000004` is basic tier) |
+
+Customers start with Tk 0; they get money through agent cash-in (step 3).
+
+### Admin endpoints (ops desk only)
+Sign in as `01511000001` first. Any other role gets `403 forbidden`; signed out gets `401`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/admin/users?role=agent` | — | Users with the balance of their main account (`W-`, `A-`, `MU-`, `S-`), read from the ledger. `role` is optional |
+| `POST /api/v1/admin/users` | `{ "wallet_id", "name", "role": "agent" \| "merchant" \| "seller" \| "customer", "city", "nid", "pin" }` | `201 { user }`. Same mock e-KYC as register. `409 wallet_taken` if it exists |
+| `POST /api/v1/admin/float` | `{ "agent_wallet_id": "01811000001", "amount": 100000 }` | `201 { txn_id, agent, amount }`. Debit `SYS-ISSUE`, credit `A-<wallet>`. `404 agent_not_found` if the wallet is not an agent |
+| `GET /api/v1/admin/balances` | — | Every ledger account with its balance, and the trial-balance totals (`balanced: true`) |
+
+Admins cannot be created through the API; the only admin comes from the seed.
+
+### `record_transaction()`: how every payment is saved
+All money movements go through one database function that, in one transaction, inserts the transaction row, posts its ledger entries (if `success`) or stores them (if `held`), and appends its audit lines. If any part fails nothing is kept. Server code calls it through `recordTransaction()` in `lib/core/record.ts`. Step 3 payments use the same call.
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**), or use **Run collection**. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`), or use **Run collection**. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -142,4 +172,8 @@ No body. Ends the session; safe to call when signed out. Audit: `logout`.
 | `lib/core/crypto.ts`, `lib/core/kyc.ts` | Hashing and mock e-KYC (unit-tested) |
 | `lib/core/audit.ts` | Audit log writer |
 | `supabase/migrations/*_core_auth.sql` | `register_user()`, `ledger_totals()` |
+| `app/api/v1/admin/*/route.ts`, `lib/core/admin.ts` | Admin endpoints |
+| `lib/core/users.ts`, `lib/core/record.ts` | Create users, issue float, record transactions (shared with the seed script) |
+| `scripts/seed/basics.ts` | `npm run seed:basics` |
+| `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
 | `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |

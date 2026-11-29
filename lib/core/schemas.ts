@@ -27,5 +27,26 @@ export const verifyOtpBody = z.object({
   otp: z.string({ error: "Enter the 6-digit code." }).trim().regex(/^\d{6}$/, "The code is 6 digits."),
 });
 
+/** Ops desk creates agents, merchants, sellers (and extra customers). Admins only come from the seed. */
+export const adminCreateUserBody = z.object({
+  wallet_id: walletId,
+  name: z.string({ error: "Enter a name." }).trim().min(3, "Enter a name of at least 3 letters.").max(80),
+  role: z.enum(["customer", "agent", "merchant", "seller"], {
+    error: "Role must be customer, agent, merchant or seller.",
+  }),
+  city: z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." }),
+  nid: z.string({ error: "Enter an invented NID." }).trim().min(1, "Enter an invented NID."),
+  pin,
+});
+
+export const issueFloatBody = z.object({
+  agent_wallet_id: walletId,
+  amount: z
+    .number({ error: "Enter the amount in whole taka." })
+    .int("Whole taka only.")
+    .min(1, "At least Tk 1.")
+    .max(1_000_000, "At most Tk 10,00,000 at a time."),
+});
+
 export type RegisterBody = z.infer<typeof registerBody>;
 export type LoginBody = z.infer<typeof loginBody>;

@@ -48,6 +48,15 @@ export async function requireSession(): Promise<Session & Required<Pick<SessionD
   return s as Session & Required<Pick<SessionData, "userId" | "walletId" | "role">>;
 }
 
+/** The signed-in session, but only for the given roles (403 otherwise). */
+export async function requireRole(...roles: string[]) {
+  const s = await requireSession();
+  if (!roles.includes(s.role)) {
+    throw new ApiError(403, "forbidden", `This needs a ${roles.join(" or ")} account. You are signed in as ${s.role}.`);
+  }
+  return s;
+}
+
 /**
  * A stable id for this browser or Postman client, used by the new-device rule.
  * Kept in its own long-lived cookie; it identifies the device, not the person.

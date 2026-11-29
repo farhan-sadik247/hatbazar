@@ -4,16 +4,9 @@
 import { unstable_rethrow } from "next/navigation";
 import type { ZodType } from "zod";
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public fields?: Record<string, string>,
-  ) {
-    super(message);
-  }
-}
+import { ApiError } from "./errors";
+
+export { ApiError };
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
