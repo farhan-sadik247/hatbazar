@@ -102,12 +102,18 @@ export async function loginWithPin(session: Session, body: LoginBody, device: st
       p_window_minutes: AUTH.pinWindowMinutes,
       p_device_max: AUTH.pinDeviceMax,
       p_wallet_max: AUTH.pinWalletMax,
+      p_ceiling: AUTH.pinCeiling,
     })
     .single<{ allowed: boolean; reason: string | null; reservation_id: number | null }>();
   if (gerr) throw new Error(gerr.message);
   if (!gate.allowed) {
     await audit(body.wallet_id, "login_locked", {
-      detail: gate.reason === "device" ? "too many wrong PINs from this device" : "too many wrong PINs from new devices",
+      detail:
+        gate.reason === "device"
+          ? "too many wrong PINs from this device"
+          : gate.reason === "ceiling"
+            ? "too many wrong PINs on this wallet from all devices"
+            : "too many wrong PINs; new devices blocked",
     });
     throw new ApiError(429, "too_many_attempts", `Too many wrong PINs. Wait ${AUTH.pinWindowMinutes} minutes and try again.`);
   }

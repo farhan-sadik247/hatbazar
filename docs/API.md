@@ -60,8 +60,11 @@ Sign-in is two steps: **PIN, then a one-time code**. The PIN is checked against 
 |---|---|---|
 | Wrong codes per sign-in | 3, **kept across resends** | Code deleted; enter the PIN again |
 | Codes sent per sign-in (first + resends) | 3 | `429 too_many_codes`; enter the PIN again |
-| Wrong PINs per wallet from one device | 5 per 15 minutes | `429 too_many_attempts` for that device |
-| Wrong PINs per wallet from devices the owner never used | 20 per 15 minutes | `429` for new devices only. **The owner's known devices still get in**, so a stranger cannot lock the owner out | Test money has no SMS, so the code comes back in the login response as `mock_sms` (turn this off with `HATBAZAR_SHOW_OTP=false`).
+| Wrong PINs per wallet, all devices together (main cap) | 5 per 15 minutes | `429 too_many_attempts` for every device the owner has never signed in from. **The owner's known devices can still try**, so a stranger cannot lock the owner out |
+| Wrong PINs per wallet from one device | 5 per 15 minutes | `429` for that device |
+| Wrong PINs per wallet, absolute ceiling | 20 per 15 minutes | `429` for every device, including the owner's |
+
+Changing or deleting the `hb_device` cookie does not earn more guesses: the main cap counts all devices together. Test money has no SMS, so the code comes back in the login response as `mock_sms` (turn this off with `HATBAZAR_SHOW_OTP=false`).
 
 ### `POST /api/v1/auth/register`
 Opens a **customer** wallet with mock e-KYC. Agents, merchants, sellers and the ops desk are created by the seed script.

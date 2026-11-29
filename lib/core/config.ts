@@ -20,13 +20,16 @@ export const AUTH = {
   otpMaxTries: 3,
   /** Codes that can be sent per sign-in (first one + resends) before the PIN is needed again. */
   otpMaxSends: 3,
-  /** Wrong PINs per wallet from one device inside the window. */
-  pinDeviceMax: 5,
   /**
-   * Wrong PINs per wallet from all devices the owner has never used. A device the owner
-   * has signed in from is not blocked by this cap, so a stranger cannot lock the owner out.
+   * Main cap: wrong PINs per wallet, counted across all devices, after which every device
+   * the owner has never signed in from is blocked. The owner's known devices can still try,
+   * so a stranger cannot lock the owner out.
    */
-  pinWalletMax: 20,
+  pinWalletMax: 5,
+  /** Wrong PINs per wallet from one device. */
+  pinDeviceMax: 5,
+  /** Absolute ceiling per wallet: blocks every device, including the owner's. */
+  pinCeiling: 20,
   pinWindowMinutes: 15,
   /** Signed-in session lifetime. */
   sessionHours: 8,
