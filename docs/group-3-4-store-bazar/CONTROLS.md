@@ -7,7 +7,7 @@ Owners: risk and QA leads of both groups. Pages 6–8 of each group's PDF.
 | Store | May hold | Never holds |
 |---|---|---|
 | Profile (`users`) | Name, city, tier, masked id, consent | Full NID, NID image, PIN, code |
-| KYC vault (`vault.kyc_checks`) | NID fingerprint, match result, sanction tick, check time | The catalogue, orders, campaign data, the export |
+| KYC vault (`kyc.kyc_checks`) | NID fingerprint, match result, sanction tick, check time | The catalogue, orders, campaign data, the export |
 | Orders | Buyer id, delivery city and address, items, totals | NID, PIN, card number |
 | Audit log | Who, what, when, which rule, transaction id, order id | PIN, code, NID, card number |
 | Export | City, channel, method, amounts, status, rule name, order id/status | PIN, code, NID, full card number, names, addresses |

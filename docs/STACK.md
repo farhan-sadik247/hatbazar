@@ -101,160 +101,58 @@ export const codeHash = (userId: string, code: string) =>
   createHash('sha256').update(`${userId}:${code}`).digest('hex');
 ```
 
-## 4. Core tables (every group)
+## 4. Core database (every group)
+
+**Source of truth:** [`supabase/migrations/20261129161501_core_foundation.sql`](../supabase/migrations/20261129161501_core_foundation.sql), tested by `tests/core/foundation.test.ts` (runs the migration on PGlite, so `npm test` needs no Docker and no cloud database). Read the file; this section only summarises it.
+
+| Piece | What it guarantees |
+|---|---|
+| `users`, `devices`, `otps` | PIN stored as `pin_salt` + `pin_hash` (scrypt); one-time codes as SHA-256, deleted on use; wallet ids must look like `01X########` |
+| `accounts` | Every ledger account; `may_go_negative` is true only for `SYS-ISSUE`, `MFS-CLR`, `COD-CLR`. System accounts are inserted by the migration |
+| `transactions` | One row per attempt. Ids `A–Z 2–9` without `0 O 1 I`; a `held` row must name its `rule_name`; negative `fee` only on a `refund` |
+| `ledger_entries` | One side per line, never negative |
+| `audit_log` | Who, what, when, which rule |
+| Append-only triggers | `UPDATE` and `DELETE` on `ledger_entries` and `audit_log` raise an error. (`TRUNCATE` is allowed so the seed can reset test data.) |
+| `post_transaction(p_txn_id, p_entries)` | The only way money moves. Refuses unbalanced entries, unknown accounts, fractions, and any account going below zero unless `may_go_negative`. Locks the accounts it touches so two payments cannot overspend together |
+| `balances` view | `SUM(credit) − SUM(debit)` per account. There is no balance column |
+
+Errors from `post_transaction()` start with `unbalanced:`, `bad entry:` or `insufficient:<account>`. `lib/core/ledger.ts` wraps the call; `describeLedgerError()` turns these into screen messages.
+
+### Grants: nothing is automatic
+
+The Supabase project has **"Grant API access to new tables automatically" turned off** and **RLS on by default**. So every migration that creates a table or function must, in the same file:
 
 ```sql
-create table users (
-  id uuid primary key default gen_random_uuid(),
-  wallet_id text unique not null,           -- 01711000001
-  name text not null,
-  role text not null,                       -- customer | agent | merchant | seller | admin
-  city text not null,
-  tier text not null default 'full',        -- full | basic
-  masked_id text,                           -- ****-****-6789
-  consent boolean not null default true,
-  pin_salt text not null,
-  pin_hash text not null,
-  created_at timestamptz not null default now()
-);
-
-create table devices (
-  user_id uuid references users(id), device text not null, first_seen timestamptz not null default now(),
-  primary key (user_id, device)
-);
-
-create table otps (
-  user_id uuid primary key references users(id), otp_hash text not null,
-  expires_at timestamptz not null, tries int not null default 0
-);
-
-create table accounts (
-  code text primary key,                    -- W-01711000001, SYS-FEE
-  owner_id uuid references users(id),
-  kind text not null,                       -- customer_wallet, agent_float, fee_income, ...
-  name text not null,
-  may_go_negative boolean not null default false   -- true only for issuance / courier cash
-);
-
-create table transactions (
-  id text primary key,                      -- 9KX2A7QP
-  product_line text not null,               -- wallet | merchant | shop | market
-  txn_type text not null,
-  from_user uuid references users(id), to_user uuid references users(id),
-  amount integer not null check (amount > 0),
-  fee integer not null default 0,
-  delivery integer not null default 0,
-  channel text not null,                    -- app | web | agent | qr
-  city text not null,
-  method text not null default 'mfs',       -- mfs | cod
-  status text not null check (status in ('success','failed','held')),
-  rule_name text, reason text, order_id integer, provider_ref text, device text,
-  pending jsonb,                            -- entries stored with a hold, posted on release
-  created_at timestamptz not null default now(), updated_at timestamptz
-);
-
-create table ledger_entries (
-  id bigserial primary key,
-  txn_id text not null references transactions(id),
-  account text not null references accounts(code),
-  debit integer not null default 0 check (debit >= 0),
-  credit integer not null default 0 check (credit >= 0),
-  created_at timestamptz not null default now(),
-  check ((debit = 0) <> (credit = 0))       -- exactly one side per line
-);
-
-create table audit_log (
-  id bigserial primary key,
-  at timestamptz not null default now(),
-  actor text not null,                      -- wallet id or 'system'
-  action text not null,                     -- send_attempt, hold_placed, ...
-  txn_id text, order_id integer, rule text, detail text
-);
+alter table public.<table> enable row level security;            -- no policies
+revoke all on public.<table> from anon, authenticated;
+grant select, insert, update, delete on public.<table> to service_role;   -- or less
+revoke all on function public.<fn>(…) from public, anon, authenticated;
+grant execute on function public.<fn>(…) to service_role;
 ```
 
-### Append-only, enforced by the database
+Append-only tables get only `select, insert`. The browser roles (`anon`, `authenticated`) never get anything.
 
-```sql
-create function forbid_change() returns trigger language plpgsql as $$
-begin raise exception '% is append-only', tg_table_name; end $$;
+### Server code
 
-create trigger ledger_no_update before update or delete on ledger_entries
-  for each row execute function forbid_change();
-create trigger audit_no_update before update or delete on audit_log
-  for each row execute function forbid_change();
+```ts
+import { db } from "@/lib/core/db";            // server-only Supabase client (secret key)
+import { post, D, C } from "@/lib/core/ledger"; // post(txnId, [D("W-…", 505), C("W-…", 500), C("SYS-FEE", 5)])
 ```
 
-### The only way money moves
+Insert the `transactions` row first, then call `post()` with the same id.
 
-```sql
--- p_entries: [{"account":"W-01711000001","debit":505,"credit":0}, ...]
-create function post_transaction(p_txn_id text, p_entries jsonb) returns void
-language plpgsql as $$
-declare
-  d bigint; c bigint; r record; bal bigint;
-begin
-  select coalesce(sum((e->>'debit')::int),0), coalesce(sum((e->>'credit')::int),0)
-    into d, c from jsonb_array_elements(p_entries) e;
-  if d <> c or d <= 0 then
-    raise exception 'unbalanced: debits % credits %', d, c;
-  end if;
+## 5. KYC vault (kept apart, schema `kyc`)
 
-  -- lock the accounts involved, in a fixed order, so two payments cannot overspend together
-  perform 1 from accounts
-   where code in (select e->>'account' from jsonb_array_elements(p_entries) e)
-   order by code for update;
+Supabase already uses a schema named `vault` for its own secrets feature, so Hatbazar's KYC vault is the schema **`kyc`**, table `kyc.kyc_checks` (user id, NID fingerprint, match result, sanction tick, check time). The schema is not exposed to the Data API and the browser roles have no access to it.
 
-  for r in
-    select e->>'account' as account,
-           sum((e->>'credit')::int - (e->>'debit')::int) as net
-      from jsonb_array_elements(p_entries) e group by 1
-  loop
-    if r.net < 0 and not (select may_go_negative from accounts where code = r.account) then
-      select coalesce(sum(credit - debit),0) into bal from ledger_entries where account = r.account;
-      if bal + r.net < 0 then
-        raise exception 'insufficient:%', r.account;
-      end if;
-    end if;
-  end loop;
+The server reaches it only through two functions:
 
-  insert into ledger_entries (txn_id, account, debit, credit)
-  select p_txn_id, e->>'account', (e->>'debit')::int, (e->>'credit')::int
-    from jsonb_array_elements(p_entries) e
-   where (e->>'debit')::int + (e->>'credit')::int > 0;
-end $$;
+| Function | Used by | Returns |
+|---|---|---|
+| `kyc_record(user_id, fingerprint, match, sanction_clear)` | Registration | — |
+| `kyc_list()` | Ops KYC screen only | user id, match result, sanction tick, check time (never the fingerprint) |
 
-create view balances as
-  select a.code, a.name, a.kind, coalesce(sum(l.credit - l.debit),0) as balance
-    from accounts a left join ledger_entries l on l.account = a.code group by a.code;
-```
-
-Application code calls it as `supabase.rpc('post_transaction', { p_txn_id, p_entries })` and turns `insufficient:W-…` into the message "Not enough balance…".
-
-### Lock the database to the server
-
-```sql
-alter table users enable row level security;          -- repeat for every table
-revoke all on all tables in schema public from anon, authenticated;
-revoke execute on function post_transaction from anon, authenticated, public;
-```
-
-No policies are created, so only the server (service role) can read or write.
-
-## 5. KYC vault (kept apart)
-
-```sql
-create schema vault;
-create table vault.kyc_checks (
-  user_id uuid primary key references public.users(id),
-  nid_fingerprint text not null,           -- sha256('hatbazar-kyc:' || nid); the NID itself is dropped
-  match_result text not null check (match_result in ('match','partial','no_match')),
-  sanction_clear boolean not null,
-  checked_at timestamptz not null default now()
-);
-revoke all on schema vault from anon, authenticated, public;
-```
-
-Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending in `00` → partial match, basic tier; ending in `13` → sanction hit, registration refused. The profile keeps only `****-****-` + last 4 digits. Only the ops KYC screen joins `users` with `vault.kyc_checks`. The export and dashboard never touch `vault`.
+Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending in `00` → partial match, basic tier; ending in `13` → sanction hit, registration refused. Fingerprint = `sha256('hatbazar-kyc:' + nid)`; the NID itself is then dropped. The profile keeps only `****-****-` + last 4 digits. The export and dashboard never call the `kyc` functions.
 
 ## 6. The path of one payment (all groups)
 
@@ -278,7 +176,7 @@ Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending i
 
 ## 8. Export → Google Sheets → Looker Studio
 
-- `lib/export.ts` builds one row per transaction from `transactions` (+ `orders` for shops). It never reads `users.name`, devices, OTPs, PIN hashes or `vault`.
+- `lib/export.ts` builds one row per transaction from `transactions` (+ `orders` for shops). It never reads `users.name`, devices, OTPs, PIN hashes or the `kyc` schema.
 - Ops desk button "Write export" (and `npm run export`) writes `transactions.csv`, `data_dictionary.csv` and `data_dictionary.md` to Supabase Storage or `public/export`, served read-only at `/export/transactions.csv`.
 - Google Sheet: `=IMPORTDATA("https://<site>/export/transactions.csv")`. Looker Studio connects to that Sheet.
 - Times exported as `YYYY-MM-DDTHH:MM:SS+06:00`.

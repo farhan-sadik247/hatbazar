@@ -61,7 +61,7 @@ Mock payment page for Store and Bazar ("Hatbazar Pay"): test MFS number `0170000
 ## Where the data lives
 
 - Supabase Postgres, schema `public`: users, accounts, transactions, `ledger_entries`, `audit_log`, merchants, products, orders.
-- Schema `vault`: e-KYC results only (read by the ops KYC screen, never by the export).
+- Schema `kyc` (the KYC vault): e-KYC results only (read by the ops KYC screen, never by the export).
 - Export: `/export/transactions.csv` and `/export/data_dictionary.csv`. One file; each group filters by `product_line`.
 
 ## Seed, export, test

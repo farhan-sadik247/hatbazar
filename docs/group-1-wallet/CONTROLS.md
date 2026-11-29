@@ -7,7 +7,7 @@ Owner: risk and QA lead. Worth 15 marks. This file becomes pages 6–8 of the pr
 | Store | May hold | Never holds |
 |---|---|---|
 | Profile (`users`) | Name, city, tier, masked id (`****-****-6789`), consent flag | Full NID, NID image, PIN, code |
-| KYC vault (`vault.kyc_checks`) | NID fingerprint (SHA-256), match result, sanction tick, check time | Anything used by the export or dashboard |
+| KYC vault (`kyc.kyc_checks`) | NID fingerprint (SHA-256), match result, sanction tick, check time | Anything used by the export or dashboard |
 | Audit log (`audit_log`) | Who, what, when, which rule, transaction id | PIN, code, NID, card number |
 | Export (`transactions.csv`) | City, channel, method, amounts, status, rule name | PIN, code, NID, names, phone numbers, device ids |
 

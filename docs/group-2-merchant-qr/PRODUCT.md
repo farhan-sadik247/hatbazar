@@ -34,7 +34,7 @@ Hatbazar (হাটবাজার). Product name: Hatbazar Pay by QR. Design pe
 |---|---|
 | Website, installable wallet, merchant counter screen | Built: Next.js |
 | Server, rules, fees, settlement | Built: Next.js Server Actions + a nightly settlement route (also a button) |
-| Database | Built: Supabase Postgres, double-entry ledger, append-only audit log, `vault` schema |
+| Database | Built: Supabase Postgres, double-entry ledger, append-only audit log, `kyc` schema (the KYC vault) |
 | Payment service | Called: our mock MFS API (`/api/mock-mfs/transfer`) |
 | Export and dashboard | CSV → Google Sheets → Looker Studio |
 

@@ -6,7 +6,7 @@ Owner: back end. All money logic runs here. The browser never calls Supabase.
 
 | Action | Input | Does | Output / errors |
 |---|---|---|---|
-| `register` | name, city, wallet_id, nid, pin, pin2, consent | Validates, runs mock e-KYC, creates user + `W-` account + `vault.kyc_checks` row, audit `wallet_opened` | Redirect to `/login`; field errors: `wallet_id` taken, PIN mismatch, NID format, sanction refused (`kyc_refused`) |
+| `register` | name, city, wallet_id, nid, pin, pin2, consent | Validates, runs mock e-KYC, creates user + `W-` account + `kyc.kyc_checks` row, audit `wallet_opened` | Redirect to `/login`; field errors: `wallet_id` taken, PIN mismatch, NID format, sanction refused (`kyc_refused`) |
 | `loginPin` | wallet_id, pin | Checks PIN, issues code (hash only), audit `login_pin_ok` / `login_pin_failed` | Code screen with the code shown once; generic error on failure |
 | `loginCode` | code | Verifies hash + expiry, deletes code, starts session, records device, audit `login_ok` | Redirect to role home; 3 wrong tries → back to PIN |
 | `resendCode` | — | Replaces the code | Code screen |

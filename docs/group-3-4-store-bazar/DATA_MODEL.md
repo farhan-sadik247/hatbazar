@@ -1,6 +1,6 @@
 # Data model: Store (G3) and Bazar (G4)
 
-Owner: back end (G3) with the seller-side developer (G4). Core tables (`users`, `accounts`, `transactions`, `ledger_entries`, `audit_log`, `vault.kyc_checks`) and `post_transaction()` are in `../STACK.md`. Order states are in `ORDER_STATES.md`.
+Owner: back end (G3) with the seller-side developer (G4). Core tables (`users`, `accounts`, `transactions`, `ledger_entries`, `audit_log`, `kyc.kyc_checks`) and `post_transaction()` are in `../STACK.md`. Order states are in `ORDER_STATES.md`.
 
 ## Roles
 
