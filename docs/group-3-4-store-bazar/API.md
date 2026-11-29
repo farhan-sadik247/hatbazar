@@ -1,0 +1,59 @@
+# Server API: Store (G3) and Bazar (G4)
+
+Owner: back end (G3) and seller-side developer (G4). Login, register and session are as in `../STACK.md`.
+
+## Shopper actions
+
+| Action / route | Input | Does | Output / errors |
+|---|---|---|---|
+| `GET /store`, `GET /bazar` | `q`, `c` (category) | Lists products from the DB | Page |
+| `addToBag` | product_id, qty | Checks stock; Bazar: refuses a second seller in the same bag | Flash; "Only 3 left", "Your Bazar bag holds items from …" |
+| `setQty` | product_id, qty (0 removes) | Updates the bag | Back to checkout |
+| `GET /[store]/checkout` | `method`, `city` | Server computes subtotal, delivery, COD fee, total | Checkout page |
+| `placeOrder` | method, city, address | Recomputes everything from the DB, creates order + items, reserves stock, clears bag. MFS: creates a payment and redirects to Hatbazar Pay. COD: `high_cod` check, then `placed` or `held` | Redirect to `/hatpay/[id]` or `/orders/[id]` |
+| `GET /orders/return?payment=` | payment id | **capturePayment** (see below) | Redirect to the order with a message |
+| `payAgain` | order id | New payment for a `pending_payment` order | Redirect to Hatbazar Pay |
+| `confirmDelivered` | order id | Bazar buyer only, when `out_for_delivery`; releases escrow | Order page |
+
+### capturePayment (the only place an MFS order becomes paid)
+
+1. `lookup(payment_id)` from the mock service: `{ status, amount, order_id }`.
+2. Payment must belong to this buyer and this order, order must be `pending_payment`.
+3. `declined` → `checkout` row `failed` with reason; audit `payment_failed`.
+4. `amount ≠ order.total` → `failed`, rule `amount_mismatch`; audit `payment_rejected`.
+5. `checkout_velocity` fires → `held`, entries stored; order `held`; audit `hold_placed`.
+6. Otherwise `post_transaction()`; order `paid`; audit `payment_validated`, `order_paid`.
+
+## Seller actions (G4)
+
+| Action | Does |
+|---|---|
+| `GET /seller` | Held in escrow, COD due, released balance; own orders; own listings |
+| `addListing` | name, Bangla tile word, price, stock, category, unit, blurb; audit `listing_added` |
+| `advanceOrder` | Own order: `paid`/`placed` → `packed` → `out_for_delivery` (not `delivered`) |
+
+## Ops (admin) actions
+
+| Action | Does |
+|---|---|
+| `advanceOrder` | Any order to its next state (Store orders are moved by ops) |
+| `refundOrder` | Reversal posting + `refunded`, or `cancelled` if no money moved |
+| `releaseHold` / `rejectHold` | `checkout_velocity`: post stored entries → `paid`. `high_cod`: → `placed`. Reject → `cancelled`, stock returned |
+| `writeExport` | CSV + dictionary |
+
+## Mock payment service: Hatbazar Pay
+
+Lives in `app/api/mock-mfs/` and its own `payments` table. The shop server talks to it like an outside provider.
+
+| Call | Request | Response |
+|---|---|---|
+| `POST /api/mock-mfs/payments` | `{ order_id, amount, merchant: "SHOP" \| "ESCROW" }` | `{ payment_id: "PAY7KX2A", pay_url: "/hatpay/PAY7KX2A" }` |
+| Page `GET /hatpay/[id]` | — | Amount, merchant, test MFS number + PIN fields, test switch |
+| `POST /hatpay/[id]` | `msisdn`, `pin`, `mode` = `normal` \| `short` \| `decline` | Sets status; redirects the browser to `/orders/return?payment=PAY7KX2A` |
+| `GET /api/mock-mfs/payments/[id]` | — | `{ id, order_id, status: "authorized" \| "declined", amount, reason }` |
+
+Test switch meanings: `normal` approves the full amount; `short` approves Tk 100 less (to demonstrate `amount_mismatch`); `decline` declines. Test credentials: MFS number `01700000000`, PIN `1111`.
+
+## Public files
+
+`GET /export/transactions.csv`, `GET /export/data_dictionary.csv` (read-only, for Google Sheets).

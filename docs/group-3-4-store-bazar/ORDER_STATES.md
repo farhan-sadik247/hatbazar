@@ -1,0 +1,58 @@
+# Order states
+
+Owner: back end (G3) and seller-side developer (G4). The brief: "Status follows the real order states, in order." The server refuses any jump or step backwards.
+
+## States
+
+| State | Meaning | Money |
+|---|---|---|
+| `pending_payment` | MFS order created; no successful payment yet | Nothing posted |
+| `placed` | COD order confirmed; pay on delivery | Nothing posted |
+| `held` | Held by a rule (`checkout_velocity` or `high_cod`) until the ops desk acts | Nothing posted (MFS entries stored in `pending`) |
+| `paid` | Server validated the payment id and amount | Store: revenue posted. Bazar: money in escrow |
+| `packed` | Packed for dispatch | — |
+| `out_for_delivery` | Handed to the courier | — |
+| `delivered` | Buyer has it | COD: cash posted. Bazar MFS: escrow released |
+| `refunded` | Money returned to the buyer | Reversal posted |
+| `cancelled` | Stopped before any money moved | — |
+
+## Allowed moves
+
+```
+MFS:  pending_payment ──(server validates)──▶ paid ──▶ packed ──▶ out_for_delivery ──▶ delivered
+            │                                   │          │              │                │
+            └──(checkout_velocity)──▶ held ─────┘(release) └──────────────┴──(refund)──────▶ refunded
+COD:  placed ──▶ packed ──▶ out_for_delivery ──▶ delivered ──(refund)──▶ refunded
+        └──(high_cod)──▶ held ──(release)──▶ placed
+Any state before money moved ──(cancel / reject hold)──▶ cancelled
+```
+
+## Who may make each move
+
+| Move | Store (G3) | Bazar (G4) |
+|---|---|---|
+| `pending_payment` → `paid` | Server only, after validation | Server only, after validation |
+| → `packed` | Ops desk | The order's seller (or ops) |
+| → `out_for_delivery` | Ops desk | The order's seller (or ops) |
+| → `delivered` | Ops desk | **The buyer ("I received it") or ops** — never the seller |
+| `held` → `paid` / `placed` (release) | Ops desk | Ops desk |
+| `held` → `cancelled` (reject) | Ops desk | Ops desk |
+| → `refunded` / `cancelled` | Ops desk | Ops desk |
+
+The seller cannot mark their own order delivered: that would let them release escrow to themselves.
+
+## What each move writes
+
+| Move | Audit event | Ledger |
+|---|---|---|
+| order created | `order_created` | — |
+| payment attempt | `payment_started`, `payment_returned` | — |
+| validated | `payment_validated`, `order_paid` | Store revenue or escrow in |
+| amount differs | `payment_rejected` (rule `amount_mismatch`) | — |
+| hold | `hold_placed` (rule) | — |
+| packed / out | `order_packed`, `order_out_for_delivery` | — |
+| delivered | `order_delivered`, plus `cod_collected` or `escrow_released` | Posts |
+| refund | `order_refunded` | Reversal |
+| cancel | `order_cancelled` | — |
+
+Every move also inserts an `order_events` row (status, time, actor) used by the status track on the order page.

@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+coverage/
+.env
+.env*.local
+.vercel/
+supabase/.temp/
+*.log
+.DS_Store
+Thumbs.db

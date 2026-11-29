@@ -1,0 +1,93 @@
+# Workflow: one repo, one website, four groups
+
+Repository: <https://github.com/farhan-sadik247/hatbazar>. Owner: project manager.
+
+Twenty-one people push to one codebase that deploys as one website. This file is how we avoid stepping on each other.
+
+## 1. Who owns which part of the code
+
+| Area | Folders | Owner (reviews every PR there) |
+|---|---|---|
+| **Core** (shared by everyone) | `app/login`, `app/(site)`, `app/txn`, `app/ops`, `app/api/mock-mfs`, `components/`, `lib/core/` (auth, ledger, audit, export, config loader), `supabase/migrations/*_core_*`, `scripts/seed/core.ts` | Core team: the four back-end leads + PM |
+| **Group 1: Wallet** | `app/(wallet)`, `app/agent`, `lib/wallet/`, `supabase/migrations/*_g1_*`, `scripts/seed/wallet.ts` | Group 1 |
+| **Group 2: Pay by QR** | `app/merchant`, `app/(wallet)/pay/merchant`, `lib/merchant/`, `*_g2_*`, `scripts/seed/merchant.ts` | Group 2 |
+| **Group 3: Store** | `app/store`, `lib/shop/` (shared with G4), `*_g3_*`, `scripts/seed/store.ts` | Group 3 |
+| **Group 4: Bazar** | `app/bazar`, `app/seller`, `lib/bazar/` (escrow, listings), `*_g4_*`, `scripts/seed/bazar.ts` | Group 4 |
+| **Shop core** (G3 + G4) | `app/orders`, `app/hatpay`, `lib/shop/` | One reviewer from G3 **and** one from G4 |
+| **Docs** | `docs/group-N-*/` | That group; `docs/*.md` (shared) → PM |
+
+Write these owners into `.github/CODEOWNERS` with GitHub usernames once everyone has joined, e.g.:
+
+```
+/app/(wallet)/        @g1-frontend @g1-backend
+/lib/wallet/          @g1-backend
+/app/merchant/        @g2-frontend @g2-backend
+/app/store/           @g3-frontend
+/app/bazar/ /app/seller/ /lib/bazar/   @g4-seller-dev
+/lib/shop/ /app/orders/                @g3-backend @g4-backend
+/lib/core/ /supabase/ /components/     @farhan-sadik247 @g1-backend @g2-backend @g3-backend @g4-backend
+/docs/*.md                             @farhan-sadik247
+```
+
+## 2. Branches
+
+```
+main                      always deployable; production site deploys from here
+├── core/<topic>          core/auth-otp, core/ledger-function, core/export
+├── g1/<topic>            g1/send-money, g1/cash-out, g1/agent-desk
+├── g2/<topic>            g2/merchant-qr, g2/settlement
+├── g3/<topic>            g3/catalogue, g3/checkout-cod
+├── g4/<topic>            g4/seller-desk, g4/escrow-release
+└── docs/<topic>          docs/g1-controls
+```
+
+- Short-lived feature branches off `main`; merge back within a few days. No long-running group branches.
+- Keep each branch inside your group's folders. Touching core or another group's folder → that owner must review.
+- Rebase on `main` (or merge `main` in) before asking for review; resolve your own conflicts.
+
+## 3. Pull requests
+
+1. Open a draft PR early; title starts with the area: `g1: Add cash-out confirm screen`.
+2. Paste the PR checklist from `CONVENTIONS.md`.
+3. CI must pass: type-check, lint, `pnpm test`, and a build.
+4. Reviews required: one from the area owner (CODEOWNERS), plus one core reviewer if `lib/core`, `components/` or `supabase/` changed.
+5. **Squash and merge** into `main`. Delete the branch.
+
+Every merge to `main` deploys the live site (Vercel). Every PR gets its own preview URL: test there, not on the live site.
+
+## 4. Protect `main` (GitHub settings → Branches)
+
+- Require a pull request before merging; require 1 approval; require review from Code Owners.
+- Require status checks: `typecheck`, `lint`, `test`, `build`.
+- Require branches to be up to date before merging.
+- Block force pushes and deletions.
+
+## 5. Database changes without collisions
+
+- One Supabase project for the live site, one local per developer (`supabase start`).
+- Migration file names: `YYYYMMDDHHMM_<area>_<what>.sql`, e.g. `202612031015_g2_merchants_table.sql`, `202612031100_core_post_transaction.sql`.
+- Never edit a migration that is already on `main`; add a new one.
+- Core tables (`users`, `accounts`, `transactions`, `ledger_entries`, `audit_log`, `vault.*`) change only through a `core/` PR.
+- Each group adds its own tables and ledger account kinds in its own migration. Shared vocabulary (account prefixes, `product_line` values, audit event names) is listed in `STACK.md`; add new names there in the same PR.
+- The live database is migrated only from `main` (CI or the PM), never from a feature branch.
+
+## 6. Shared seed, shared export
+
+- `pnpm seed` runs `scripts/seed/core.ts` first (people, agents' float, catalogue), then each group's module. Each module owns its own scenarios (bursts that trip its rules).
+- One `transactions.csv` for the whole site; every row has `product_line` (`wallet`, `merchant`, `shop`, `market`). Each group's dashboard filters to its own line.
+
+## 7. Releases and checkpoints
+
+| When | What the PM does |
+|---|---|
+| Before each checkpoint | Freeze `main` 24 hours earlier: only fixes. Tag `checkpoint-2`, `final`, `demo-day` |
+| Demo day | Deploy the `demo-day` tag; keep a local copy of the same tag running as backup |
+| Weekly | Check every group's trial balance and row count on the live ops desk |
+
+## 8. Week-one set-up checklist (PM)
+
+- [ ] Invite all 21 members to the repo; collect GitHub usernames into `CODEOWNERS`.
+- [ ] Branch protection on `main` as above.
+- [ ] Create the Supabase project; share only the anon-less server keys through Vercel env settings (never in chat or the repo).
+- [ ] Connect Vercel to the repo; production branch `main`; preview deploys on PRs.
+- [ ] Core team ships, in this order: Next.js skeleton with design tokens → core migrations (`post_transaction`, audit, vault, RLS) → login (PIN + code) → `LedgerSlip` and `/txn/[id]` → export route. Groups start their own areas once the skeleton is on `main`.

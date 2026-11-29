@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hatbazar UI design, v0.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&display=swap">
+<style>
+:root{
+  --ink:#15172e;--ink-2:#464a63;--ink-3:#6b6f86;--paper:#f1f2f6;--surface:#fff;--line:#d9dbe4;--line-soft:#e8e9ef;
+  --neel:#2b3baa;--neel-deep:#1b2675;--neel-wash:#e7e9f8;--haldi:#f2b10b;--haldi-deep:#8a6200;--haldi-wash:#fdf2d0;
+  --leaf:#1c7148;--leaf-wash:#e2f1e9;--chili:#b8321f;--chili-wash:#fbe6e2;--hold:#8a5a00;--hold-wash:#fcefd2;
+  --font:"Anek Bangla",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:var(--ink);background:#e4e6ee;font-variant-numeric:tabular-nums;line-height:1.5}
+svg{display:block}
+.nar{font-stretch:75%}.semi{font-stretch:87.5%}
+.b{font-weight:700}.sb{font-weight:600}.m3{color:var(--ink-3)}.m2{color:var(--ink-2)}
+.sm{font-size:13px}.xs{font-size:12px}
+.id{font-stretch:87.5%;font-weight:600;letter-spacing:.04em}
+.ph{text-decoration:underline dotted var(--haldi-deep);text-decoration-thickness:2px;text-underline-offset:4px}
+
+/* ---------- board ---------- */
+.board{max-width:1500px;margin:0 auto;padding:56px 48px 120px}
+.doc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-bottom:56px}
+.doc-head h1{font-size:64px;line-height:.95;font-stretch:75%;font-weight:750;margin:0 0 12px}
+.doc-head p{max-width:640px;margin:0;font-size:18px;color:var(--ink-2)}
+.legend{background:var(--surface);border-radius:16px;padding:18px 20px;max-width:380px;font-size:14px;color:var(--ink-2)}
+.legend b{color:var(--ink)}
+.sec{margin-top:88px}
+.sec-head{display:flex;align-items:baseline;gap:18px;border-top:2px solid var(--ink);padding-top:16px;margin-bottom:28px}
+.sec-head h2{font-size:40px;line-height:1;font-stretch:75%;font-weight:700;margin:0}
+.sec-head p{margin:0;color:var(--ink-2);max-width:720px}
+.sec-head .grp{margin-left:auto;font-size:14px;color:var(--ink-3);white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.cap{margin-top:12px;font-size:14px;color:var(--ink-2);max-width:360px}
+.cap b{color:var(--ink)}
+
+/* ---------- foundations ---------- */
+.found{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:24px}
+.card{background:var(--surface);border-radius:20px;padding:24px}
+.card h3{margin:0 0 14px;font-size:20px;font-stretch:75%}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sw{border-radius:12px;overflow:hidden;border:1px solid var(--line-soft)}
+.sw div{height:64px}.sw p{margin:0;padding:8px 10px;font-size:12px;line-height:1.35}
+.sw p b{display:block;font-size:13px}
+.typo p{margin:0 0 10px;line-height:1.1}
+.comp{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* ---------- shared UI ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:12px;font:inherit;font-weight:600;font-size:16px;border:1.5px solid var(--neel);background:var(--neel);color:#fff;white-space:nowrap}
+.btn.block{width:100%}.btn.sm{height:38px;padding:0 14px;font-size:14px;border-radius:9px}
+.btn.quiet{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:#fff;color:var(--chili);border-color:#e7b3aa}
+.btn.haldi{background:var(--haldi);border-color:var(--haldi);color:var(--ink)}
+.field{margin-bottom:16px}
+.label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.input{display:flex;align-items:center;height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:18px;color:var(--ink)}
+.input.big{height:60px;font-size:24px;font-weight:600;font-stretch:87.5%}
+.input.focus{border-color:var(--neel);box-shadow:0 0 0 3px var(--neel-wash)}
+.input.bad{border-color:var(--chili)}
+.input .pre{color:var(--ink-3);font-weight:600;margin-right:10px}
+.input .ph-t{color:#a3a6b8;font-weight:400}
+.hint{font-size:13px;color:var(--ink-3);margin-top:6px}
+.err{font-size:13px;color:var(--chili);margin-top:6px;font-weight:500;display:flex;gap:6px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.ok{background:var(--leaf-wash);color:var(--leaf)}.no{background:var(--chili-wash);color:var(--chili)}.hold{background:var(--hold-wash);color:var(--hold)}.info{background:var(--neel-wash);color:var(--neel-deep)}
+.rule{font-stretch:87.5%;font-weight:600;color:var(--hold)}
+.chip{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink-2);font-weight:500;white-space:nowrap}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps span{flex:1;font-size:11px;color:var(--ink-3);padding-top:7px;border-top:3px solid var(--line)}
+.steps .done{border-color:var(--neel);color:var(--ink-2)}
+.steps .now{border-color:var(--haldi);color:var(--ink);font-weight:600}
+.feebox{border:2px solid var(--haldi);border-radius:18px;background:#fff;overflow:hidden}
+.feebox .l{display:flex;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line-soft);font-size:16px}
+.feebox .t{background:var(--haldi-wash);font-weight:700;font-size:20px;font-stretch:87.5%;border-bottom:0}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-weight:500;font-size:14px}
+.n-ok{background:var(--leaf-wash);color:var(--leaf)}.n-hold{background:var(--hold-wash);color:var(--hold)}.n-info{background:var(--neel-wash);color:var(--neel-deep)}
+.fig{font-stretch:75%;font-weight:700;line-height:1;letter-spacing:-.01em}
+.fig small{font-size:.45em;font-weight:600;color:var(--ink-3);margin-right:.15em}
+.avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--neel-wash);color:var(--neel);font-weight:700;font-stretch:75%;font-size:20px;flex-shrink:0}
+.list .it{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line-soft)}
+.list .it:last-child{border-bottom:0}
+.dot{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--paper);color:var(--ink-2);flex-shrink:0}
+.dot.in{background:var(--leaf-wash);color:var(--leaf)}.dot.held{background:var(--hold-wash);color:var(--hold)}.dot.failed{background:var(--chili-wash);color:var(--chili)}
+.list .w{flex:1;min-width:0}.list .w b{display:block;font-weight:600;font-size:15px;line-height:1.25}.list .w span{font-size:12px;color:var(--ink-3)}
+.list .a{text-align:right;font-weight:600;font-stretch:87.5%;font-size:16px}.list .a span{display:block;font-size:11px;font-weight:500;color:var(--ink-3)}
+.in-amt{color:var(--leaf)}
+.sign{border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;background:hsl(var(--h) 46% 90%);color:hsl(var(--h) 52% 26%)}
+.sign span{font-weight:700;font-stretch:75%;line-height:1}
+.sign i{position:absolute;inset:8px;border:1.5px solid hsl(var(--h) 40% 70%);border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--ink-3);font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfd;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.num{text-align:right;white-space:nowrap}
+.tsub{display:block;color:var(--ink-3);font-size:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.panel h4{margin:0 0 12px;font-size:19px;font-stretch:75%;font-weight:650}
+.tablewrap{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+
+/* ledger slip */
+.slip-wrap{position:relative}
+.slip{background:#fff;border-radius:12px 12px 0 0}
+.slip-top{background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+.slip-top .bn{font-size:16px;font-weight:700;font-stretch:75%}
+.slip-top .id{color:var(--haldi)}
+.slip-body{padding:12px 16px 14px}
+.slip-body>p:first-child{padding-right:84px;min-height:58px}
+.slip table{font-size:13px}
+.slip th{background:none;padding:6px 0;border-bottom:1.5px solid var(--ink);color:var(--ink-2)}
+.slip td{padding:7px 0;border-bottom:1px dashed var(--line)}
+.slip .num{padding-left:10px}
+.slip tfoot td{border-bottom:0;border-top:1.5px solid var(--ink);font-weight:700}
+.slip .acct{display:block;font-size:11px;color:var(--ink-3);font-stretch:87.5%}
+.teeth{display:block;width:100%;height:10px}
+.stamp{position:absolute;right:10px;top:38px;width:78px;height:78px;border-radius:50%;border:3px solid var(--haldi);color:var(--haldi-deep);display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-14deg);background:rgba(253,242,208,.6);line-height:1.05}
+.stamp .inner{position:absolute;inset:4px;border-radius:50%;border:1px solid var(--haldi)}
+.stamp b{display:block;font-size:16px;font-stretch:75%;font-weight:800}
+.stamp span{font-size:10px;font-weight:600}
+.stamp.held{border-color:#d39b2a;color:var(--hold);background:rgba(252,239,210,.7)}
+
+/* ---------- phone frame ---------- */
+.phone{width:360px;height:780px;background:var(--paper);border-radius:34px;border:8px solid var(--ink);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sbar{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:12px;font-weight:600;flex-shrink:0}
+.abar{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;flex-shrink:0}
+.abar .t{font-weight:650;font-size:18px;font-stretch:87.5%}
+.abar .wm{font-size:22px;font-weight:700;font-stretch:75%;position:relative}
+.abar .wm i{position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:2px;background:var(--haldi)}
+.abar .pill{margin-left:auto;font-size:11px;font-weight:600;color:var(--haldi-deep);background:var(--haldi-wash);padding:2px 8px;border-radius:99px}
+.scr{flex:1;padding:4px 16px 16px;overflow:hidden;display:flex;flex-direction:column}
+.bnav{height:64px;border-top:1px solid var(--line);background:#fff;display:flex;flex-shrink:0}
+.bnav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--ink-3);font-weight:500}
+.bnav .on{color:var(--neel);font-weight:600}
+.spacer{flex:1}
+.band{background:var(--neel);color:#fff;border-radius:20px;padding:18px 20px;position:relative;overflow:hidden}
+.band .ring{position:absolute;right:-36px;top:-36px;width:130px;height:130px;border-radius:50%;border:18px solid var(--haldi)}
+.band .fig{font-size:54px;color:#fff;position:relative}
+.band .fig small{color:#c9cff3}
+.band p{margin:0;color:#c9cff3;font-size:13px;position:relative}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.act{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;height:88px;display:flex;flex-direction:column;justify-content:space-between;font-weight:600;font-size:15px}
+.act svg{color:var(--neel)}
+.act small{font-weight:400;color:var(--ink-3);font-size:12px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+.keypad div{height:52px;border-radius:12px;background:#fff;border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;font-stretch:87.5%}
+.keypad .k0{background:none;border:0}
+.pindots{display:flex;gap:16px;justify-content:center;margin:18px 0}
+.pindots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink-3)}
+.pindots .f{background:var(--ink);border-color:var(--ink)}
+.otp{display:flex;gap:8px}
+.otp div{flex:1;height:54px;border:1.5px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.otp .f{border-color:var(--neel)}
+.sms{background:var(--ink);color:#fff;border-radius:18px 18px 18px 4px;padding:14px 16px}
+.sms .c{font-size:30px;font-weight:700;letter-spacing:.22em;font-stretch:87.5%;color:var(--haldi)}
+.sms p{margin:6px 0 0;font-size:11.5px;color:#b9bdd3}
+.mark{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--leaf);color:#fff}
+.viewfinder{height:300px;border-radius:20px;background:#23253d;position:relative;display:flex;align-items:center;justify-content:center}
+.viewfinder .c{position:absolute;width:34px;height:34px;border-color:var(--haldi);border-style:solid}
+.qr svg{width:100%;height:auto}
+
+/* ---------- desktop frame ---------- */
+.desk{width:1280px;background:var(--paper);border-radius:14px;overflow:hidden;border:1px solid #c7cad6;box-shadow:0 30px 60px -40px rgba(21,23,46,.5)}
+.chrome{height:40px;background:#e9eaf0;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line)}
+.chrome i{width:11px;height:11px;border-radius:50%;background:#cfd2dc}
+.chrome .url{margin-left:14px;height:26px;flex:0 0 420px;background:#fff;border-radius:8px;font-size:12px;color:var(--ink-3);display:flex;align-items:center;padding:0 12px}
+.top{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:22px;padding:0 40px}
+.top .wm{font-size:26px;font-weight:700;font-stretch:75%;position:relative;line-height:1}
+.top .wm i{position:absolute;left:0;right:0;bottom:-5px;height:4px;border-radius:2px;background:var(--haldi)}
+.top .en{font-size:15px;font-weight:600;color:var(--ink-2);margin-left:-14px}
+.top .pill{font-size:12px;font-weight:600;color:var(--haldi-deep);background:var(--haldi-wash);padding:3px 9px;border-radius:99px}
+.top nav{display:flex;gap:4px;flex:1}
+.top nav span{padding:9px 12px;border-radius:8px;color:var(--ink-2);font-weight:500}
+.top nav .on{color:var(--neel);background:var(--neel-wash)}
+.top .who{text-align:right;font-size:13px;color:var(--ink-2);line-height:1.2}
+.top .who b{display:block;color:var(--ink)}
+.pg{padding:32px 40px 44px}
+.pg h1{font-size:46px;line-height:1;font-stretch:75%;font-weight:700;margin:0 0 6px}
+.split{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:start}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.prod b{display:block;margin-top:9px;font-weight:600;line-height:1.3}
+.prod .mt{font-size:13px;color:var(--ink-3)}
+.prod .pr{font-weight:700;font-stretch:87.5%;font-size:18px}
+.bagbar{margin-top:24px;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;border-radius:18px;padding:10px 10px 10px 20px}
+.choice{display:flex;gap:12px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px}
+.choice .r{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink-3);flex-shrink:0;margin-top:2px}
+.choice.on{border-color:var(--neel);background:var(--neel-wash)}
+.choice.on .r{border:6px solid var(--neel)}
+.choice b{display:block}.choice small{color:var(--ink-3);font-size:13px}
+.track{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 4px}
+.track div{text-align:center;font-size:14px;color:var(--ink-3);position:relative;padding-top:34px}
+.track .c{position:absolute;top:8px;left:50%;margin-left:-11px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:#fff;z-index:1}
+.track .ln{position:absolute;top:18px;left:-50%;width:100%;height:2px;background:var(--line)}
+.track .d{color:var(--ink);font-weight:600}
+.track .d .c{background:var(--neel);border-color:var(--neel)}
+.track .d .ln{background:var(--neel)}
+.track .now .c{box-shadow:0 0 0 5px var(--neel-wash)}
+.track small{display:block;font-weight:400;font-size:12px;color:var(--ink-3)}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.stat .fig{font-size:40px;margin-top:4px}
+.stat p{margin:4px 0 0;font-size:13px;color:var(--ink-3)}
+.stat .lb{font-weight:500;color:var(--ink-2);font-size:15px}
+.stat.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.stat.dark .lb,.stat.dark p,.stat.dark .fig small{color:#b9bdd3}
+.audit{border-left:2px solid var(--line);padding-left:16px}
+.audit div{position:relative;padding-bottom:12px;font-size:14px}
+.audit div i{position:absolute;left:-23px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--neel)}
+.audit .ac{font-weight:600;font-stretch:87.5%}
+.audit .mt{color:var(--ink-3);font-size:12.5px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.tabs span{padding:11px 14px;color:var(--ink-2);font-weight:500;border-bottom:3px solid transparent}
+.tabs .on{color:var(--ink);border-color:var(--haldi);font-weight:600}
+.hbar{display:grid;grid-template-columns:110px 1fr 56px;gap:7px 10px;align-items:center;font-size:13px}
+.hbar .bar{height:18px;border-radius:4px;background:var(--neel)}
+.hbar .bar.y{background:var(--haldi)}
+.hbar .v{font-weight:600;font-stretch:87.5%;text-align:right}
+.vbars{display:flex;align-items:flex-end;gap:5px;height:150px;border-bottom:1.5px solid var(--ink)}
+.vbars div{flex:1;background:var(--neel);border-radius:3px 3px 0 0}
+.gw{width:440px;margin:0 auto;background:#fff;border-radius:20px;border:1px solid var(--line);overflow:hidden}
+.gw-top{background:var(--neel-deep);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.ts{background:var(--paper);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:14px}
+.ts div{display:flex;gap:10px;align-items:center;height:30px}
+.ts .r{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink-3)}
+.ts .r.on{border:5px solid var(--neel)}
+</style>
+</head>
+<body>
+<div class="board">
+
+<header class="doc-head">
+  <div>
+    <p class="m3" style="font-size:18px;margin-bottom:8px" lang="bn">হাটবাজার</p>
+    <h1>Hatbazar UI design</h1>
+    <p>Screens for the four ITS 501 products under one brand: the wallet, pay by QR, the Store and the escrow Bazar, plus the ops desk. Version 0.1, for the team to review before anything is built.</p>
+  </div>
+  <div class="legend">
+    <p style="margin:0 0 8px"><b>Read this first.</b> These are static designs, not a working app.</p>
+    <p style="margin:0">Numbers with a <span class="ph">dotted underline</span> are placeholders: fees, limits and rule thresholds the product lead still has to set. Names, wallet ids and amounts are invented.</p>
+  </div>
+</header>
+
+<!-- ================= FOUNDATIONS ================= -->
+<section class="sec">
+  <div class="sec-head"><h2>Foundations</h2><p>Indigo (neel) for actions and trust, turmeric (haldi) for the one thing to look at: the fee and the ledger stamp. Anek Bangla sets both scripts in one family.</p></div>
+  <div class="found">
+    <div class="card">
+      <h3>Colour</h3>
+      <div class="swatches">
+        <div class="sw"><div style="background:#2b3baa"></div><p><b>Neel</b>#2B3BAA buttons, links</p></div>
+        <div class="sw"><div style="background:#f2b10b"></div><p><b>Haldi</b>#F2B10B fee box, stamp, focus</p></div>
+        <div class="sw"><div style="background:#15172e"></div><p><b>Ink</b>#15172E text, slip header</p></div>
+        <div class="sw"><div style="background:#f1f2f6"></div><p><b>Paper</b>#F1F2F6 background</p></div>
+        <div class="sw"><div style="background:#1c7148"></div><p><b>Leaf</b>#1C7148 posted, money in</p></div>
+        <div class="sw"><div style="background:#b8321f"></div><p><b>Chili</b>#B8321F refused, errors</p></div>
+      </div>
+      <p class="sm m3" style="margin:12px 0 0">Held states use a darker turmeric (#8A5A00 on #FCEFD2). Text on every fill passes 4.5:1.</p>
+    </div>
+    <div class="card typo">
+      <h3>Type: Anek Bangla</h3>
+      <p class="nar b" style="font-size:46px">Tk 3,410</p>
+      <p class="nar b" style="font-size:30px">Check before you confirm</p>
+      <p class="sb" style="font-size:18px">Section heading, 18 semibold</p>
+      <p style="font-size:16px">Body text, 16 regular, line height 1.5.</p>
+      <p class="m3" style="font-size:13px">Hint and caption, 13</p>
+      <p class="nar b" lang="bn" style="font-size:30px">হাটবাজার মিলেছে</p>
+      <p class="sm m3" style="margin:0">Headings and money use the condensed width (75%). Ids use 87.5% with wider tracking.</p>
+    </div>
+    <div class="card">
+      <h3>Components</h3>
+      <div class="comp" style="margin-bottom:14px">
+        <span class="btn">Confirm with PIN</span><span class="btn quiet">Cancel</span><span class="btn danger sm">Reject</span>
+      </div>
+      <div class="comp" style="margin-bottom:14px">
+        <span class="badge ok">Posted</span><span class="badge no">Refused</span><span class="badge hold">Held</span><span class="badge info">Paid</span><span class="rule">velocity</span>
+      </div>
+      <div class="comp" style="margin-bottom:14px"><span class="chip on">Everything</span><span class="chip">Pantry</span><span class="chip">Home</span></div>
+      <div class="field" style="margin:0 0 12px"><span class="label">Amount</span><div class="input big focus"><span class="pre">Tk</span>500</div></div>
+      <div class="feebox"><div class="l"><span>Fee</span><b class="ph">Tk 5</b></div><div class="l t"><span>Total</span><span>Tk 505</span></div></div>
+      <p class="sm m3" style="margin:12px 0 0">Touch targets are at least 44px. Focus shows a 3px haldi ring. Icons are Lucide outlines at 1.75 stroke, never emoji.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WALLET ================= -->
+<section class="sec">
+  <div class="sec-head"><h2>Wallet</h2><p>Sign in with a PIN on its own step, then a one-time code. The balance is read from the ledger. Fee and total appear before the PIN. Every result shows a transaction id and its ledger slip.</p><span class="grp">Group 1, personal wallet</span></div>
+  <div class="row">
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="pill">Test money</span></div>
+      <div class="scr">
+        <div class="steps"><span class="now">PIN</span><span>One-time code</span></div>
+        <h2 class="nar" style="font-size:36px;margin:0 0 4px;line-height:1">Sign in</h2>
+        <p class="m3 sm" style="margin:0 0 18px">Use your wallet id and PIN.</p>
+        <div class="field"><span class="label">Wallet id</span><div class="input big">01711000001</div></div>
+        <div class="field"><span class="label">PIN</span><div class="input big focus" style="letter-spacing:.5em;justify-content:center">••••</div>
+          <p class="hint">Checked on the server against a salted hash. Never stored or logged.</p></div>
+        <div class="spacer"></div>
+        <span class="btn block">Continue to the code</span>
+        <p class="sm" style="text-align:center;margin:12px 0 0;color:var(--neel)">Open a new wallet</p>
+      </div>
+    </div><p class="cap"><b>W1 Sign in.</b> The PIN has its own step, before the code.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Enter the code</span></div>
+      <div class="scr">
+        <div class="steps"><span class="done">PIN</span><span class="now">One-time code</span></div>
+        <div class="sms"><div class="xs" style="color:#b9bdd3">Message to 01711…01</div>Your Hatbazar code is<div class="c">482 915</div>
+          <p>Shown on screen because test money has no SMS. Only a hash is kept, for 3 minutes.</p></div>
+        <div class="field" style="margin-top:18px"><span class="label">6-digit code</span>
+          <div class="otp"><div class="f">4</div><div class="f">8</div><div class="f">2</div><div></div><div></div><div></div></div></div>
+        <div class="spacer"></div>
+        <span class="btn block">Verify and sign in</span>
+        <p class="sm" style="text-align:center;margin:12px 0 0;color:var(--neel)">Send a new code</p>
+      </div>
+    </div><p class="cap"><b>W2 One-time code.</b> The mock SMS sits on screen, styled as a message so it is not mistaken for the form.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="pill">Test money</span></div>
+      <div class="scr">
+        <p class="m3 sm" style="margin:0 0 8px">Good to see you, Farzana.</p>
+        <div class="band"><div class="ring"></div><p>Balance</p><div class="fig"><small>Tk</small>3,410</div><p style="margin-top:6px">Read from the ledger just now</p></div>
+        <div class="acts">
+          <div class="act"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span>Send money<br><small class="ph">Tk 5 fee</small></span></div>
+          <div class="act"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg><span>Pay a shop<br><small class="ph">Free</small></span></div>
+          <div class="act"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/></svg><span>Cash-out<br><small class="ph">1%, min Tk 10</small></span></div>
+          <div class="act"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop<br><small>Store and Bazar</small></span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px"><b>Recent</b><span class="sm" style="color:var(--neel)">All history</span></div>
+        <div class="list">
+          <div class="it"><span class="dot in"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg></span><span class="w"><b>Cash-in at Mirpur</b><span>28 Nov, 10:12</span></span><span class="a in-amt">+Tk 2,000</span></div>
+          <div class="it"><span class="dot"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span><span class="w"><b>Sent to Sadia Islam</b><span>27 Nov, 18:40</span></span><span class="a">−Tk 505<span>incl. fee Tk 5</span></span></div>
+          <div class="it"><span class="dot"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span><span class="w"><b>Paid Tong Cha Corner</b><span>27 Nov, 08:15</span></span><span class="a">−Tk 60</span></div>
+        </div>
+      </div>
+      <div class="bnav"><div class="on"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Wallet</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Shop</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>History</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile</div></div>
+    </div><p class="cap"><b>W3 Home.</b> The balance is the loudest thing on the screen, with its source stated under it. Each action names its fee.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Send money</span></div>
+      <div class="scr">
+        <div class="steps"><span class="now">Details</span><span>Fee and total</span><span>PIN</span><span>Result</span></div>
+        <div class="field"><span class="label">Receiver wallet id</span><div class="input big">01711000005</div><p class="hint">Sadia Islam, Dhaka</p></div>
+        <div class="field"><span class="label">Amount</span><div class="input big focus"><span class="pre">Tk</span>500</div>
+          <p class="hint">Balance Tk 3,410. The fee and total come on the next screen, before anything moves.</p></div>
+        <div class="spacer"></div>
+        <span class="btn block">See the fee and total</span>
+      </div>
+    </div><p class="cap"><b>W4 Send, details.</b> Two fields only. Nothing is charged on this screen.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Send money</span></div>
+      <div class="scr">
+        <div class="steps"><span class="done">Details</span><span class="now">Fee and total</span><span>PIN</span><span>Result</span></div>
+        <h2 class="nar" style="font-size:30px;margin:0;line-height:1.05">Check before you confirm</h2>
+        <div style="display:flex;gap:12px;align-items:center;margin:16px 0"><span class="avatar">S</span><span><b>Sadia Islam</b><br><span class="sm m3">Wallet 01711000005, Dhaka</span></span></div>
+        <div class="feebox">
+          <div class="l"><span>Amount</span><b>Tk 500</b></div>
+          <div class="l"><span>Fee</span><b class="ph">Tk 5</b></div>
+          <div class="l t"><span>Total from your wallet</span><span>Tk 505</span></div>
+        </div>
+        <p class="sm m3" style="margin:10px 0 0">Your balance after this: Tk 2,905.</p>
+        <div class="spacer"></div>
+        <span class="btn block"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Confirm with PIN</span>
+        <span class="btn quiet block" style="margin-top:10px">Cancel</span>
+      </div>
+    </div><p class="cap"><b>W5 Fee and total.</b> The haldi box is the only coloured outline in the flow, so the eye lands on the fee.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Enter your PIN</span></div>
+      <div class="scr">
+        <div class="steps"><span class="done">Details</span><span class="done">Fee and total</span><span class="now">PIN</span><span>Result</span></div>
+        <p style="margin:6px 0 0;font-size:17px;text-align:center">Send <b>Tk 505</b> to Sadia Islam,<br>including <span class="ph">Tk 5</span> fee</p>
+        <div class="pindots"><i class="f"></i><i class="f"></i><i></i><i></i></div>
+        <div class="keypad">
+          <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div>
+          <div class="k0"></div><div>0</div><div class="k0"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></div>
+        </div>
+      </div>
+    </div><p class="cap"><b>W6 PIN.</b> A keypad with no PIN echo. The amount and fee stay in view while the PIN is typed.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><span class="t">Result</span></div>
+      <div class="scr">
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><span class="mark"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span><b class="nar" style="font-size:30px;display:block;line-height:1">Sent</b><span class="sm">Tk 500 to Sadia Islam. Id <b class="id">9KX2A7QP</b></span></span></div>
+        <div class="slip-wrap"><div class="slip"><div class="slip-top"><span class="bn" lang="bn">খতিয়ান</span><span>Ledger slip <span class="id">9KX2A7QP</span></span></div>
+<div class="slip-body"><p class="xs m3" style="margin:0 0 6px">Send money, 29 Nov 10:02, app, Dhaka</p><table><thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+<tr><td>Farzana Akter<span class="acct">W-01711000001</span></td><td class="num">Tk 505</td><td class="num"></td></tr><tr><td>Sadia Islam<span class="acct">W-01711000005</span></td><td class="num"></td><td class="num">Tk 500</td></tr><tr><td>Fee income<span class="acct">SYS-FEE</span></td><td class="num"></td><td class="num">Tk 5</td></tr>
+</tbody><tfoot><tr><td>Total</td><td class="num">Tk 505</td><td class="num">Tk 505</td></tr></tfoot></table>
+<p class="xs m3" style="margin:8px 0 0">Debits equal credits.</p></div></div><svg class="teeth" viewBox="0 0 360 10" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0 H360 V0 L351 10 L342 0 L333 10 L324 0 L315 10 L306 0 L297 10 L288 0 L279 10 L270 0 L261 10 L252 0 L243 10 L234 0 L225 10 L216 0 L207 10 L198 0 L189 10 L180 0 L171 10 L162 0 L153 10 L144 0 L135 10 L126 0 L117 10 L108 0 L99 10 L90 0 L81 10 L72 0 L63 10 L54 0 L45 10 L36 0 L27 10 L18 0 L9 10 L0 0 Z"/></svg>
+<div class="stamp"><span class="inner"></span><div><b lang="bn">মিলেছে</b><span>Balanced</span></div></div></div>
+        <p class="sm m3" style="margin:12px 0 0">Balance now Tk 2,905, read from the ledger.</p>
+        <div class="spacer"></div>
+        <span class="btn block">Done</span>
+      </div>
+    </div><p class="cap"><b>W7 Result.</b> The ledger slip prints in with a balanced stamp: sender debited 505, receiver credited 500, fee income 5.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><span class="t">History</span></div>
+      <div class="scr">
+        <div style="display:flex;gap:6px;margin-bottom:8px;overflow:hidden"><span class="chip on">All</span><span class="chip">Send</span><span class="chip">Cash-in</span><span class="chip">Shops</span></div>
+        <div class="list">
+          <div class="it"><span class="dot"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span><span class="w"><b>Sent to Sadia Islam</b><span>29 Nov, 10:02, <span class="id">9KX2A7QP</span></span></span><span class="a">−Tk 505<span>incl. fee Tk 5</span></span></div>
+          <div class="it"><span class="dot held"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span><span class="w"><b>Paid Tong Cha Corner</b><span>28 Nov, 13:10, <span class="id">G6TS2PKM</span></span></span><span class="a">Tk 60<span><span class="badge hold">Held</span></span></span></div>
+          <div class="it"><span class="dot failed"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span><span class="w"><b>Sent to Shakil Ahmed</b><span>27 Nov, 15:00, <span class="id">J7DPW3RL</span></span></span><span class="a">Tk 12,000<span><span class="badge no">Refused</span></span></span></div>
+          <div class="it"><span class="dot in"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg></span><span class="w"><b>Cash-in at Mirpur</b><span>27 Nov, 10:12, <span class="id">Y5NAE2KC</span></span></span><span class="a in-amt">+Tk 2,000</span></div>
+          <div class="it"><span class="dot"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/></svg></span><span class="w"><b>Cash-out at Mirpur</b><span>26 Nov, 20:45, <span class="id">B8HXQ4UF</span></span></span><span class="a">−Tk 1,010<span>incl. fee Tk 10</span></span></div>
+          <div class="it"><span class="dot"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="w"><b>Order at Hatbazar Store</b><span>25 Nov, 18:12, order 50213</span></span><span class="a">−Tk 3,180</span></div>
+        </div>
+      </div>
+      <div class="bnav"><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Wallet</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Shop</div><div class="on"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>History</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile</div></div>
+    </div><p class="cap"><b>W8 History.</b> Every row has a type, amount, fee, time and id. Held and refused rows say so in words, not only in colour.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Send money</span></div>
+      <div class="scr">
+        <div class="steps"><span class="done">Details</span><span class="done">Fee and total</span><span class="done">PIN</span><span class="now">Result</span></div>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><span class="mark" style="background:var(--haldi);color:var(--ink)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+          <span><b class="nar" style="font-size:30px;display:block;line-height:1">Held for review</b><span class="sm">Nothing has left your wallet.</span></span></div>
+        <div class="notice n-hold"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>The rule <span class="rule">velocity</span> held this payment: 6 payments in 10 minutes. The ops desk will release or reject it.</span></div>
+        <div class="panel" style="margin-top:14px;padding:14px 16px">
+          <div style="display:flex;justify-content:space-between" class="sm"><span class="m3">Transaction id</span><b class="id">G6TS2PKM</b></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px" class="sm"><span class="m3">Amount</span><b>Tk 60</b></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px" class="sm"><span class="m3">Balance</span><b>Unchanged, Tk 3,410</b></div>
+        </div>
+        <div class="spacer"></div>
+        <span class="btn block">Done</span>
+      </div>
+    </div><p class="cap"><b>W9 Held result.</b> A hold always names its rule and says the balance did not move.</p></div>
+
+  </div>
+</section>
+
+<!-- ================= MERCHANT QR ================= -->
+<section class="sec">
+  <div class="sec-head"><h2>Pay by QR</h2><p>The customer scans the shop's QR or types its code and pays with no fee. The shop sees the day's takings and settles them every evening.</p><span class="grp">Group 2, merchant QR wallet</span></div>
+  <div class="row">
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Pay a shop</span></div>
+      <div class="scr">
+        <div class="viewfinder">
+          <span class="c" style="top:40px;left:50px;border-width:4px 0 0 4px;border-radius:10px 0 0 0"></span>
+          <span class="c" style="top:40px;right:50px;border-width:4px 4px 0 0;border-radius:0 10px 0 0"></span>
+          <span class="c" style="bottom:40px;left:50px;border-width:0 0 4px 4px;border-radius:0 0 0 10px"></span>
+          <span class="c" style="bottom:40px;right:50px;border-width:0 4px 4px 0;border-radius:0 0 10px 0"></span>
+          <span style="color:#b9bdd3;font-size:14px">Point at the shop's QR</span>
+        </div>
+        <p class="sm m3" style="text-align:center;margin:14px 0">or type the code at the counter</p>
+        <div class="field"><span class="label">Shop code</span><div class="input big focus">M-01911000001</div><p class="hint">Tong Cha Corner, Mirpur</p></div>
+        <div class="spacer"></div>
+        <span class="btn block">Next</span>
+      </div>
+    </div><p class="cap"><b>Q1 Scan or type.</b> Scanning fills the shop code; typing is the fallback when the camera is not allowed.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">Pay a shop</span></div>
+      <div class="scr">
+        <div class="steps"><span class="done">Details</span><span class="now">Fee and total</span><span>PIN</span><span>Result</span></div>
+        <h2 class="nar" style="font-size:30px;margin:0;line-height:1.05">Check before you confirm</h2>
+        <div style="display:flex;gap:12px;align-items:center;margin:16px 0"><span class="avatar">T</span><span><b>Tong Cha Corner</b><br><span class="sm m3">Shop M-01911000001, Mirpur</span></span></div>
+        <div class="feebox">
+          <div class="l"><span>Amount</span><b>Tk 120</b></div>
+          <div class="l"><span>Fee</span><b class="ph">Free</b></div>
+          <div class="l t"><span>Total from your wallet</span><span>Tk 120</span></div>
+        </div>
+        <div class="spacer"></div>
+        <span class="btn block"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Confirm with PIN</span>
+        <span class="btn quiet block" style="margin-top:10px">Cancel</span>
+      </div>
+    </div><p class="cap"><b>Q2 Confirm.</b> The same confirm screen as Send. A zero fee is still shown, as “Free”.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><span class="t">Tong Cha Corner</span><span class="pill">Merchant</span></div>
+      <div class="scr">
+        <div class="panel" style="text-align:center;padding:16px">
+          <div class="qr" style="width:170px;margin:0 auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path fill="#FFFFFF" d="M0 0h33v33H0z"/><path stroke="#15172E" d="M0 0.5h7m1 0h3m1 0h3m2 0h2m1 0h2m4 0h7M0 1.5h1m5 0h1m1 0h1m1 0h1m2 0h2m3 0h3m5 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m3 0h3m1 0h1m2 0h4m1 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m2 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h3m3 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h2m5 0h2m6 0h2m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m3 0h2m1 0h1m1 0h2m2 0h1m1 0h3m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 7.5h1m2 0h2m1 0h2M0 8.5h1m2 0h7m1 0h1m2 0h1m2 0h1m2 0h1m2 0h3m2 0h1m1 0h3M0 9.5h1m1 0h1m1 0h2m1 0h1m2 0h1m2 0h3m1 0h1m1 0h1m1 0h3m4 0h4M0 10.5h2m3 0h4m4 0h1m1 0h2m4 0h5m2 0h5M1 11.5h2m2 0h1m6 0h2m4 0h2m2 0h1m1 0h4m2 0h1m1 0h1M2 12.5h6m3 0h1m1 0h1m1 0h1m1 0h1m1 0h6m1 0h1M1 13.5h1m3 0h1m4 0h5m3 0h3m1 0h3m4 0h2M1 14.5h1m1 0h1m1 0h3m2 0h1m2 0h1m1 0h1m2 0h2m1 0h2m3 0h1m1 0h1m1 0h1M1 15.5h1m3 0h1m4 0h3m3 0h1m1 0h1m1 0h1m4 0h1m3 0h2m1 0h1M1 16.5h2m2 0h4m1 0h4m1 0h1m6 0h1m1 0h5m1 0h1M0 17.5h2m1 0h2m2 0h2m5 0h2m1 0h4m5 0h1m1 0h1m1 0h1m1 0h1M0 18.5h1m2 0h1m2 0h4m1 0h1m1 0h1m1 0h1m1 0h3m2 0h3m1 0h2m1 0h2m1 0h1M1 19.5h1m1 0h1m8 0h3m1 0h1m2 0h1m2 0h1m2 0h2m1 0h3m1 0h1M0 20.5h1m1 0h1m3 0h1m4 0h2m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m4 0h1m1 0h1M0 21.5h3m5 0h3m2 0h1m5 0h2m6 0h3M0 22.5h1m1 0h1m2 0h4m1 0h2m1 0h2m2 0h2m1 0h1m2 0h1m7 0h2M0 23.5h1m3 0h1m2 0h3m1 0h2m1 0h2m1 0h1m4 0h2m4 0h1m1 0h1M0 24.5h4m1 0h2m1 0h4m4 0h1m2 0h2m1 0h1m1 0h5M8 25.5h2m2 0h1m1 0h4m3 0h1m1 0h2m3 0h1m1 0h2M0 26.5h7m1 0h2m1 0h2m1 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h1m1 0h1M0 27.5h1m5 0h1m1 0h2m3 0h1m1 0h1m1 0h2m2 0h1m1 0h2m3 0h3m1 0h1M0 28.5h1m1 0h3m1 0h1m1 0h1m1 0h4m2 0h2m2 0h2m1 0h6M0 29.5h1m1 0h3m1 0h1m1 0h3m5 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h2m1 0h1M0 30.5h1m1 0h3m1 0h1m3 0h2m2 0h2m1 0h4m2 0h3m1 0h6M0 31.5h1m5 0h1m2 0h2m1 0h3m4 0h2m2 0h1m3 0h6M0 32.5h7m1 0h1m3 0h2m1 0h6m3 0h1m1 0h3"/></svg>
+</div>
+          <div class="nar b" style="font-size:24px;letter-spacing:.03em;margin-top:6px">M-01911000001</div>
+          <p class="xs m3" style="margin:0">Keep this open at the counter</p>
+        </div>
+        <div class="stat dark" style="margin-top:12px"><span class="lb">Today's takings</span><div class="fig"><small>Tk</small>3,460</div><p>31 payments</p></div>
+        <div class="list" style="margin-top:6px">
+          <div class="it"><span class="dot in"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span><span class="w"><b>Farzana Akter</b><span>10:04, <span class="id">PR7ZK2QA</span></span></span><span class="a in-amt">+Tk 120</span></div>
+          <div class="it"><span class="dot in"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span><span class="w"><b>Rakib Chowdhury</b><span>09:51, <span class="id">V3FRK8NP</span></span></span><span class="a in-amt">+Tk 40</span></div>
+        </div>
+      </div>
+      <div class="bnav"><div class="on"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>Takings</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Settle</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>History</div><div><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile</div></div>
+    </div><p class="cap"><b>Q3 Merchant takings.</b> The QR and code come first, because the phone sits on the counter facing the customer.</p></div>
+
+    <div><div class="phone">
+      <div class="sbar"><span>9:41</span><span>4G</span></div>
+      <div class="abar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span class="t">End-of-day settlement</span></div>
+      <div class="scr">
+        <div class="stat"><span class="lb">Unsettled takings</span><div class="fig"><small>Tk</small>3,460</div><p>Settled balance Tk 18,240</p></div>
+        <div class="feebox" style="margin-top:14px">
+          <div class="l"><span>Takings to settle</span><b>Tk 3,460</b></div>
+          <div class="l"><span>Settlement fee <span class="ph">1%</span></span><b class="ph">Tk 35</b></div>
+          <div class="l t"><span>To your settled balance</span><span>Tk 3,425</span></div>
+        </div>
+        <p class="sm m3" style="margin:10px 0 0">One balanced posting: takings debited, settled balance and fee income credited.</p>
+        <div class="spacer"></div>
+        <span class="btn block">Settle Tk 3,460 now</span>
+      </div>
+    </div><p class="cap"><b>Q4 Settlement.</b> Same fee box pattern, so the shop sees what it pays before it settles.</p></div>
+
+  </div>
+</section>
+
+<!-- ================= STORE ================= -->
+<section class="sec">
+  <div class="sec-head"><h2>Store</h2><p>One brand's own goods. Total and delivery fee are visible before paying, wallet and cash on delivery are both offered, and the order is marked paid only after the server checks the payment.</p><span class="grp">Group 3, online shop</span></div>
+  <div class="row" style="flex-direction:column;gap:56px">
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/store</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span><nav><span>Wallet</span><span class="on">Store</span><span>Bazar</span><span>Orders</span><span>History</span></nav><div class="who"><b>Farzana Akter</b>Customer, 01711000001</div></div>
+      <div class="pg">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px">
+          <div><h1>Hatbazar Store</h1><p class="m3" style="margin:0">Pantry staples and home goods under one label. Pay from your wallet or in cash at the door.</p></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:22px">
+          <span class="chip on">Everything</span><span class="chip">Pantry</span><span class="chip">Spices</span><span class="chip">Home</span>
+          <div class="input" style="margin-left:auto;width:300px;height:42px;border-radius:99px;font-size:15px;gap:10px;color:var(--ink-3)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Search</div>
+        </div>
+        <div class="grid4">
+          <div class="prod"><div class="sign" style="--h:140;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">চা</span></div><b>Sylhet garden tea</b><span class="mt">400 g</span><div class="pr">Tk 320</div></div><div class="prod"><div class="sign" style="--h:48;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">তেল</span></div><b>Mustard oil</b><span class="mt">1 litre</span><div class="pr">Tk 290</div></div><div class="prod"><div class="sign" style="--h:40;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">চাল</span></div><b>Chinigura rice</b><span class="mt">2 kg</span><div class="pr">Tk 360</div></div><div class="prod"><div class="sign" style="--h:34;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">মধু</span></div><b>Sundarbans honey</b><span class="mt">500 g</span><div class="pr">Tk 650</div></div><div class="prod"><div class="sign" style="--h:352;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">গামছা</span></div><b>Cotton gamchha</b><span class="mt">piece</span><div class="pr">Tk 220</div></div><div class="prod"><div class="sign" style="--h:30;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">পাট</span></div><b>Jute tote bag</b><span class="mt">piece</span><div class="pr">Tk 450</div></div><div class="prod"><div class="sign" style="--h:64;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">ঝুড়ি</span></div><b>Bamboo basket</b><span class="mt">piece</span><div class="pr">Tk 390</div></div><div class="prod"><div class="sign" style="--h:330;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:54px">কাঁথা</span></div><b>Nakshi kantha cushion cover</b><span class="mt">piece</span><div class="pr">Tk 650</div></div>
+        </div>
+        <div class="bagbar"><span><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span style="flex:1;margin-left:10px"><b>3</b> items in your bag, Tk 1,330 before delivery</span><span class="btn haldi">Review bag</span></div>
+      </div>
+    </div><p class="cap"><b>S1 Catalogue.</b> Products have no photos yet, so each gets a hand-lettered Bangla shop sign in its own colour, like a haat stall board. Price and delivery are data, not text on a button.</p></div>
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/store/checkout</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span><nav><span>Wallet</span><span class="on">Store</span><span>Bazar</span><span>Orders</span><span>History</span></nav><div class="who"><b>Farzana Akter</b>Customer, 01711000001</div></div>
+      <div class="pg">
+        <h1 style="margin-bottom:20px">Your bag</h1>
+        <div class="split">
+          <div class="panel">
+            <div style="display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-soft)"><div class="sign" style="--h:140;height:56px"><span lang="bn" style="font-size:18px">চা</span></div><div><b>Sylhet garden tea</b><br><span class="sm m3">Tk 320 per 400 g</span></div><div class="input" style="width:130px;height:44px;justify-content:space-between;font-weight:600;font-size:16px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>1<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg></div></div><div style="display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-soft)"><div class="sign" style="--h:34;height:56px"><span lang="bn" style="font-size:18px">মধু</span></div><div><b>Sundarbans honey</b><br><span class="sm m3">Tk 650 per 500 g</span></div><div class="input" style="width:130px;height:44px;justify-content:space-between;font-weight:600;font-size:16px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>1<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg></div></div><div style="display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-soft)"><div class="sign" style="--h:45;height:56px"><span lang="bn" style="font-size:18px">হলুদ</span></div><div><b>Turmeric powder</b><br><span class="sm m3">Tk 120 per 200 g</span></div><div class="input" style="width:130px;height:44px;justify-content:space-between;font-weight:600;font-size:16px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>3<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg></div></div>
+            <p class="sm m3" style="margin:12px 0 0">Set a quantity to 0 to remove the item.</p>
+          </div>
+          <div>
+            <b style="display:block;margin-bottom:8px">Pay with</b>
+            <div class="choice on"><span class="r"></span><span><b>Hatbazar wallet</b><small>Balance Tk 3,410. You confirm with your PIN on the next screen.</small></span></div>
+            <div class="choice"><span class="r"></span><span><b>Cash on delivery</b><small>Pay the courier. Adds a <span class="ph">Tk 20</span> handling fee.</small></span></div>
+            <div class="field" style="margin-top:14px"><span class="label">Deliver to</span><div class="input">Dhaka</div></div>
+            <div class="field"><span class="label">Address</span><div class="input">House 12, Road 4, Mirpur</div></div>
+            <div class="feebox">
+              <div class="l"><span>Items (3)</span><b>Tk 1,330</b></div>
+              <div class="l"><span>Delivery to Dhaka</span><b class="ph">Tk 60</b></div>
+              <div class="l"><span>Cash-on-delivery handling</span><b>None</b></div>
+              <div class="l t"><span>Total</span><span>Tk 1,390</span></div>
+            </div>
+            <p class="sm m3" style="margin:10px 0 14px">Totals come from the server. Change the method or city and they are worked out again.</p>
+            <span class="btn block">Pay Tk 1,390</span>
+          </div>
+        </div>
+      </div>
+    </div><p class="cap"><b>S2 Bag and checkout.</b> One screen: items, both payment methods, delivery fee and total, all before the pay button.</p></div>
+
+    <div class="row">
+      <div><div class="desk" style="width:620px">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">pay.hatbazar.test/PAY7KX2A</span></div>
+        <div class="pg" style="padding:36px 40px">
+          <div class="gw">
+            <div class="gw-top"><b class="nar" style="font-size:22px">Hatbazar Pay</b><span class="xs" style="color:#c9cff3">Mock MFS service, test money</span></div>
+            <div style="padding:20px">
+              <div style="text-align:center;padding-bottom:16px;border-bottom:1px dashed var(--line);margin-bottom:16px">
+                <p class="m3" style="margin:0">Pay Hatbazar Store</p><div class="fig" style="font-size:52px"><small>Tk</small>1,390</div>
+                <p class="xs m3" style="margin:4px 0 0">Order 50213, reference <span class="id">PAY7KX2A</span></p></div>
+              <div class="field"><span class="label">Wallet PIN for 01711000001</span><div class="input big focus" style="justify-content:center;letter-spacing:.5em">••••</div></div>
+              <div class="ts"><b style="display:block;margin-bottom:4px">Test switch (what the service sends back)</b>
+                <div><span class="r on"></span>Approve the full amount</div><div><span class="r"></span>Return Tk 100 less, to test <span class="rule">amount_mismatch</span></div><div><span class="r"></span>Decline the payment</div></div>
+              <span class="btn block">Pay Tk 1,390</span>
+            </div>
+          </div>
+        </div>
+      </div><p class="cap"><b>S3 Mock payment page.</b> Looks deliberately different from the shop, like a real payment provider. The test switch lets a demo show a mismatch or a decline.</p></div>
+
+      <div><div class="desk" style="width:620px">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/orders/50213</span></div>
+        <div class="pg" style="padding:28px 32px">
+          <div class="notice n-ok" style="margin-bottom:16px"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Payment checked by the server. Order 50213 is paid.</span></div>
+          <h1 style="font-size:38px">Order 50213</h1>
+          <p class="m3 sm" style="margin:0 0 16px">Hatbazar Store. Placed 29 Nov, 10:20 by Farzana Akter.</p>
+          <div class="panel">
+            <div class="track">
+              <div class="d now"><span class="ln" style="display:none"></span><span class="c"></span>Paid<small>29 Nov, 10:21</small></div>
+              <div><span class="ln"></span><span class="c"></span>Packed</div>
+              <div><span class="ln"></span><span class="c"></span>Out for delivery</div>
+              <div><span class="ln"></span><span class="c"></span>Delivered</div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:14px">
+            <h4>Audit trail</h4>
+            <div class="audit">
+              <div><i></i><span class="ac">payment_returned</span><div class="mt">10:21 by 01711000001. Service says Tk 1,390</div></div>
+              <div><i></i><span class="ac">payment_validated</span><div class="mt">10:21. Tk 1,390 equals the order total</div></div>
+              <div><i></i><span class="ac">order_paid</span><div class="mt">10:21 by system, transaction <span class="id">H9QEZ5MW</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div><p class="cap"><b>S4 Paid order.</b> “Paid” appears only after the server-side check, and the trail shows why. Status follows the real order states in order.</p></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= BAZAR ================= -->
+<section class="sec">
+  <div class="sec-head"><h2>Bazar</h2><p>Many makers sell here. The buyer's money waits in escrow until delivery; the seller sees it as held and is paid only after the buyer confirms receipt.</p><span class="grp">Group 4, marketplace with escrow</span></div>
+  <div class="row" style="flex-direction:column;gap:56px">
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/bazar/p/17</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span><nav><span>Wallet</span><span>Store</span><span class="on">Bazar</span><span>Orders</span><span>History</span></nav><div class="who"><b>Farzana Akter</b>Customer, 01711000001</div></div>
+      <div class="pg">
+        <p class="m3 sm" style="margin:0 0 14px;display:flex;gap:6px;align-items:center"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Bazar</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start">
+          <div class="sign" style="--h:330;aspect-ratio:4/3"><i></i><span lang="bn" style="font-size:110px">শাড়ি</span></div>
+          <div>
+            <p class="m3" style="margin:0 0 4px">Clothing, sold by Tangail Taant Ghar in Dhaka</p>
+            <h1>Tangail cotton saree</h1>
+            <p style="font-size:18px;color:var(--ink-2);margin:0">Handloom cotton saree from Pathrail.</p>
+            <div class="fig" style="font-size:56px;margin:18px 0 4px"><small>Tk</small>2,400</div>
+            <p class="m3" style="margin:0 0 18px">Per piece. Delivery to Dhaka is <span class="ph">Tk 60</span>, shown again at checkout. 12 in stock.</p>
+            <div style="display:flex;gap:10px;align-items:center">
+              <div class="input" style="width:140px;justify-content:space-between;font-weight:600"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>1<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg></div>
+              <span class="btn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Add to bag</span>
+            </div>
+            <div class="panel" style="margin-top:24px;display:flex;gap:12px"><span style="color:var(--neel)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>How escrow works here.</b> When you pay from your wallet, Hatbazar holds the money. Tangail Taant Ghar packs and sends the order, and is paid only after you tap “I received it”.</span></div>
+          </div>
+        </div>
+      </div>
+    </div><p class="cap"><b>B1 Product.</b> The seller and the escrow promise sit beside the price, before the buyer commits.</p></div>
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/seller</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span>
+        <nav><span class="on">Seller desk</span><span>Bazar</span></nav><div class="who"><b>Tangail Taant Ghar</b>Bazar seller, 01611000001</div></div>
+      <div class="pg">
+        <h1>Tangail Taant Ghar</h1>
+        <p class="m3" style="margin:0 0 22px">Buyers' money waits in escrow until they receive the order, then it is released to you minus the <span class="ph">5%</span> commission.</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:26px">
+          <div class="stat dark"><span class="lb">Held in escrow</span><div class="fig"><small>Tk</small>6,840</div><p>3 paid orders on the way. Yours after delivery.</p></div>
+          <div class="stat"><span class="lb">Cash on delivery due</span><div class="fig"><small>Tk</small>2,280</div><p>1 order. Credited when the courier collects.</p></div>
+          <div class="stat"><span class="lb">Released to you</span><div class="fig"><small>Tk</small>21,470</div><p>After commission.</p></div>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Order</th><th>Items</th><th>Buyer</th><th>Pay</th><th class="num">You receive</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>50241<span class="tsub">29 Nov, 09:40</span></td><td>Tangail cotton saree × 1</td><td>Nusrat Jahan<span class="tsub">Sylhet</span></td><td>Wallet</td><td class="num">Tk 2,280</td><td><span class="badge info">Paid</span></td><td class="num"><span class="btn sm quiet">Mark packed</span></td></tr>
+            <tr><td>50236<span class="tsub">28 Nov, 17:05</span></td><td>Half-silk Tangail saree × 1</td><td>Sadia Islam<span class="tsub">Dhaka</span></td><td>Wallet</td><td class="num">Tk 4,560</td><td><span class="badge info">Packed</span></td><td class="num"><span class="btn sm quiet">Hand to courier</span></td></tr>
+            <tr><td>50229<span class="tsub">27 Nov, 12:30</span></td><td>Handloom lungi × 2</td><td>Arif Rahman<span class="tsub">Sylhet</span></td><td>Cash</td><td class="num">Tk 1,615</td><td><span class="badge info">Out for delivery</span></td><td class="num"><span class="sm m3">Waiting for the buyer</span></td></tr>
+            <tr><td>50218<span class="tsub">25 Nov, 19:12</span></td><td>Tangail cotton saree × 1</td><td>Mitu Begum<span class="tsub">Chattogram</span></td><td>Wallet</td><td class="num">Tk 2,280</td><td><span class="badge ok">Delivered</span></td><td></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div><p class="cap"><b>B2 Seller desk, held funds.</b> The first number a seller sees is money held for them, then what is already theirs.</p></div>
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/orders/50236</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span><nav><span>Wallet</span><span>Store</span><span class="on">Bazar</span><span>Orders</span><span>History</span></nav><div class="who"><b>Farzana Akter</b>Customer, 01711000001</div></div>
+      <div class="pg">
+        <h1>Order 50236</h1>
+        <p class="m3" style="margin:0 0 20px">Bazar, sold by Tangail Taant Ghar. Placed 28 Nov, 17:05 by Sadia Islam.</p>
+        <div class="split">
+          <div class="panel">
+            <h4>Status</h4>
+            <div class="track">
+              <div class="d"><span class="c"></span>Paid<small>28 Nov, 17:06</small></div>
+              <div class="d"><span class="ln"></span><span class="c"></span>Packed<small>28 Nov, 20:15</small></div>
+              <div class="d now"><span class="ln"></span><span class="c"></span>Out for delivery<small>29 Nov, 11:40</small></div>
+              <div><span class="ln"></span><span class="c"></span>Delivered</div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:20px"><span class="btn">I received it</span></div>
+            <p class="sm m3" style="margin:14px 0 0;display:flex;gap:6px"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Tk 4,860 is held in escrow. The seller is paid only after you confirm delivery.</p>
+          </div>
+          <div class="panel">
+            <h4>When you confirm, this posts</h4>
+            <div class="slip-wrap"><div class="slip"><div class="slip-top"><span class="bn" lang="bn">খতিয়ান</span><span>Ledger slip <span class="id">RELEASE</span></span></div>
+<div class="slip-body"><p class="xs m3" style="margin:0 0 6px">Escrow release for order 50236, on delivery</p><table><thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+<tr><td>Bazar escrow<span class="acct">ESCROW</span></td><td class="num">Tk 4,860</td><td class="num"></td></tr><tr><td>Tangail Taant Ghar<span class="acct">S-01611000001</span></td><td class="num"></td><td class="num">Tk 4,560</td></tr><tr><td>Commission (fee income)<span class="acct">SYS-FEE</span></td><td class="num"></td><td class="num">Tk 240</td></tr><tr><td>Delivery income<span class="acct">MKT-DLV</span></td><td class="num"></td><td class="num">Tk 60</td></tr>
+</tbody><tfoot><tr><td>Total</td><td class="num">Tk 4,860</td><td class="num">Tk 4,860</td></tr></tfoot></table>
+<p class="xs m3" style="margin:8px 0 0">Debits equal credits.</p></div></div><svg class="teeth" viewBox="0 0 360 10" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0 H360 V0 L351 10 L342 0 L333 10 L324 0 L315 10 L306 0 L297 10 L288 0 L279 10 L270 0 L261 10 L252 0 L243 10 L234 0 L225 10 L216 0 L207 10 L198 0 L189 10 L180 0 L171 10 L162 0 L153 10 L144 0 L135 10 L126 0 L117 10 L108 0 L99 10 L90 0 L81 10 L72 0 L63 10 L54 0 L45 10 L36 0 L27 10 L18 0 L9 10 L0 0 Z"/></svg>
+<div class="stamp"><span class="inner"></span><div><b lang="bn">মিলেছে</b><span>Balanced</span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div><p class="cap"><b>B3 Buyer confirms delivery.</b> The button that releases escrow shows, next to it, exactly which ledger lines it will post. A confirm dialog follows the tap.</p></div>
+
+  </div>
+</section>
+
+<!-- ================= OPS ================= -->
+<section class="sec">
+  <div class="sec-head"><h2>Ops desk</h2><p>Where holds are reviewed and the numbers for the dashboard and the memo are read. The same layout serves all four groups, filtered by product.</p><span class="grp">Shared by all groups</span></div>
+  <div class="row" style="flex-direction:column;gap:56px">
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/ops/holds</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span><nav><span class="on">Ops desk</span><span>Holds</span><span>Orders</span><span>Dashboard</span><span>Store</span><span>Bazar</span></nav><div class="who"><b>Ops Desk</b>Ops desk, 01511000001</div></div>
+      <div class="pg">
+        <div class="tabs"><span>Overview</span><span class="on">Holds</span><span>Orders</span><span>Transactions</span><span>Audit log</span><span>Controls</span><span>KYC vault</span><span>Export</span><span>Dashboard</span></div>
+        <h1>Held for review</h1>
+        <p class="m3" style="margin:0 0 20px;max-width:820px">Contain has already happened for each row: nothing posted, and a hold_placed audit line names the rule. Release posts the stored entries. Reject leaves the ledger untouched.</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>When</th><th>Id</th><th>Type</th><th>From</th><th class="num">Amount</th><th>Rule and reason</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>28 Nov, 13:10</td><td class="id" style="color:var(--neel)">G6TS2PKM</td><td>Paid a shop<span class="tsub">Merchant QR</span></td><td>Rakib Chowdhury<span class="tsub id">01711000007</span></td><td class="num">Tk 60</td><td><span class="rule">velocity</span><span class="tsub">6 payment attempts in 10 minutes (limit <span class="ph">5</span>)</span></td><td class="num"><span class="btn sm">Release</span> <span class="btn sm danger">Reject</span></td></tr>
+            <tr><td>20 Nov, 14:00</td><td class="id" style="color:var(--neel)">R4CV8HTE</td><td>Cash-out<span class="tsub">Wallet</span></td><td>Imran Hossain<span class="tsub id">01711000004</span></td><td class="num">Tk 9,000</td><td><span class="rule">cashout_after_cashin</span><span class="tsub">Cash-out on the day of a Tk 15,000 cash-in, new device</span></td><td class="num"><span class="btn sm">Release</span> <span class="btn sm danger">Reject</span></td></tr>
+            <tr><td>18 Nov, 11:02</td><td class="id" style="color:var(--neel)">Q2MZ6BNW</td><td>Checkout<span class="tsub">Bazar, cash on delivery</span></td><td>Shakil Ahmed<span class="tsub id">01711000011</span></td><td class="num">Tk 6,640</td><td><span class="rule">high_cod</span><span class="tsub">Cash-on-delivery basket above <span class="ph">Tk 5,000</span></span></td><td class="num"><span class="btn sm">Release</span> <span class="btn sm danger">Reject</span></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div><p class="cap"><b>O1 Holds.</b> Every row names its rule and the reason in plain words. Both actions ask for confirmation.</p></div>
+
+    <div><div class="desk">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">hatbazar.test/ops/dashboard</span></div>
+      <div class="top"><span class="wm" lang="bn">হাটবাজার<i></i></span><span class="en">Hatbazar</span><span class="pill">Test money</span><nav><span class="on">Ops desk</span><span>Holds</span><span>Orders</span><span>Dashboard</span><span>Store</span><span>Bazar</span></nav><div class="who"><b>Ops Desk</b>Ops desk, 01511000001</div></div>
+      <div class="pg">
+        <div class="tabs"><span>Overview</span><span>Holds</span><span>Orders</span><span>Transactions</span><span>Audit log</span><span>Controls</span><span>KYC vault</span><span>Export</span><span class="on">Dashboard</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px">
+          <div><h1>Dashboard preview</h1><p class="m3" style="margin:0">Read from the written export, the same file Looker Studio uses.</p></div>
+          <div style="display:flex;gap:6px"><span class="chip on">All</span><span class="chip">Wallet</span><span class="chip">Merchant QR</span><span class="chip">Store</span><span class="chip">Bazar</span></div>
+        </div>
+        <div class="grid4" style="margin-bottom:18px">
+          <div class="stat"><span class="lb">Transactions</span><div class="fig">503</div><p>Rows in the export</p></div>
+          <div class="stat"><span class="lb">Payment success</span><div class="fig">92.4%</div><p>Of payment attempts</p></div>
+          <div class="stat"><span class="lb">Fee revenue</span><div class="fig"><small>Tk</small>4,870</div><p>Posted rows</p></div>
+          <div class="stat dark"><span class="lb">Held by fraud rules</span><div class="fig">14</div><p>Across all rules</p></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px">
+          <div class="panel"><h4>Funnel</h4><div class="hbar">
+            <span>Started</span><span class="bar" style="width:100%"></span><span class="v">412</span>
+            <span>Not refused</span><span class="bar" style="width:93%"></span><span class="v">384</span>
+            <span>Posted</span><span class="bar" style="width:90%"></span><span class="v">370</span>
+            <span>Held</span><span class="bar y" style="width:4%"></span><span class="v">14</span></div></div>
+          <div class="panel"><h4>Volume by day</h4>
+            <div class="vbars"><div style="height:40%"></div><div style="height:55%"></div><div style="height:48%"></div><div style="height:62%"></div><div style="height:70%"></div><div style="height:58%"></div><div style="height:66%"></div><div style="height:80%"></div><div style="height:72%"></div><div style="height:85%"></div><div style="height:78%"></div><div style="height:92%"></div><div style="height:88%"></div><div style="height:100%"></div></div>
+            <div style="display:flex;justify-content:space-between" class="xs m3"><span>9 Nov</span><span>22 Nov</span></div></div>
+          <div class="panel"><h4>Held or blocked, by rule</h4><div class="hbar">
+            <span class="rule">velocity</span><span class="bar y" style="width:100%"></span><span class="v">6</span>
+            <span class="rule">high_cod</span><span class="bar y" style="width:50%"></span><span class="v">3</span>
+            <span class="rule">daily_send_limit</span><span class="bar y" style="width:66%"></span><span class="v">4</span>
+            <span class="rule">amount_mismatch</span><span class="bar y" style="width:33%"></span><span class="v">2</span></div></div>
+          <div class="panel"><h4>Success rate by method</h4><div class="hbar">
+            <span>Wallet (mfs)</span><span class="bar" style="width:93%"></span><span class="v">93%</span>
+            <span>Cash on delivery</span><span class="bar" style="width:88%"></span><span class="v">88%</span></div></div>
+          <div class="panel"><h4>Fee revenue by product</h4><div class="hbar">
+            <span>Send</span><span class="bar" style="width:100%"></span><span class="v">Tk 2,310</span>
+            <span>Cash-out</span><span class="bar" style="width:60%"></span><span class="v">Tk 1,390</span>
+            <span>Settlement</span><span class="bar" style="width:32%"></span><span class="v">Tk 740</span>
+            <span>Bazar</span><span class="bar" style="width:18%"></span><span class="v">Tk 430</span></div></div>
+          <div class="panel"><h4>By city and channel</h4><div class="hbar">
+            <span>Dhaka</span><span class="bar" style="width:100%"></span><span class="v">168</span>
+            <span>Chattogram</span><span class="bar" style="width:44%"></span><span class="v">74</span>
+            <span>Sylhet</span><span class="bar" style="width:38%"></span><span class="v">64</span>
+            <span>app</span><span class="bar y" style="width:80%"></span><span class="v">190</span>
+            <span>web</span><span class="bar y" style="width:56%"></span><span class="v">132</span></div></div>
+        </div>
+      </div>
+    </div><p class="cap"><b>O2 Dashboard.</b> The four headline numbers sit above the fold, then the six required views. Numbers here are illustrative, like the briefing's sample.</p></div>
+
+  </div>
+</section>
+
+</div>
+</body>
+</html>
