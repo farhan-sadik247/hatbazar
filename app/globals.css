@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  Hatbazar design tokens. Source of truth: docs/DESIGN.md and design/hatbazar-ui-design.html.
+  Tailwind v4 reads these from @theme, so every token becomes a utility:
+  bg-neel, text-ink-3, border-line, bg-haldi-wash, rounded-card, font-sans …
+  Do not add one-off hex colours in components; add a token here instead.
+*/
+@theme {
+  --color-ink: #15172e;
+  --color-ink-2: #464a63;
+  --color-ink-3: #6b6f86;
+  --color-paper: #f1f2f6;
+  --color-surface: #ffffff;
+  --color-line: #d9dbe4;
+  --color-line-soft: #e8e9ef;
+
+  --color-neel: #2b3baa;
+  --color-neel-deep: #1b2675;
+  --color-neel-wash: #e7e9f8;
+
+  --color-haldi: #f2b10b;
+  --color-haldi-deep: #8a6200;
+  --color-haldi-wash: #fdf2d0;
+
+  --color-leaf: #1c7148;
+  --color-leaf-wash: #e2f1e9;
+  --color-chili: #b8321f;
+  --color-chili-wash: #fbe6e2;
+  --color-hold: #8a5a00;
+  --color-hold-wash: #fcefd2;
+
+  --font-sans: var(--font-anek), "Noto Sans Bengali", system-ui, sans-serif;
+
+  --radius-field: 12px;
+  --radius-card: 20px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Width of Anek Bangla: narrow for headings and money, semi for ids. */
+@utility stretch-narrow {
+  font-stretch: 75%;
+}
+@utility stretch-semi {
+  font-stretch: 87.5%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    font-stretch: 75%;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  a {
+    color: var(--color-neel);
+    text-underline-offset: 3px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-haldi);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-haldi-wash);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
