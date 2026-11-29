@@ -93,6 +93,7 @@ pnpm test        # fees, rules, ledger, login, orders
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | Groups, owners, checkpoints, open decisions |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | Branches, pull requests, who reviews what, how we merge to one site |
+| [`docs/GIT_GUIDE.md`](docs/GIT_GUIDE.md) | Step-by-step git commands: branch, commit, push, pull request, conflicts, undo |
 | [`AGENTS.md`](AGENTS.md) | Hard rules for anyone (or any AI tool) writing code |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Naming, money, definition of done |
 | [`docs/DESIGN.md`](docs/DESIGN.md) + [`design/hatbazar-ui-design.html`](design/hatbazar-ui-design.html) | How every screen looks and reads |

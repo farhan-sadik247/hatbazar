@@ -1,0 +1,4 @@
+# Every file in this repository is owned by the project manager for now.
+# Pull requests into main need this owner's review (with "Require review from Code Owners" on).
+# Later, per-area owners can be added below this line (see docs/WORKFLOW.md).
+* @farhan-sadik247

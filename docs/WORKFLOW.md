@@ -2,7 +2,7 @@
 
 Repository: <https://github.com/farhan-sadik247/hatbazar>. Owner: project manager.
 
-Twenty-one people push to one codebase that deploys as one website. This file is how we avoid stepping on each other.
+Twenty-one people push to one codebase that deploys as one website. This file is how we avoid stepping on each other. For the actual git commands, see [`GIT_GUIDE.md`](GIT_GUIDE.md).
 
 ## 1. Who owns which part of the code
 
@@ -16,18 +16,13 @@ Twenty-one people push to one codebase that deploys as one website. This file is
 | **Shop core** (G3 + G4) | `app/orders`, `app/hatpay`, `lib/shop/` | One reviewer from G3 **and** one from G4 |
 | **Docs** | `docs/group-N-*/` | That group; `docs/*.md` (shared) → PM |
 
-Write these owners into `.github/CODEOWNERS` with GitHub usernames once everyone has joined, e.g.:
+**For now the project manager (`@farhan-sadik247`) is the only code owner and the only person who can merge into `main`.** `.github/CODEOWNERS` contains:
 
 ```
-/app/(wallet)/        @g1-frontend @g1-backend
-/lib/wallet/          @g1-backend
-/app/merchant/        @g2-frontend @g2-backend
-/app/store/           @g3-frontend
-/app/bazar/ /app/seller/ /lib/bazar/   @g4-seller-dev
-/lib/shop/ /app/orders/                @g3-backend @g4-backend
-/lib/core/ /supabase/ /components/     @farhan-sadik247 @g1-backend @g2-backend @g3-backend @g4-backend
-/docs/*.md                             @farhan-sadik247
+* @farhan-sadik247
 ```
+
+The area owners in the table above still review their area's pull requests (as a normal approving review) before the PM merges. If review load grows, the PM can later add per-area lines to `CODEOWNERS`, for example `/lib/wallet/ @g1-backend`.
 
 ## 2. Branches
 
@@ -50,17 +45,17 @@ main                      always deployable; production site deploys from here
 1. Open a draft PR early; title starts with the area: `g1: Add cash-out confirm screen`.
 2. Paste the PR checklist from `CONVENTIONS.md`.
 3. CI must pass: type-check, lint, `pnpm test`, and a build.
-4. Reviews required: one from the area owner (CODEOWNERS), plus one core reviewer if `lib/core`, `components/` or `supabase/` changed.
-5. **Squash and merge** into `main`. Delete the branch.
+4. Reviews: one approving review from the area owner (plus a core reviewer if `lib/core`, `components/` or `supabase/` changed), then the PM's code-owner review.
+5. **Only the PM merges** (squash and merge) into `main`. Delete the branch.
 
 Every merge to `main` deploys the live site (Vercel). Every PR gets its own preview URL: test there, not on the live site.
 
-## 4. Protect `main` (GitHub settings → Branches)
+## 4. Protect `main` (Settings → Rules → Rulesets → `protect-main`)
 
-- Require a pull request before merging; require 1 approval; require review from Code Owners.
-- Require status checks: `typecheck`, `lint`, `test`, `build`.
-- Require branches to be up to date before merging.
-- Block force pushes and deletions.
+- Target: default branch (`main`). Enforcement: Active.
+- Bypass list: **Repository admin** only (the PM). Teammates are collaborators with **Write**, never Admin.
+- Rules: Restrict updates · Restrict deletions · Block force pushes · Require a pull request (1 approval, review from Code Owners) · Require status checks `typecheck`, `lint`, `test`, `build` once CI exists.
+- Result: nobody but the PM can push to or merge into `main`; everyone else works on branches and opens pull requests.
 
 ## 5. Database changes without collisions
 
@@ -86,8 +81,8 @@ Every merge to `main` deploys the live site (Vercel). Every PR gets its own prev
 
 ## 8. Week-one set-up checklist (PM)
 
-- [ ] Invite all 21 members to the repo; collect GitHub usernames into `CODEOWNERS`.
-- [ ] Branch protection on `main` as above.
+- [ ] Invite all 21 members to the repo with the **Write** role.
+- [ ] Ruleset `protect-main` as above; test that a teammate's push to `main` is rejected.
 - [ ] Create the Supabase project; share only the anon-less server keys through Vercel env settings (never in chat or the repo).
 - [ ] Connect Vercel to the repo; production branch `main`; preview deploys on PRs.
 - [ ] Core team ships, in this order: Next.js skeleton with design tokens → core migrations (`post_transaction`, audit, vault, RLS) → login (PIN + code) → `LedgerSlip` and `/txn/[id]` → export route. Groups start their own areas once the skeleton is on `main`.
