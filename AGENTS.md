@@ -17,7 +17,7 @@ This file is for every teammate and for any AI coding assistant (Claude Code, Co
 3. **There is no balance column.** A balance is always `SUM(credit) - SUM(debit)` for the account.
 4. **Money is an integer number of taka** (`integer` / `number`). No floats, no paisa, no strings.
 5. **Every payment attempt writes audit lines**: the attempt, then the outcome (`*_posted`, `*_refused` or `hold_placed`). A hold always carries its rule name.
-6. **Never store, log or export a plain PIN, one-time code or full NID.** PINs are salted `scrypt` hashes, codes are SHA-256 hashes deleted on use, and the NID becomes a fingerprint in the `vault` schema.
+6. **Never store, log or export a plain PIN, one-time code or full NID.** PINs are salted `scrypt` hashes, codes are SHA-256 hashes deleted on use, and the NID becomes a fingerprint in the `kyc` schema (the KYC vault).
 7. **The `SUPABASE_SERVICE_ROLE_KEY` stays on the server.** Never import it into a client component, never prefix it with `NEXT_PUBLIC_`.
 8. **The browser never talks to Supabase directly.** Row-level security is on and grants nothing to `anon` or `authenticated`.
 9. **The fee and total appear on a confirm screen before the PIN step.** Do not merge the confirm and PIN screens.

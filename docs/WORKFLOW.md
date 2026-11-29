@@ -62,7 +62,7 @@ Every merge to `main` deploys the live site (Vercel). Every PR gets its own prev
 - One shared Supabase cloud project for the site (no Docker). Teammates who want to experiment use their own free Supabase project.
 - Migration file names: `YYYYMMDDHHMM_<area>_<what>.sql`, e.g. `202612031015_g2_merchants_table.sql`, `202612031100_core_post_transaction.sql`.
 - Never edit a migration that is already on `main`; add a new one.
-- Core tables (`users`, `accounts`, `transactions`, `ledger_entries`, `audit_log`, `vault.*`) change only through a `core/` PR.
+- Core tables (`users`, `accounts`, `transactions`, `ledger_entries`, `audit_log`, `kyc.*`) change only through a `core/` PR.
 - Each group adds its own tables and ledger account kinds in its own migration. Shared vocabulary (account prefixes, `product_line` values, audit event names) is listed in `STACK.md`; add new names there in the same PR.
 - The shared database is migrated (`npm run db:push`) only by the PM or core team, from `main`, never from a feature branch.
 
@@ -85,4 +85,4 @@ Every merge to `main` deploys the live site (Vercel). Every PR gets its own prev
 - [ ] Ruleset `protect-main` as above; test that a teammate's push to `main` is rejected.
 - [ ] Create the Supabase project; share only the anon-less server keys through Vercel env settings (never in chat or the repo).
 - [ ] Connect Vercel to the repo; production branch `main`; preview deploys on PRs.
-- [ ] Core team ships, in this order: Next.js skeleton with design tokens → core migrations (`post_transaction`, audit, vault, RLS) → login (PIN + code) → `LedgerSlip` and `/txn/[id]` → export route. Groups start their own areas once the skeleton is on `main`.
+- [ ] Core team ships, in this order: Next.js skeleton with design tokens → core migrations (`post_transaction`, audit, `kyc` vault, RLS) → login (PIN + code) → `LedgerSlip` and `/txn/[id]` → export route. Groups start their own areas once the skeleton is on `main`.
