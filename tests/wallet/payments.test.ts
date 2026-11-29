@@ -160,4 +160,17 @@ describe("claim_quote (database)", () => {
     const id = await newQuote("-1 second");
     expect(await claim(id)).toHaveLength(0);
   });
+
+  it("lookup_gate counts every lookup, so unknown ids cannot be stepped through", async () => {
+    const gate = async () =>
+      (await pg.query<{ ok: boolean }>("select public.lookup_gate($1, 10, 3) as ok", [userId])).rows[0].ok;
+    // Each call is one lookup attempt, whether the id turns out to exist or not.
+    expect(await gate()).toBe(true);
+    expect(await gate()).toBe(true);
+    expect(await gate()).toBe(true);
+    expect(await gate()).toBe(false);
+    // Another account has its own allowance.
+    const other = (await pg.query<{ ok: boolean }>("select public.lookup_gate($1, 10, 3) as ok", [otherId])).rows[0].ok;
+    expect(other).toBe(true);
+  });
 });

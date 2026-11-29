@@ -45,15 +45,15 @@ export async function createQuote(
   if (me.role !== roles.payer) {
     throw new ApiError(403, "forbidden", `${FEES[body.type].label} is done from a ${roles.payer} account.`);
   }
-  // Each quote looks up a wallet id: cap them so ids cannot be stepped through.
-  const since = new Date(Date.now() - QUOTE_WINDOW_MINUTES * 60_000).toISOString();
-  const { count, error: cntErr } = await db()
-    .from("payment_quotes")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", me.userId)
-    .gte("created_at", since);
-  if (cntErr) throw new Error(cntErr.message);
-  if ((count ?? 0) >= QUOTE_MAX_PER_WINDOW) {
+  // Each quote looks up a wallet id. Count every attempt (found or not) atomically in the
+  // database BEFORE the lookup, so ids cannot be stepped through (g1_lookup_gate.sql).
+  const { data: allowed, error: gateErr } = await db().rpc("lookup_gate", {
+    p_user_id: me.userId,
+    p_window_minutes: QUOTE_WINDOW_MINUTES,
+    p_max: QUOTE_MAX_PER_WINDOW,
+  });
+  if (gateErr) throw new Error(gateErr.message);
+  if (allowed !== true) {
     throw new ApiError(429, "too_many_quotes", `Too many payment quotes. Wait ${QUOTE_WINDOW_MINUTES} minutes and try again.`);
   }
 

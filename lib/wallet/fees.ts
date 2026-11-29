@@ -19,8 +19,9 @@ export const QUOTE_TTL_SECONDS = 300;
 export const QUOTE_MAX_PIN_TRIES = 3;
 
 /**
- * Quotes one account may ask for in a window. Each quote looks up a wallet id, so this
- * stops anyone stepping through numbers to collect who has a wallet.
+ * Wallet-id lookups (quote requests) one account may make in a window, counting every
+ * attempt whether the id exists or not, so numbers cannot be stepped through to collect
+ * who has a wallet. Enforced atomically by lookup_gate() in the database.
  */
 export const QUOTE_MAX_PER_WINDOW = 30;
 export const QUOTE_WINDOW_MINUTES = 10;
