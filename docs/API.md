@@ -183,7 +183,7 @@ Fees live in `lib/wallet/fees.ts` (one place). Amounts are whole taka, Tk 1 to T
 ```
 The other person's name is masked ("Tanvir H."); shops and agents show their full trading name. Role and city are not returned, and an unknown id and an id of the wrong kind get the same `422` answer, so quotes cannot be used to build a list of customers.
 
-Errors: `403` wrong role for this type · `422` unknown counterparty, paying yourself, bad amount · `429 too_many_quotes` after 30 quotes in 10 minutes.
+Errors: `403` wrong role for this type · `422` unknown counterparty, paying yourself, bad amount · `429 too_many_quotes` after 30 quote requests in 10 minutes. Every request counts, including ones for ids that do not exist, and the count is kept in the database under a per-account lock (`lookup_gate()`), so parallel requests cannot slip past it.
 
 ### `POST /api/v1/payments/confirm`
 ```json
@@ -240,5 +240,6 @@ One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`
 | `app/api/v1/balance`, `/history`, `/txn/[id]`, `lib/core/ledger-read.ts` | Balance, history, transaction detail |
 | `lib/core/mock-mfs.ts` | Mock payment service |
 | `supabase/migrations/*_g1_payment_quotes.sql` | `payment_quotes`, `claim_quote()` |
+| `supabase/migrations/*_g1_lookup_gate.sql` | `lookup_attempts`, `lookup_gate()` |
 | `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
 | `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
