@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { ZodType } from "zod";
 
 import { ApiError } from "./errors";
+import { logError } from "./log";
 
 export { ApiError };
 
@@ -23,8 +24,8 @@ export function fail(err: unknown): Response {
     if (err.fields) body.fields = err.fields;
     return Response.json({ error: body }, { status: err.status, headers: NO_STORE });
   }
-  // Unexpected: log on the server, never leak internals to the client.
-  console.error(err);
+  // Unexpected: log the safe parts on the server (never row contents), never leak internals to the client.
+  logError("unexpected error", err);
   return Response.json(
     { error: { code: "internal", message: "The server hit an error. Nothing was changed. Try again." } },
     { status: 500, headers: NO_STORE },

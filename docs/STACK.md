@@ -35,7 +35,7 @@ app/
   api/mock-mfs/        the mock payment service (Hatbazar Pay)                                ← core
   export/[file]/       public read-only CSV for Google Sheets                                 ← core
   (wallet)/            wallet home, send, cash-out, history, profile                          ← G1
-  (wallet)/pay/merchant/  pay a shop (scan or type)                                           ← G2
+  (wallet)/pay/merchant/  pay a shop (scan or type); the API is /api/v1/payments (merchant_pay) ← G1
   agent/               agent desk, cash-in                                                    ← G1
   merchant/            takings, QR, settlement                                                ← G2
   store/               Store catalogue and checkout                                           ← G3
@@ -62,7 +62,7 @@ public/sw.js, public/icons/
 |---|---|
 | `users.role` | `customer`, `agent`, `merchant`, `seller`, `admin` |
 | `transactions.product_line` | `wallet` (G1), `merchant` (G2), `shop` (G3), `market` (G4) |
-| `transactions.txn_type` | `float_issue`, `cash_in`, `send`, `cash_out` (G1) · `merchant_pay`, `settlement` (G2) · `checkout`, `cod_collected`, `refund` (G3/G4) · `escrow_release` (G4) |
+| `transactions.txn_type` | `float_issue`, `cash_in`, `send`, `cash_out` (G1) · `merchant_pay` (paid through G1's payments, counted as G2's `merchant` product line), `settlement` (G2) · `checkout`, `cod_collected`, `refund` (G3/G4) · `escrow_release` (G4) |
 | Ledger account prefixes | `W-` customer wallet · `A-` agent float · `MU-` / `MS-` merchant unsettled / settled · `S-` Bazar seller payable · system: `SYS-FEE`, `SYS-ISSUE`, `MFS-CLR`, `COD-CLR`, `SHOP-REV`, `SHOP-DLV`, `MKT-DLV`, `ESCROW` |
 | Rule names | G1/G2: `daily_send_limit`, `velocity`, `cashout_after_cashin` · G3/G4: `amount_mismatch`, `checkout_velocity`, `high_cod` |
 | Channels | `app`, `web`, `agent`, `qr` |

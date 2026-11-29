@@ -67,6 +67,8 @@ Profiles and e-KYC results are in **different database files** (theirs: `nodi.db
 | Audit log | who, what, when, rule, transaction id | PIN, OTP, NID, card number |
 | Export | city, channel, method, amounts, status, rule name | PIN, OTP, NID, full card number, names, device ids |
 
+**Ours:** the vault is a separate schema (`kyc`) in the same database rather than a separate file. It is closed to the browser and to the Data API, and the server reaches it only through `kyc_record()` and `kyc_list()`; the export never touches it. That meets the brief's "KYC vault kept apart"; say this in the defence.
+
 Mock e-KYC: NID of 10, 13 or 17 digits; **ending in `00`** = partial match, basic tier; **ending in `13`** = refused by the sanction check (from the class handout); profile keeps `****-****-last4`. ✅ (ours: separate `kyc` schema)
 
 ⬜ An ops **KYC screen/endpoint** joining users with the vault (ours has `kyc_list()` in the database, no endpoint yet).
@@ -117,7 +119,7 @@ Four numbers on top: **transactions** (389), **payment success rate** (91.8%), *
 
 ### 1.11 Their API (for a native client)
 
-`GET /api/v1/me`, `GET /api/v1/balance` (returns `"source": "ledger_entries: SUM(credit) - SUM(debit)"`), `GET /api/v1/quote?type=send&amount=500`, `GET /api/v1/history`, `GET /api/v1/fees`. The payment itself stays on the four screens so the fee is always shown before the PIN. ✅ Ours has all except `GET /fees` ⬜.
+`GET /api/v1/me`, `GET /api/v1/balance` (returns `"source": "ledger_entries: SUM(credit) - SUM(debit)"`), `GET /api/v1/quote?type=send&amount=500`, `GET /api/v1/history`, `GET /api/v1/fees`. The payment itself stays on the four screens so the fee is always shown before the PIN. ✅ Ours has all of them.
 
 ### 1.12 Ten things the class handout asks students to try (good demo checklist)
 
@@ -219,7 +221,7 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Seed: test people and agent float (`npm run seed:basics`) | ✅ |
 | Group 1: cash-in, send, cash-out, merchant pay, balance, history, transaction detail | ✅ |
 | Group 1: daily + monthly send limits, velocity, cash-out after cash-in, hold review | ✅ |
-| Fees endpoint (`GET /api/v1/fees`) | ⬜ |
+| Fees endpoint (`GET /api/v1/fees`) | ✅ |
 | Ops: transactions list, audit log search, KYC screen, trial balance page | ⬜ (balances endpoint ✅) |
 | Group 2: merchant today/takings, QR payload, settlement (merchant + all shops) | ⬜ |
 | Groups 3/4: catalogue, cart, checkout (MFS + COD), mock payment page with test switch, server validation, order states, refunds, seller listings, escrow release, shop rules | ⬜ |

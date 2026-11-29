@@ -11,6 +11,8 @@ Owner: risk and QA lead. Worth 15 marks. This file becomes pages 6–8 of the pr
 | Audit log (`audit_log`) | Who, what, when, which rule, transaction id | PIN, code, NID, card number |
 | Export (`transactions.csv`) | City, channel, method, amounts, status, rule name | PIN, code, NID, names, phone numbers, device ids |
 
+**How it is kept apart:** the vault is its own database schema, `kyc`, not a table next to the profile. The browser roles and the Data API cannot reach it; the server writes it only through `kyc_record()` (at registration) and reads it only through `kyc_list()` (ops KYC screen), which returns the match result but never the fingerprint. The export and the dashboard never call either.
+
 Mock e-KYC: NID of 10, 13 or 17 digits. Ends in `00` → partial match, **basic** tier. Ends in `13` → sanction hit, refused (audit `kyc_refused`). Otherwise full match, **full** tier.
 
 ## 2. Fraud rules (the brief's three, plus a monthly send limit)
