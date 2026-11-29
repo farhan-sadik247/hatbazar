@@ -79,6 +79,10 @@ npm test          # fees, rules, ledger, login, orders
 | 3 Store (`shop`) | TBD | TBD |
 | 4 Bazar (`market`) | TBD | TBD |
 
+## Test the API with Postman
+
+The backend is a JSON API under `/api/v1`. With `npm run dev` running, import [`postman/hatbazar.postman_collection.json`](postman/hatbazar.postman_collection.json) into Postman and run it in order. Endpoints and error codes: [`docs/API.md`](docs/API.md).
+
 ## Try each product in five minutes
 
 - **Group 1:** sign in as `01711000001`, send Tk 500 to `01711000002`; stop on the confirm screen (amount, fee, total), then enter the PIN; read the ledger slip. More in [`docs/group-1-wallet/README.md`](docs/group-1-wallet/README.md).
@@ -96,6 +100,7 @@ npm test          # fees, rules, ledger, login, orders
 | [`AGENTS.md`](AGENTS.md) | Hard rules for anyone (or any AI tool) writing code |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Naming, money, definition of done |
 | [`docs/DESIGN.md`](docs/DESIGN.md) + [`design/hatbazar-ui-design.html`](design/hatbazar-ui-design.html) | How every screen looks and reads |
+| [`docs/API.md`](docs/API.md) | The JSON API: conventions, error shape, every endpoint, Postman |
 | [`docs/STACK.md`](docs/STACK.md) | Next.js + Supabase, repo layout, auth, ledger, export |
 | `docs/group-*/` | Each group's product, data model, API, controls, dictionary, demo, memo |
 

@@ -1,0 +1,132 @@
+# Hatbazar API (core)
+
+The backend is a JSON API built with Next.js Route Handlers under `app/api/v1/`. Route files stay thin (read JSON, check the session, call `lib/`, return JSON); the logic lives in `lib/`. Groups add their own endpoints under `/api/v1/<area>/` in the same style and list them in their group's `API.md`.
+
+Try every endpoint with the Postman collection in [`postman/hatbazar.postman_collection.json`](../postman/hatbazar.postman_collection.json).
+
+## Conventions
+
+| Thing | Rule |
+|---|---|
+| Base path | `/api/v1` |
+| Request body | JSON only, with `Content-Type: application/json` (anything else gets `415`) |
+| Session | Encrypted, httpOnly cookie `hb_session` (8 hours). Postman and browsers send it automatically |
+| Device | Cookie `hb_device`, a random id per browser/Postman client, used by the new-device rule |
+| Money | Whole taka as integers |
+| Time | ISO 8601 |
+| Caching | Every response is `Cache-Control: no-store` |
+
+### Error shape
+
+Every error, on every endpoint:
+
+```json
+{ "error": { "code": "validation", "message": "Some fields need fixing.", "fields": { "pin": "The PIN is 4 or 5 digits." } } }
+```
+
+| Status | `code` examples | Meaning |
+|---|---|---|
+| 400 | `bad_json` | Body is not valid JSON |
+| 401 | `unauthenticated`, `invalid_credentials`, `otp_invalid`, `otp_expired` | Not signed in, or wrong PIN or code |
+| 409 | `wallet_taken`, `no_login_in_progress` | Conflicts with the current state |
+| 415 | `unsupported_media_type` | Not sent as JSON |
+| 422 | `validation`, `kyc_refused` | Fields need fixing (`fields` says which) |
+| 429 | `too_many_attempts` | 5 wrong PINs for one wallet in 15 minutes |
+| 500 | `internal` | Server error; nothing was changed |
+
+## Step 0: health
+
+### `GET /api/v1/health`
+No sign-in. Checks the server can reach Supabase and that the ledger balances.
+
+```json
+{
+  "status": "ok",
+  "time": "2026-11-29T16:40:00.000Z",
+  "database": { "status": "up", "latency_ms": 85 },
+  "ledger": { "total_debit": 0, "total_credit": 0, "balanced": true, "lines": 0, "accounts": 8 }
+}
+```
+
+`503` with `"status": "degraded"` if the database cannot be reached (check `.env.local`).
+
+## Step 1: auth
+
+Sign-in is two steps: **PIN, then a one-time code**. The PIN is checked against a salted scrypt hash; the code is stored only as a SHA-256 hash, lasts 3 minutes, allows 3 tries, and is deleted once used. Test money has no SMS, so the code comes back in the login response as `mock_sms` (turn this off with `HATBAZAR_SHOW_OTP=false`).
+
+### `POST /api/v1/auth/register`
+Opens a **customer** wallet with mock e-KYC. Agents, merchants, sellers and the ops desk are created by the seed script.
+
+```json
+{
+  "wallet_id": "01799000001",
+  "name": "Postman Tester",
+  "city": "Dhaka",
+  "nid": "1990123456789",
+  "pin": "1234",
+  "pin_confirm": "1234",
+  "consent": true
+}
+```
+
+- `city`: Dhaka, Chattogram, Sylhet, Khulna, Rajshahi, Barishal, Rangpur, Mymensingh.
+- `nid`: invented, 10, 13 or 17 digits. Ending in `00` → partial match, **basic** tier. Ending in `13` → refused by the sanction check (`422 kyc_refused`).
+
+`201`:
+```json
+{ "user": { "wallet_id": "01799000001", "name": "Postman Tester", "role": "customer", "city": "Dhaka", "tier": "full", "masked_id": "****-****-6789" }, "next": "POST /api/v1/auth/login" }
+```
+
+Creates, in one database transaction: the user, the `W-<wallet_id>` ledger account and the KYC vault record. Audit: `wallet_opened` or `kyc_refused`.
+
+### `POST /api/v1/auth/login`
+```json
+{ "wallet_id": "01799000001", "pin": "1234" }
+```
+`200`:
+```json
+{ "status": "otp_required", "next": "POST /api/v1/auth/verify-otp", "expires_in": 180,
+  "mock_sms": { "otp": "482915", "note": "Shown because test money has no SMS gateway." } }
+```
+Wrong wallet id or PIN → `401 invalid_credentials` (same answer for both, so wallet ids can't be discovered). Audit: `login_pin_ok` / `login_pin_failed`; `login_locked` after 5 failures in 15 minutes.
+
+### `POST /api/v1/auth/verify-otp`
+```json
+{ "otp": "482915" }
+```
+`200`:
+```json
+{ "status": "signed_in", "user": { "wallet_id": "01799000001", "name": "Postman Tester", "role": "customer", "city": "Dhaka", "tier": "full", "masked_id": "****-****-6789" } }
+```
+Wrong code → `401 otp_invalid` (with tries left); third wrong code or expired → `401 otp_expired`, start again at login. Records the device. Audit: `login_ok` / `login_otp_failed`.
+
+### `POST /api/v1/auth/resend-otp`
+No body. New code for the sign-in in progress (`409 no_login_in_progress` otherwise). Audit: `otp_resent`.
+
+### `POST /api/v1/auth/logout`
+No body. Ends the session; safe to call when signed out. Audit: `logout`.
+
+### `GET /api/v1/me`
+`200 { "user": { … } }`, or `401 unauthenticated`. Never returns the PIN hash, salt or NID.
+
+## Testing with Postman
+
+1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
+2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
+3. Run the folders in order (**0. Health**, **1. Auth**), or use **Run collection**. The login request saves the code into the `otp` variable for you.
+4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
+5. Folder **1b** checks that bad requests are refused.
+
+## Code map
+
+| File | Role |
+|---|---|
+| `app/api/v1/health/route.ts` | Health check |
+| `app/api/v1/auth/*/route.ts`, `app/api/v1/me/route.ts` | Auth endpoints |
+| `lib/core/auth.ts` | Register, PIN step, code step, logout |
+| `lib/core/session.ts` | Encrypted session cookie, device id |
+| `lib/core/http.ts` | `handle()`, `ok()`, `readJson()`, error shape |
+| `lib/core/schemas.ts` | Request validation (zod) |
+| `lib/core/crypto.ts`, `lib/core/kyc.ts` | Hashing and mock e-KYC (unit-tested) |
+| `lib/core/audit.ts` | Audit log writer |
+| `supabase/migrations/*_core_auth.sql` | `register_user()`, `ledger_totals()` |

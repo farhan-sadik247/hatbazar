@@ -1,13 +1,10 @@
 // Runs the real core migration on PGlite (Postgres in WebAssembly, no Docker)
 // and checks the rules the brief marks as gates: debits = credits, no overspend,
 // append-only ledger and audit log, and the browser roles locked out.
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { C, D, describeLedgerError, entryError } from "@/lib/core/ledger-rules";
-
-const MIGRATIONS = join(process.cwd(), "supabase", "migrations");
+import { freshDb } from "../helpers/pg";
 
 let pg: PGlite;
 
@@ -35,12 +32,7 @@ const balance = async (code: string) =>
   Number((await pg.query<{ balance: string }>("select balance from public.balances where code = $1", [code])).rows[0].balance);
 
 beforeAll(async () => {
-  pg = new PGlite();
-  // Roles that exist on every Supabase project.
-  await pg.exec(`create role anon; create role authenticated; create role service_role;`);
-  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
-    await pg.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  }
+  pg = await freshDb();
   const a = await addUser("01811000001", "agent");
   const c1 = await addUser("01711000001");
   const c2 = await addUser("01711000002");
