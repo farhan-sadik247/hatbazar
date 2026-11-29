@@ -60,6 +60,17 @@ export async function requireRole(...roles: string[]) {
 }
 
 /**
+ * Which channel a payment comes from, for the export: "app" from the installed wallet,
+ * "web" from a browser tab. Set by the front end (cookie hb_channel) or by a client
+ * such as Postman (header X-Channel: app). Anything else counts as web.
+ */
+export async function channel(req: Request): Promise<"app" | "web"> {
+  if ((req.headers.get("x-channel") ?? "").toLowerCase() === "app") return "app";
+  const jar = await cookies();
+  return jar.get("hb_channel")?.value === "app" ? "app" : "web";
+}
+
+/**
  * A stable id for this browser or Postman client, used by the new-device rule.
  * Kept in its own long-lived cookie; it identifies the device, not the person.
  */

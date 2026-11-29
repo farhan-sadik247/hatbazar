@@ -48,5 +48,22 @@ export const issueFloatBody = z.object({
     .max(1_000_000, "At most Tk 10,00,000 at a time."),
 });
 
+export const quoteBody = z.object({
+  type: z.enum(["send", "cash_out", "merchant_pay", "cash_in"], {
+    error: "type must be send, cash_out, merchant_pay or cash_in.",
+  }),
+  to: z.string({ error: "Enter who to pay." }).trim().min(1, "Enter who to pay."),
+  amount: z
+    .number({ error: "Enter the amount in whole taka." })
+    .int("Whole taka only.")
+    .min(1, "At least Tk 1.")
+    .max(1_000_000, "At most Tk 10,00,000."),
+});
+
+export const confirmBody = z.object({
+  quote_id: z.uuid({ error: "quote_id must come from POST /api/v1/payments/quote." }),
+  pin,
+});
+
 export type RegisterBody = z.infer<typeof registerBody>;
 export type LoginBody = z.infer<typeof loginBody>;

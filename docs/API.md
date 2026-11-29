@@ -151,11 +151,69 @@ Admins cannot be created through the API; the only admin comes from the seed.
 ### `record_transaction()`: how every payment is saved
 All money movements go through one database function that, in one transaction, inserts the transaction row, posts its ledger entries (if `success`) or stores them (if `held`), and appends its audit lines. If any part fails nothing is kept. Server code calls it through `recordTransaction()` in `lib/core/record.ts`. Step 3 payments use the same call.
 
+## Step 3: wallet payments (Group 1)
+
+Every payment is **two calls**, so the fee is always seen before the PIN:
+
+1. `POST /api/v1/payments/quote`: who, how much, and the fee. Nothing moves. The quote is saved in the database for **5 minutes**.
+2. `POST /api/v1/payments/confirm`: the `quote_id` and the PIN. Uses the quote **exactly once**; a second confirm gets `409 quote_used` and nothing moves twice.
+
+| `type` | Who signs in | `to` | Fee (proposed, decision D1) | Ledger |
+|---|---|---|---|---|
+| `cash_in` | agent | customer wallet id, e.g. `01711000001` | free | agent float −amount, customer +amount |
+| `send` | customer | wallet id, e.g. `01711000002` | Tk 5 flat | sender −(amount+fee), receiver +amount, `SYS-FEE` +fee |
+| `cash_out` | customer | agent code, e.g. `A-01811000001` | 1%, minimum Tk 10 | customer −(amount+fee), agent float +amount, `SYS-FEE` +fee |
+| `merchant_pay` | customer | shop code, e.g. `M-01911000001` | free | customer −amount, shop's unsettled takings `MU-` +amount |
+
+Fees live in `lib/wallet/fees.ts` (one place). Amounts are whole taka, Tk 1 to Tk 10,00,000.
+
+### `POST /api/v1/payments/quote`
+```json
+{ "type": "send", "to": "01711000002", "amount": 500 }
+```
+`201`:
+```json
+{
+  "quote_id": "6f0c…", "type": "send",
+  "to": { "wallet_id": "01711000002", "name": "Tanvir Hasan", "role": "customer", "city": "Chattogram" },
+  "amount": 500, "fee": 5, "fee_rule": "Tk 5 flat", "total": 505,
+  "balance_before": 5000, "balance_after": 4495, "enough_balance": true,
+  "expires_in": 300, "next": "POST /api/v1/payments/confirm with this quote_id and your PIN"
+}
+```
+Errors: `403` wrong role for this type · `422` unknown counterparty, paying yourself, bad amount.
+
+### `POST /api/v1/payments/confirm`
+```json
+{ "quote_id": "6f0c…", "pin": "1234" }
+```
+
+| Status | Meaning | Body |
+|---|---|---|
+| `201` | Posted | `{ "txn_id", "status": "success", "type", "amount", "fee", "total", "to", "balance" }` |
+| `202` | Held for review (fraud rules, step 4) | same, `status: "held"`, with `rule` |
+| `422` | Refused and **recorded**, nothing moved (e.g. not enough balance) | same, `status: "failed"`, `reason`, plus `error.code: "insufficient_balance"` |
+| `401 wrong_pin` | PIN wrong. 3 wrong PINs cancel the quote; wrong PINs also count toward the sign-in limits | error |
+| `404 quote_not_found` · `409 quote_used` / `quote_cancelled` · `410 quote_expired` | Quote problems | error |
+
+Order of work on confirm: quote checks → PIN (shared wrong-PIN limits) → claim the quote once → audit `<type>_attempt` → *(step 4: fraud rules)* → mock payment service returns a reference and the amount, which must equal the quote → `record_transaction()` posts the entries and writes `<type>_posted`, or records a refusal with `<type>_refused`.
+
+Channel: `send` is `app` or `web` (header `X-Channel: app`, or the `hb_channel` cookie set by the installed app; default `web`); shop payments are `qr`; cash-in and cash-out are `agent`.
+
+### `GET /api/v1/balance`
+Your balance, read from the ledger. Customers `W-`, agents `A-`, merchants `MU-` and `MS-`, sellers `S-`. The ops desk has none (`403 no_wallet`).
+
+### `GET /api/v1/history?limit=50`
+Your transactions, newest first (max 200), including refused and held ones. Each row: `txn_id`, `type`, `direction` (`in`/`out`), `counterparty`, `amount`, `fee`, `effect_on_balance` (what it did to your own account: `-505`, `+500`, `0` if refused), `status`, `rule`, `reason`, `channel`, `occurred_at`.
+
+### `GET /api/v1/txn/:id`
+One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`) and its **audit trail**. Only the two parties and the ops desk can see it; anyone else gets `404` (the same answer as a missing id).
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`), or use **Run collection**. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**), or use **Run collection**. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -175,5 +233,10 @@ All money movements go through one database function that, in one transaction, i
 | `app/api/v1/admin/*/route.ts`, `lib/core/admin.ts` | Admin endpoints |
 | `lib/core/users.ts`, `lib/core/record.ts` | Create users, issue float, record transactions (shared with the seed script) |
 | `scripts/seed/basics.ts` | `npm run seed:basics` |
+| `app/api/v1/payments/*`, `lib/wallet/payments.ts` | Quote and confirm (Group 1) |
+| `lib/wallet/fees.ts`, `lib/wallet/postings.ts` | Fees, ledger entries, export fields per payment type (unit-tested) |
+| `app/api/v1/balance`, `/history`, `/txn/[id]`, `lib/core/ledger-read.ts` | Balance, history, transaction detail |
+| `lib/core/mock-mfs.ts` | Mock payment service |
+| `supabase/migrations/*_g1_payment_quotes.sql` | `payment_quotes`, `claim_quote()` |
 | `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
 | `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
