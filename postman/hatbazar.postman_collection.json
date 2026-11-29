@@ -20,6 +20,18 @@
     {
       "key": "otp",
       "value": ""
+    },
+    {
+      "key": "adminWallet",
+      "value": "01511000001"
+    },
+    {
+      "key": "adminPin",
+      "value": "1234"
+    },
+    {
+      "key": "newAgentWallet",
+      "value": "01811000099"
     }
   ],
   "item": [
@@ -396,6 +408,236 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "2. Admin setup (ops desk)",
+      "description": "Run `npm run seed:basics` once first. Signs in as the ops desk (01511000001, PIN 1234), then creates people and agent float.",
+      "item": [
+        {
+          "name": "Admin login step 1 (PIN)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{adminWallet}}\",\n  \"pin\": \"{{adminPin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin login step 2 (verify code)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('signed in as admin', () => pm.expect(pm.response.json().user.role).to.eql('admin'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List agents (with float balance)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/admin/users?role=agent"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('5 seeded agents or more', () => pm.expect(j.count).to.be.at.least(5));",
+                  "pm.test('balances come from the ledger', () => j.users.forEach(u => pm.expect(u.balance).to.be.a('number')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create an agent",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/admin/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{newAgentWallet}}\",\n  \"name\": \"Hatbazar Point Test\",\n  \"role\": \"agent\",\n  \"city\": \"Dhaka\",\n  \"nid\": \"1990811000099\",\n  \"pin\": \"1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 201 the first time, 409 if this wallet id already exists.",
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Issue float to the new agent",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/admin/float",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agent_wallet_id\": \"{{newAgentWallet}}\",\n  \"amount\": 100000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('transaction id returned', () => pm.expect(j.txn_id).to.match(/^[A-HJ-NP-Z2-9]{8}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Issue float to a customer (expect 404)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/admin/float",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agent_wallet_id\": \"01711000001\",\n  \"amount\": 100\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 agent_not_found', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().error.code).to.eql('agent_not_found'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Balances and trial balance",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/admin/balances"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('debits equal credits', () => pm.expect(j.totals.balanced).to.eql(true));",
+                  "pm.test('issuance is negative (source of test e-money)', () => pm.expect(j.accounts.find(a => a.code === 'SYS-ISSUE').balance).to.be.below(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin endpoint when signed out (expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/admin/balances"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
