@@ -5,10 +5,22 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" },
-    { "key": "walletId", "value": "01799000001" },
-    { "key": "pin", "value": "1234" },
-    { "key": "otp", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "walletId",
+      "value": "01799000001"
+    },
+    {
+      "key": "pin",
+      "value": "1234"
+    },
+    {
+      "key": "otp",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -30,7 +42,10 @@
               }
             }
           ],
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/health"
+          }
         }
       ]
     },
@@ -57,7 +72,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
@@ -83,9 +103,17 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"pin\": \"{{pin}}\"\n}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
           }
         },
         {
@@ -104,9 +132,17 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/verify-otp",
-            "body": { "mode": "raw", "raw": "{\n  \"otp\": \"{{otp}}\"\n}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
           }
         },
         {
@@ -125,27 +161,46 @@
               }
             }
           ],
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/me" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me"
+          }
         },
         {
           "name": "Logout",
           "event": [
             {
               "listen": "test",
-              "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] }
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
             }
           ],
-          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/auth/logout" }
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
         },
         {
           "name": "Me after logout (expect 401)",
           "event": [
             {
               "listen": "test",
-              "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] }
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
             }
           ],
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/me" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me"
+          }
         },
         {
           "name": "Resend code (after Login step 1)",
@@ -163,7 +218,10 @@
               }
             }
           ],
-          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/auth/resend-otp" }
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/resend-otp"
+          }
         }
       ]
     },
@@ -186,9 +244,17 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"pin\": \"9999\"\n}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"pin\": \"9999\"\n}"
+            }
           }
         },
         {
@@ -207,7 +273,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
@@ -232,7 +303,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/register",
             "body": {
               "mode": "raw",
@@ -241,21 +317,53 @@
           }
         },
         {
-          "name": "Verify with a wrong code (expect 401 or 409)",
+          "name": "Verify with a wrong code (expect 401 otp_invalid)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Start a fresh sign-in so there is a code waiting, then this request sends a wrong one.",
+                  "pm.sendRequest({",
+                  "  url: pm.collectionVariables.get('baseUrl') + '/api/v1/auth/login',",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ wallet_id: pm.collectionVariables.get('walletId'), pin: pm.collectionVariables.get('pin') }) }",
+                  "}, (err, res) => {",
+                  "  if (err || res.code !== 200) console.warn('Could not start a sign-in for this test', err || res.code);",
+                  "});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('refused', () => pm.expect(pm.response.code).to.be.oneOf([401, 409]));"]
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('otp_invalid with tries left', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql('otp_invalid');",
+                  "  pm.expect(e.message).to.match(/tries left/);",
+                  "});"
+                ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/auth/verify-otp",
-            "body": { "mode": "raw", "raw": "{\n  \"otp\": \"000000\"\n}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"000000\"\n}"
+            }
           }
         },
         {
@@ -263,7 +371,12 @@
           "event": [
             {
               "listen": "test",
-              "script": { "type": "text/javascript", "exec": ["pm.test('415', () => pm.response.to.have.status(415));"] }
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('415', () => pm.response.to.have.status(415));"
+                ]
+              }
             }
           ],
           "request": {
@@ -272,8 +385,14 @@
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
-                { "key": "wallet_id", "value": "{{walletId}}" },
-                { "key": "pin", "value": "{{pin}}" }
+                {
+                  "key": "wallet_id",
+                  "value": "{{walletId}}"
+                },
+                {
+                  "key": "pin",
+                  "value": "{{pin}}"
+                }
               ]
             }
           }

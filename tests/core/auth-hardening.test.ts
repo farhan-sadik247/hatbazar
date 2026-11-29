@@ -29,11 +29,11 @@ const attempt = async (hash: string) =>
     ])
   ).rows[0];
 
-const gate = async (wallet: string, device: string, deviceMax = 5, walletMax = 20) =>
+const gate = async (wallet: string, device: string, deviceMax = 5, walletMax = 5, ceiling = 20) =>
   (
     await pg.query<{ allowed: boolean; reason: string | null; reservation_id: number | null }>(
-      "select * from public.pin_gate($1, $2, 15, $3, $4)",
-      [wallet, device, deviceMax, walletMax],
+      "select * from public.pin_gate($1, $2, 15, $3, $4, $5)",
+      [wallet, device, deviceMax, walletMax, ceiling],
     )
   ).rows[0];
 
@@ -103,14 +103,26 @@ describe("wrong-PIN counting (finding 3)", () => {
     expect(await gate("01799000050", "attacker")).toMatchObject({ allowed: false, reason: "device" });
   });
 
+  it("changing the device cookie does not give more guesses: the main cap counts all devices", async () => {
+    const wallet = "01799000070";
+    for (let i = 1; i <= 5; i++) expect((await gate(wallet, `fresh-cookie-${i}`)).allowed).toBe(true);
+    expect(await gate(wallet, "fresh-cookie-6")).toMatchObject({ allowed: false, reason: "wallet" });
+  });
+
   it("a stranger cannot lock the owner out: the owner's known device still gets in", async () => {
     const wallet = "01799000001";
     await pg.query("insert into public.devices (user_id, device) values ($1, 'owner-phone')", [userId]);
-    // strangers on many new devices use up the wallet-wide cap (3 here for the test)
-    for (const d of ["s1", "s2", "s3"]) expect((await gate(wallet, d, 5, 3)).allowed).toBe(true);
-    expect(await gate(wallet, "s4", 5, 3)).toMatchObject({ allowed: false, reason: "wallet" });
-    // the owner's device is still allowed
-    expect((await gate(wallet, "owner-phone", 5, 3)).allowed).toBe(true);
+    for (const d of ["s1", "s2", "s3", "s4", "s5"]) expect((await gate(wallet, d)).allowed).toBe(true);
+    expect(await gate(wallet, "s6")).toMatchObject({ allowed: false, reason: "wallet" });
+    expect((await gate(wallet, "owner-phone")).allowed).toBe(true);
+  });
+
+  it("the absolute ceiling blocks every device, even the owner's", async () => {
+    const wallet = "01799000001";
+    // owner-phone already has 1 failure and strangers 5 (previous test); fill up to the ceiling of 8 here
+    expect((await gate(wallet, "owner-phone", 5, 5, 8)).allowed).toBe(true);
+    expect((await gate(wallet, "owner-phone", 5, 5, 8)).allowed).toBe(true);
+    expect(await gate(wallet, "owner-phone", 5, 5, 8)).toMatchObject({ allowed: false, reason: "ceiling" });
   });
 
   it("a correct PIN removes its reservation, so it does not count as a failure", async () => {
@@ -122,7 +134,7 @@ describe("wrong-PIN counting (finding 3)", () => {
 
   it("only the server role can call the new functions", async () => {
     const { rows } = await pg.query<{ ok: boolean }>(
-      `select has_function_privilege('anon', 'public.pin_gate(text,text,integer,integer,integer)', 'execute')
+      `select has_function_privilege('anon', 'public.pin_gate(text,text,integer,integer,integer,integer)', 'execute')
            or has_function_privilege('anon', 'public.otp_attempt(uuid,text,integer)', 'execute')
            or has_table_privilege('anon', 'public.login_failures', 'select') as ok`,
     );
