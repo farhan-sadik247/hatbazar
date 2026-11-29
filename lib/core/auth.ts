@@ -2,20 +2,13 @@ import "server-only";
 import { db } from "./db";
 import { audit } from "./audit";
 import { AUTH } from "./config";
-import { hashPin, newOtp, otpHash, pinMatches } from "./crypto";
+import { newOtp, otpHash, pinMatches } from "./crypto";
 import { ApiError } from "./http";
-import { ekyc } from "./kyc";
 import type { LoginBody, RegisterBody } from "./schemas";
 import type { Session } from "./session";
+import { createUser, type PublicUser } from "./users";
 
-export type PublicUser = {
-  wallet_id: string;
-  name: string;
-  role: string;
-  city: string;
-  tier: string;
-  masked_id: string | null;
-};
+export type { PublicUser };
 
 const PUBLIC_COLUMNS = "id, wallet_id, name, role, city, tier, masked_id";
 
@@ -30,46 +23,9 @@ function toPublic(u: Record<string, unknown>): PublicUser {
   };
 }
 
-/** Register a customer wallet with mock e-KYC. Agents, merchants and sellers are created by the seed. */
+/** Register a customer wallet with mock e-KYC. Agents, merchants and sellers are created by the ops desk. */
 export async function register(body: RegisterBody): Promise<PublicUser> {
-  const kyc = ekyc(body.nid);
-  if (!kyc.ok) {
-    await audit(body.wallet_id, "kyc_refused", {
-      detail: kyc.reason === "sanction" ? "sanction check did not clear" : "NID format not accepted",
-    });
-    throw new ApiError(422, "kyc_refused", kyc.message, { nid: kyc.message });
-  }
-  const { salt, hash } = hashPin(body.pin);
-  const { error } = await db().rpc("register_user", {
-    p_wallet_id: body.wallet_id,
-    p_name: body.name,
-    p_role: "customer",
-    p_city: body.city,
-    p_tier: kyc.tier,
-    p_masked_id: kyc.maskedId,
-    p_consent: true,
-    p_pin_salt: salt,
-    p_pin_hash: hash,
-    p_fingerprint: kyc.fingerprint,
-    p_match: kyc.match,
-  });
-  if (error) {
-    if (error.message.includes("wallet_taken")) {
-      throw new ApiError(409, "wallet_taken", "A wallet with this number already exists. Sign in instead.", {
-        wallet_id: "A wallet with this number already exists.",
-      });
-    }
-    throw new Error(error.message);
-  }
-  await audit(body.wallet_id, "wallet_opened", { detail: `customer, ${body.city}, tier ${kyc.tier}, e-KYC ${kyc.match}` });
-  return {
-    wallet_id: body.wallet_id,
-    name: body.name.trim(),
-    role: "customer",
-    city: body.city,
-    tier: kyc.tier,
-    masked_id: kyc.maskedId,
-  };
+  return createUser(db(), { ...body, role: "customer" }, body.wallet_id);
 }
 
 /** Issue a code through the database so the send counter and tries cannot be raced or reset. */
