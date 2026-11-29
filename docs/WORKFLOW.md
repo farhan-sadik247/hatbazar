@@ -10,7 +10,8 @@ Twenty-one people push to one codebase that deploys as one website. This file is
 |---|---|---|
 | **Core** (shared by everyone) | `app/login`, `app/(site)`, `app/txn`, `app/ops`, `app/api/mock-mfs`, `components/`, `lib/core/` (auth, ledger, audit, export, config loader), `supabase/migrations/*_core_*`, `scripts/seed/core.ts` | Core team: the four back-end leads + PM |
 | **Group 1: Wallet** | `app/(wallet)`, `app/agent`, `lib/wallet/`, `supabase/migrations/*_g1_*`, `scripts/seed/wallet.ts` | Group 1 |
-| **Group 2: Pay by QR** | `app/merchant`, `app/(wallet)/pay/merchant`, `lib/merchant/`, `*_g2_*`, `scripts/seed/merchant.ts` | Group 2 |
+| **Pay a shop: the paying side** | `lib/wallet/` (`type: "merchant_pay"` in `/api/v1/payments/quote` and `/confirm`) | Group 1 (a Group 1 must-have; already built). Group 2 builds the shop's side on top of it |
+| **Group 2: Pay by QR** | `app/merchant`, `lib/merchant/` (QR, today's takings, settlement), `*_g2_*`, `scripts/seed/merchant.ts` | Group 2 |
 | **Group 3: Store** | `app/store`, `lib/shop/` (shared with G4), `*_g3_*`, `scripts/seed/store.ts` | Group 3 |
 | **Group 4: Bazar** | `app/bazar`, `app/seller`, `lib/bazar/` (escrow, listings), `*_g4_*`, `scripts/seed/bazar.ts` | Group 4 |
 | **Shop core** (G3 + G4) | `app/orders`, `app/hatpay`, `lib/shop/` | One reviewer from G3 **and** one from G4 |

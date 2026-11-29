@@ -34,6 +34,27 @@ Every error, on every endpoint:
 | 429 | `too_many_attempts`, `too_many_codes` | Too many wrong PINs, or too many codes sent for one sign-in |
 | 500 | `internal` | Server error; nothing was changed |
 
+## Fees and limits (public)
+
+### `GET /api/v1/fees`
+No sign-in. Every product's fees, limits and fraud rules as data, read from the same files the payments use (`lib/wallet/fees.ts`, `lib/wallet/rules.ts`), so a fee page cannot drift from what is charged.
+
+```json
+{
+  "brand": "Hatbazar", "test_money": true, "currency": "BDT, whole taka",
+  "products": {
+    "wallet": {
+      "group": 1, "name": "Hatbazar Wallet",
+      "fees": [ { "type": "send", "label": "Send money", "fee": "Tk 5 flat", "kind": "flat", "value": 5, "paid_by": "sender" }, … ],
+      "limits": { "daily_send": { "full": 25000, "basic": 5000 }, "monthly_send": { "all": 300000 }, … },
+      "rules": [ { "name": "daily_send_limit", "action": "refuse", … }, … ],
+      "quote": { "valid_for_seconds": 300, "wrong_pins_before_cancel": 3 }
+    }
+  }
+}
+```
+Groups 2–4 add their product here when it exists (one line each in `app/api/v1/fees/route.ts`).
+
 ## Step 0: health
 
 ### `GET /api/v1/health`
@@ -262,6 +283,8 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 | `lib/wallet/fees.ts`, `lib/wallet/postings.ts` | Fees, ledger entries, export fields per payment type (unit-tested) |
 | `app/api/v1/balance`, `/history`, `/txn/[id]`, `lib/core/ledger-read.ts` | Balance, history, transaction detail |
 | `lib/core/mock-mfs.ts` | Mock payment service |
+| `app/api/v1/fees/route.ts` | Public fees, limits and rules |
+| `lib/core/log.ts` | Safe server logging: error name, code, message only (never request bodies or database row contents) |
 | `supabase/migrations/*_g1_payment_quotes.sql` | `payment_quotes`, `claim_quote()` |
 | `supabase/migrations/*_g1_lookup_gate.sql` | `lookup_attempts`, `lookup_gate()` |
 | `lib/wallet/rules.ts` | Fraud-rule thresholds (one place) |

@@ -43,3 +43,29 @@ export function feeText(type: PaymentType): string {
   if (f.kind === "flat") return f.value === 0 ? "Free" : `Tk ${f.value} flat`;
   return `${f.value}% (minimum Tk ${f.min})`;
 }
+
+/**
+ * Group 1's public fee sheet for GET /api/v1/fees: the same numbers the quote uses.
+ * Limits and rules come from ./rules so there is one source for each value.
+ */
+export function walletFeeSheet(limits: object, rules: readonly object[]) {
+  return {
+    group: 1,
+    name: "Hatbazar Wallet",
+    fees: (Object.keys(FEES) as PaymentType[]).map((type) => {
+      const f = FEES[type];
+      return {
+        type,
+        label: f.label,
+        fee: feeText(type),
+        kind: f.kind,
+        value: f.value,
+        ...(f.kind === "percent" ? { min: f.min } : {}),
+        paid_by: f.paidBy,
+      };
+    }),
+    limits,
+    rules,
+    quote: { valid_for_seconds: QUOTE_TTL_SECONDS, wrong_pins_before_cancel: QUOTE_MAX_PIN_TRIES },
+  };
+}

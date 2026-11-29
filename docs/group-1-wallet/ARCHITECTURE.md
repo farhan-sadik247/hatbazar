@@ -22,7 +22,7 @@ Same server, same database, same website as Groups 2–4. A payment made on the 
 | W2 | One-time code | `/login/code` | anyone |
 | W3 | Wallet home | `/wallet` | customer |
 | W4–W6 | Send: details, fee and total, PIN | `/pay/send`, `/confirm`, `/pin` | customer |
-| Q1–Q2 | Pay a shop (built by Group 2, linked from the wallet home) | `/pay/merchant`, `/confirm`, `/pin` | customer |
+| Q1–Q2 | Pay a shop (built by Group 1; Group 2 adds the shop's QR, takings and settlement) | `/pay/merchant`, `/confirm`, `/pin` | customer |
 | — | Cash-out (same four steps) | `/pay/cash-out/...` | customer |
 | W7, W9 | Result with ledger slip | `/txn/[id]?result=1` | participants, ops |
 | W8 | History | `/wallet/history` | customer, agent |

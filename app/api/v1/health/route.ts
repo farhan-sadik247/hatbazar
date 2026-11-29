@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { db } from "@/lib/core/db";
+import { logError } from "@/lib/core/log";
 
 // GET /api/v1/health — is the server up, can it reach Supabase, does the ledger balance?
 // No sign-in needed. Never returns secrets or personal data.
@@ -30,7 +31,7 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    console.error("health check failed", err);
+    logError("health check failed", err);
     return Response.json(
       {
         status: "degraded",

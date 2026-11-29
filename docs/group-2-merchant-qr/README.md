@@ -2,13 +2,13 @@
 
 A merchant QR wallet on test money. Customers pay a shop by scanning its QR or typing its code; the shop sees the day's takings and settles them every evening. It lives inside the one Hatbazar website. Install, run and test accounts: the [root README](../../README.md).
 
-The brief asks both wallet groups to ship every personal-wallet must-have. On the shared site, Group 2 uses the core and Group 1's wallet (register, login, cash-in, send, cash-out, history) and owns everything about paying and settling shops. In the defence, Group 2 must still be able to explain the whole wallet flow.
+The brief asks both wallet groups to ship every personal-wallet must-have. On the shared site, Group 2 uses the core and Group 1's wallet (register, login, cash-in, send, cash-out, history, and the customer's "Pay a shop" payment) and owns the shop's side: the QR or code, today's takings and settlement. In the defence, Group 2 must still be able to explain the whole wallet flow.
 
 ## What Group 2 owns in the repo
 
 | Area | Path |
 |---|---|
-| Pay a shop: scan or type, confirm, PIN | `app/(wallet)/pay/merchant/` |
+| Pay a shop: the customer's quote and PIN | Built by Group 1 (`/api/v1/payments`, `type: "merchant_pay"`); Group 2 uses it as is |
 | Merchant counter: QR, takings, settlement | `app/merchant/` |
 | Merchant pay, settlement, the `merchants` table | `lib/merchant/` |
 | Migrations | `supabase/migrations/*_g2_*.sql` |

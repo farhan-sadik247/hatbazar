@@ -14,7 +14,7 @@ A personal wallet on test money: open a wallet with mock e-KYC, cash in at a Hat
 | Tests | `tests/wallet/` |
 | Docs | `docs/group-1-wallet/` |
 
-Branches: `g1/<topic>` (e.g. `g1/send-money`). Uses the core (login, ledger, audit, ops, export) and Group 2's "Pay a shop" flow for the merchant-pay must-have. See [`WORKFLOW.md`](../WORKFLOW.md).
+Branches: `g1/<topic>` (e.g. `g1/send-money`). Uses the core (login, ledger, audit, ops, export). Group 1 also owns the customer's "Pay a shop" payment (a Group 1 must-have); Group 2 builds the shop's side. See [`WORKFLOW.md`](../WORKFLOW.md).
 
 ## Try it in five minutes
 
