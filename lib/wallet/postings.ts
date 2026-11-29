@@ -12,6 +12,18 @@ export const ROLES: Record<PaymentType, { payer: string; counterparty: string; n
   cash_in: { payer: "agent", counterparty: "customer", noun: "customer wallet", example: "01711000001" },
 };
 
+/**
+ * What the confirm screen shows about the other person: enough to check you are paying the
+ * right one, not enough to build a directory. "Tanvir Hasan" -> "Tanvir H.".
+ * Shops and agents keep their full trading name (it is on their sign anyway).
+ */
+export function displayName(name: string, role: string): string {
+  if (role === "merchant" || role === "agent") return name;
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+}
+
 /** "01711000002", "M-01911000001" or "A-01811000001" → "01711000002"; null if not a wallet id. */
 export function parseCounterparty(raw: string): string | null {
   const id = String(raw ?? "")
