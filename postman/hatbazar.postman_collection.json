@@ -1220,7 +1220,85 @@
           ]
         },
         {
-          "name": "Send more than the balance: quote",
+          "name": "Customer logout (switch to the new wallet)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New wallet (from folder 1) login step 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('code required', () => pm.expect(j.status).to.eql('otp_required'));",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "New wallet (from folder 1) login step 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send more than the balance (new wallet, Tk 0): quote",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/v1/payments/quote",
@@ -1232,7 +1310,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"send\",\n  \"to\": \"{{friendWallet}}\",\n  \"amount\": 999999\n}"
+              "raw": "{\n  \"type\": \"send\",\n  \"to\": \"{{friendWallet}}\",\n  \"amount\": 100\n}"
             }
           },
           "event": [
@@ -1251,7 +1329,7 @@
           ]
         },
         {
-          "name": "Send more than the balance: confirm (expect 422)",
+          "name": "Send more than the balance (new wallet, Tk 0): confirm (expect 422)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/v1/payments/confirm",
@@ -1276,6 +1354,82 @@
                   "const j = pm.response.json();",
                   "pm.test('insufficient_balance', () => pm.expect(j.error.code).to.eql('insufficient_balance'));",
                   "pm.test('the refusal is recorded with a transaction id', () => pm.expect(j.txn_id).to.match(/^[A-HJ-NP-Z2-9]{8}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New wallet logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "Customer login step 1 (back)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{customerWallet}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer login step 2 (back)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
                 ]
               }
             }
@@ -2701,7 +2855,7 @@
                   "const j = pm.response.json();",
                   "pm.test('page of at most 20, total counts them all', () => { pm.expect(j.rows.length).to.be.at.most(20); pm.expect(j.total).to.be.at.least(j.rows.length); });",
                   "pm.test('newest first', () => { for (let i = 1; i < j.rows.length; i++) pm.expect(j.rows[i - 1].occurred_at >= j.rows[i].occurred_at).to.be.true; });",
-                  "pm.test('each row names both sides', () => j.rows.filter((r) => r.type !== 'float_issue').forEach((r) => { pm.expect(r.from).to.have.property('wallet_id'); pm.expect(r.to).to.have.property('wallet_id'); }));",
+                  "pm.test('wallet, shop-payment and settlement rows name both sides; shop rows at least one', () => j.rows.forEach((r) => { if (['send', 'cash_in', 'cash_out', 'merchant_pay', 'settlement'].includes(r.type)) { pm.expect(r.from).to.have.property('wallet_id'); pm.expect(r.to).to.have.property('wallet_id'); } else if (r.type !== 'float_issue') pm.expect(r.from || r.to).to.have.property('wallet_id'); }));",
                   "console.log(`${j.total} transactions in all`);"
                 ]
               }

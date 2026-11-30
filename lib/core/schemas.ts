@@ -19,7 +19,15 @@ export const registerBody = z
     pin_confirm: z.string({ error: "Repeat the PIN." }),
     consent: z.literal(true, { error: "Consent to the mock e-KYC check is required." }),
   })
-  .refine((b) => b.pin === b.pin_confirm, { path: ["pin_confirm"], message: "The two PINs do not match." });
+  .refine((b) => b.pin === b.pin_confirm, {
+    path: ["pin_confirm"],
+    message: "The two PINs do not match.",
+    // Check it even when other fields are wrong, so every mistake is reported in one go.
+    when: (p) => {
+      const v = p.value as { pin?: unknown; pin_confirm?: unknown } | undefined;
+      return typeof v?.pin === "string" && typeof v?.pin_confirm === "string";
+    },
+  });
 
 export const loginBody = z.object({ wallet_id: walletId, pin });
 
