@@ -65,6 +65,26 @@ export const confirmBody = z.object({
   pin,
 });
 
+// ---------- Group 2: merchant desk ----------
+
+/** Settle now, step 2: the amount shown on the preview, and the PIN. */
+export const settleBody = z.object({
+  amount: z
+    .number({ error: "Send the amount shown by GET /api/v1/merchant/settle." })
+    .int("Whole taka only.")
+    .min(1, "At least Tk 1."),
+  pin,
+});
+
+/** The shop's QR: optional fixed amount, JSON (default) or the SVG image. */
+export const merchantQrQuery = z.strictObject(
+  {
+    amount: z.coerce.number().int("Whole taka only.").min(1, "At least Tk 1.").max(1_000_000, "At most Tk 10,00,000.").optional(),
+    format: z.enum(["json", "svg"], { error: "format is json or svg." }).optional(),
+  },
+  { error: "Unknown option." },
+);
+
 // ---------- Ops desk filters (query strings) ----------
 
 /** A Bangladesh calendar day, YYYY-MM-DD. */

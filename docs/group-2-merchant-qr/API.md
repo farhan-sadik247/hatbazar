@@ -2,6 +2,8 @@
 
 Owner: back end. Everything in `../group-1-wallet/API.md` applies (register, login, quote, confirmWithPin, holds, export). This file lists the additions.
 
+**Built (backend):** see [`docs/API.md` step 7](../API.md) for the exact routes, bodies and responses: `GET /api/v1/merchant/today`, `GET /api/v1/merchant/qr` (`?format=svg`), `GET` + `POST /api/v1/merchant/settle` (amount and fee first, then the PIN), `POST /api/v1/ops/settle-all`, `GET /api/cron/settle` (21:30 job). The table below is the original plan; where it differs, step 7 is what exists. Settle now asks for the PIN because it charges a fee (the fee is shown before confirming).
+
 ## Server Actions and routes added
 
 | Action / route | Who | Input | Does | Output / errors |
