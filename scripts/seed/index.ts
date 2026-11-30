@@ -5,17 +5,20 @@
 //   2. 21 days of history ending yesterday, replayed in time order through wallet_payment() and
 //      settle_merchant() (the same database functions the API uses), so the real rules decide every row:
 //      Group 1 payments (scripts/seed/wallet.ts), Group 2 settlements (scripts/seed/merchant.ts),
+//      Group 3 Store orders (scripts/seed/store.ts), Group 4 Bazar orders (scripts/seed/bazar.ts),
 //   3. the ops desk reviewing some holds (release / reject).
 // A fixed random seed makes every reset produce the same rows ("comes back exactly as before").
 // Core team only on the shared project. Without --reset it only explains what it would do.
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { feeFor, type PaymentType } from "../../lib/wallet/fees";
 import { entriesFor, txnFields, type Party } from "../../lib/wallet/postings";
 import { WALLET_LIMITS } from "../../lib/wallet/rules";
 import { settleAllShops, settleMerchant } from "../../lib/merchant/settlement";
+import { bazarEvents } from "./bazar";
 import { seedCatalogue } from "./catalogue";
 import { merchantEvents } from "./merchant";
 import { PEOPLE, seedPeople } from "./people";
+import { storeEvents } from "./store";
 import { walletEvents } from "./wallet";
 
 export type SeedEvent = { at: Date; label: string; run: () => Promise<unknown> };
@@ -33,6 +36,12 @@ export type SeedContext = {
   device: (walletId: string, device: string, firstSeen: Date) => Promise<unknown>;
   /** Settle one shop in full (its own "Settle now"), or every shop (null: the evening job). */
   settle: (merchantWallet: string | null, when: Date) => Promise<unknown>;
+  /** Groups 3 + 4 (scripts/seed/orders.ts): the database client, ids, catalogue, a counter. */
+  client: SupabaseClient;
+  userId: (walletId: string) => string;
+  address: (walletId: string) => string;
+  products: { id: number; store: "shop" | "market"; name: string; seller: string | null; price: number }[];
+  count: (key: string) => void;
 };
 
 const DAYS = 21;
@@ -83,6 +92,18 @@ async function main() {
   // 1. People, devices and opening float (the day before the history starts).
   await seedPeople(client, () => {}, at(-1, 9).toISOString());
   const products = await seedCatalogue(client);
+  // Seed only: the warehouse and the sellers start with enough stock for 21 days of orders. The gur
+  // ("only 3 left") and the mosquito net (sold out) stay as they are, for Postman folder 8.
+  const { data: catalogue, error: cerr } = await client
+    .from("products")
+    .select("id, store, name, price, stock, seller:users!products_seller_id_fkey(wallet_id)")
+    .order("id")
+    .returns<{ id: number; store: "shop" | "market"; name: string; price: number; stock: number; seller: { wallet_id: string } | null }[]>();
+  if (cerr) throw new Error(cerr.message);
+  for (const c of catalogue.filter((c) => !["Khejur gur", "Mosquito net, double bed"].includes(c.name))) {
+    const { error } = await client.from("products").update({ stock: c.stock + 300 }).eq("id", c.id);
+    if (error) throw new Error(error.message);
+  }
   const { data: users, error: uerr } = await client.from("users").select("id, wallet_id, role, city, name");
   if (uerr) throw new Error(uerr.message);
   const byWallet = new Map<string, Party>(users.map((u) => [u.wallet_id, u as Party]));
@@ -94,6 +115,14 @@ async function main() {
 
   // 2. The history.
   const outcomes: Record<string, number> = {};
+  const AREAS: Record<string, string> = {
+    Dhaka: "House 12, Road 3, Mirpur 10, Dhaka",
+    Chattogram: "Agrabad C/A, Road 4, Chattogram",
+    Sylhet: "Zindabazar Point, Sylhet 3100",
+    Khulna: "Sonadanga R/A, Khulna",
+    Rajshahi: "Shaheb Bazar, Rajshahi",
+    Rangpur: "Station Road, Rangpur",
+  };
   const ctx: SeedContext = {
     days: DAYS,
     rnd,
@@ -153,9 +182,20 @@ async function main() {
       outcomes[key] = (outcomes[key] ?? 0) + 1;
       return r;
     },
+    client,
+    userId: (w) => {
+      const u = byWallet.get(w);
+      if (!u) throw new Error(`no seed user ${w}`);
+      return u.id;
+    },
+    address: (w) => AREAS[byWallet.get(w)?.city ?? "Dhaka"] ?? AREAS.Dhaka,
+    products: catalogue.map((c) => ({ id: c.id, store: c.store, name: c.name, seller: c.seller?.wallet_id ?? null, price: c.price })),
+    count: (key) => {
+      outcomes[key] = (outcomes[key] ?? 0) + 1;
+    },
   };
 
-  const events = [...walletEvents(ctx), ...merchantEvents(ctx)]
+  const events = [...walletEvents(ctx), ...merchantEvents(ctx), ...storeEvents(ctx), ...bazarEvents(ctx)]
     .filter((e) => e.at.getTime() < Date.now() - 60_000)
     .sort((a, b) => a.at.getTime() - b.at.getTime() || a.label.localeCompare(b.label));
   let done = 0;
@@ -164,11 +204,13 @@ async function main() {
     if (++done % 50 === 0) console.log(`  … ${done}/${events.length} events`);
   }
 
-  // 3. The ops desk reviews some holds (oldest first): release two, reject one, leave the rest.
+  // 3. The ops desk reviews some wallet holds (oldest first): release two, reject one, leave the rest.
+  //    (Shop holds are decided inside their own scenarios, store.ts and bazar.ts.)
   const { data: holds, error: herr } = await client
     .from("transactions")
     .select("id, rule_name")
     .eq("status", "held")
+    .is("order_id", null)
     .order("created_at");
   if (herr) throw new Error(herr.message);
   const decisions: string[] = [];

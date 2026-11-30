@@ -32,9 +32,9 @@ export function walletEvents(ctx: SeedContext): SeedEvent[] {
     add(at(0, 9, 10 + i * 4), `cash-in ${c}`, () => ctx.pay("cash_in", agentFor(c), c, amount, at(0, 9, 10 + i * 4)));
   });
 
-  // Ordinary days: 13-19 payments each, at random times between 08:00 and 21:59.
+  // Ordinary days: 17-24 payments each, at random times between 08:00 and 21:59.
   for (let day = 0; day < ctx.days; day++) {
-    const n = between(13, 19);
+    const n = between(17, 24);
     for (let k = 0; k < n; k++) {
       const when = at(day, between(day === 0 ? 11 : 8, 21), between(0, 59));
       const c = pick(CUSTOMERS);

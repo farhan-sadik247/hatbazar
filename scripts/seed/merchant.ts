@@ -8,6 +8,21 @@ export function merchantEvents(ctx: SeedContext): SeedEvent[] {
   const ev: SeedEvent[] = [];
   const add = (when: Date, label: string, run: () => Promise<unknown>) => ev.push({ at: when, label, run });
 
+  // Extra QR payments at the four shops through the day (Group 2's own volume), on top of the shop
+  // payments in wallet.ts. Small amounts, like tea, fruit, medicine and books.
+  const CUSTOMERS = Array.from({ length: 12 }, (_, i) => `017110000${String(i + 1).padStart(2, "0")}`);
+  const SHOPS = ["01911000001", "01911000002", "01911000003", "01911000004"];
+  for (let day = 0; day < ctx.days; day++) {
+    const n = ctx.between(7, 10);
+    for (let k = 0; k < n; k++) {
+      const when = at(day, ctx.between(day === 0 ? 11 : 8, 20), ctx.between(0, 59));
+      const c = ctx.pick(CUSTOMERS);
+      const shop = ctx.pick(SHOPS);
+      const amount = ctx.between(30, 600, 10);
+      add(when, `qr ${c}`, () => ctx.pay("merchant_pay", c, shop, amount, when));
+    }
+  }
+
   // Most evenings at 21:30 the evening job settles every shop with takings (about 4 nights in 5;
   // on the other nights takings carry over to the next settlement).
   for (let day = 0; day < ctx.days; day++) {
