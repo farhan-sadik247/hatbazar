@@ -169,6 +169,31 @@ export const hatpayBody = z.object({
   mode: z.enum(["normal", "short", "decline"], { error: "mode is normal, short (Tk 100 less) or decline." }).default("normal"),
 });
 
+export const advanceBody = z.object({
+  to: z.enum(["packed", "out_for_delivery", "delivered"], { error: "to is packed, out_for_delivery or delivered (the next step)." }),
+});
+
+export const cancelBody = z.object({
+  reason: z.string().trim().max(200, "At most 200 characters.").optional(),
+});
+
+export const refundBody = z.object({
+  reason: z.string({ error: "Say why the order is refunded (for the audit log)." }).trim().min(5, "Say why, in a few words.").max(200, "At most 200 characters."),
+});
+
+export const opsOrdersQuery = z.strictObject(
+  {
+    store: storeEnum.optional(),
+    status: z
+      .enum(["pending_payment", "paid", "placed", "held", "packed", "out_for_delivery", "delivered", "refunded", "cancelled"], { error: "Not an order status." })
+      .optional(),
+    method: methodEnum.optional(),
+    limit: z.coerce.number().int("Whole number.").min(1, "At least 1.").max(200, "At most 200.").default(50),
+    offset: z.coerce.number().int("Whole number.").min(0, "At least 0.").max(100_000).default(0),
+  },
+  { error: "Unknown filter." },
+);
+
 export const ordersQuery = z.strictObject(
   {
     store: storeEnum.optional(),

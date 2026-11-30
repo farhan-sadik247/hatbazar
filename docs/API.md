@@ -380,11 +380,43 @@ It keeps its own `payments` table, as an outside provider would. Driven from Pos
 
 **Postings** when a payment is captured: Store: debit `MFS-CLR` total · credit `SHOP-REV` goods · credit `SHOP-DLV` delivery. Bazar: debit `MFS-CLR` total · credit `ESCROW` total (the seller gets nothing until delivery). The `checkout` row has `product_line` `shop` or `market`, the delivery in `delivery`, the payment id in `provider_ref`, and the order number; the export's `order_status` column now shows the order's current status. Audit: `order_placed`, then `payment_validated` + `order_paid`, or `payment_failed` / `payment_rejected` (rule `amount_mismatch`).
 
+## Step 10: order states, delivery, cancel and refund (Groups 3 + 4, part 3)
+
+An order moves one step at a time: **`paid` (MFS) or `placed` (COD) → `packed` → `out_for_delivery` → `delivered`**, plus `cancelled` and `refunded`. Each move writes an `order_events` line and an `order_<status>` audit line. The rules live in the database (`advance_order()`, `cancel_order()`, `refund_order()`, `g3_order_states.sql`).
+
+| Move | Store (Group 3) | Bazar (Group 4) |
+|---|---|---|
+| → packed, → out_for_delivery | ops desk | the order's seller, or the ops desk |
+| → delivered | ops desk | **the buyer** ("I received it"), or the ops desk. **Never the seller** |
+| cancel | buyer (waiting for payment, or COD placed); ops desk (also COD packed / out for delivery) | same |
+| refund | ops desk | ops desk |
+
+| Method and path | Body | Who | Returns |
+|---|---|---|---|
+| `POST /api/v1/orders/:id/advance` | `{ "to": "packed" }` (`packed`, `out_for_delivery`, `delivered`) | ops desk; Bazar seller (own order, not delivered) | `{ order_id, status, txn_id, order }`. `409 bad_move` names the next step; seller → delivered `403`; another seller's or a Store order `404` |
+| `POST /api/v1/orders/:id/received` | — | the buyer, Bazar order out for delivery | Delivered; escrow goes to the seller. Store order `409 not_bazar` |
+| `POST /api/v1/orders/:id/cancel` | `{ "reason": "…" }` (optional) | buyer, ops desk | Only while **no money has moved**; the stock goes back. A paid order `409 cannot_cancel` ("the ops desk refunds it instead") |
+| `POST /api/v1/orders/:id/refund` | `{ "reason": "damaged in transit" }` (required) | ops desk | Once money has moved (MFS paid or later, COD delivered). Posts the reverse, the money goes back through the MFS, the stock goes back. A COD order not yet delivered `409` ("cancel it instead") |
+| `GET /api/v1/ops/orders?store=shop&status=paid&method=cod` | — | ops desk | Every order, newest first, with buyer and seller, paged (`limit`, `offset`) |
+
+**Postings on delivery** (`txn_type` in the export):
+
+| Order | `txn_type` | Debit | Credit | `fee_tk` |
+|---|---|---|---|---|
+| Store, MFS | — (already posted at checkout) | | | |
+| Store, COD | `cod_collected` | `COD-CLR` total | `SHOP-REV` goods, `SHOP-DLV` delivery, `SYS-FEE` COD charge | COD charge |
+| Bazar, MFS | `escrow_release` | `ESCROW` total | `S-<seller>` goods − commission, `SYS-FEE` commission, `MKT-DLV` delivery | commission |
+| Bazar, COD | `cod_collected` | `COD-CLR` total | `S-<seller>` goods − commission, `SYS-FEE` commission + COD charge, `MKT-DLV` delivery | commission + COD charge |
+
+**Refund** (`txn_type: refund`, credit `MFS-CLR` total; `fee_tk` = minus the fee earned on the order): Store: debit `SHOP-REV`, `SHOP-DLV`, `SYS-FEE` (COD charge). Bazar before delivery: debit `ESCROW` (the seller never had it). Bazar after delivery: debit `S-<seller>`, `SYS-FEE`, `MKT-DLV`.
+
+**Reconciliation** that now holds: the `ESCROW` balance equals the total of Bazar MFS orders that are paid, packed or out for delivery (tested).
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**), or use **Run collection**. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**), or use **Run collection**. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -434,4 +466,6 @@ It keeps its own `payments` table, as an outside provider would. Driven from Pos
 | `lib/shop/fees.ts` | Delivery, COD charge, Bazar commission (one place) |
 | `lib/shop/checkout.ts`, `lib/shop/orders.ts`, `app/api/v1/checkout`, `app/api/v1/orders/*` | Checkout, orders, capture (step 9) |
 | `lib/shop/hatpay.ts`, `app/api/mock-mfs/payments/*` | Hatbazar Pay, the mock MFS provider (test switch) |
+| `supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
+| `lib/shop/fulfilment.ts`, `app/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |

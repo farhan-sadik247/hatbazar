@@ -70,3 +70,62 @@ export async function capturePaymentDb(
   }
   throw new Error("Could not find a free transaction id after 3 tries.");
 }
+
+// ---------- Part 3: order states, cancel, refund ----------
+
+export type MoveTo = "packed" | "out_for_delivery" | "delivered";
+export type MoveRole = "admin" | "seller" | "buyer";
+
+async function withTxnId<T>(run: (id: string) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>): Promise<T> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await run(newTxnId());
+    if (!error) return data as T;
+    if (error.code === "23505" && error.message.includes("transactions_pkey")) continue; // id taken
+    throw new Error(error.message);
+  }
+  throw new Error("Could not find a free transaction id after 3 tries.");
+}
+
+/** One step forward; posts the delivery money where delivery moves it. Throws Error with the database message. */
+export function advanceOrderDb(
+  client: SupabaseClient,
+  a: { orderId: number; to: MoveTo; userId: string; role: MoveRole; at?: string },
+) {
+  return withTxnId<{ order_id: number; status: string; txn_id: string | null }>((id) =>
+    client.rpc("advance_order", {
+      p_order: a.orderId,
+      p_to: a.to,
+      p_user: a.userId,
+      p_role: a.role,
+      p_txn: { id, ...(a.at ? { created_at: a.at } : {}) },
+    }),
+  );
+}
+
+/** Cancel while no money has moved; stock goes back. */
+export async function cancelOrderDb(
+  client: SupabaseClient,
+  c: { orderId: number; userId: string; role: "admin" | "buyer"; reason?: string; at?: string },
+) {
+  const { data, error } = await client.rpc("cancel_order", {
+    p_order: c.orderId,
+    p_user: c.userId,
+    p_role: c.role,
+    p_reason: c.reason ?? null,
+    p_at: c.at ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return data as { order_id: number; status: string };
+}
+
+/** Refund once money has moved (ops desk); posts the reverse; stock goes back. */
+export function refundOrderDb(client: SupabaseClient, r: { orderId: number; adminId: string; reason: string; at?: string }) {
+  return withTxnId<{ order_id: number; status: string; txn_id: string; amount: number }>((id) =>
+    client.rpc("refund_order", {
+      p_order: r.orderId,
+      p_admin: r.adminId,
+      p_reason: r.reason,
+      p_txn: { id, ...(r.at ? { created_at: r.at } : {}) },
+    }),
+  );
+}

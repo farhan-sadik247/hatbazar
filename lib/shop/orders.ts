@@ -92,7 +92,7 @@ export async function placeOrder(
   };
 }
 
-function publicOrder(o: OrderRow) {
+export function publicOrder(o: OrderRow) {
   return {
     order_id: o.id,
     store: o.store,
