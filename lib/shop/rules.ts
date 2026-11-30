@@ -1,4 +1,4 @@
-// Groups 3 + 4 fraud-rule thresholds, in ONE place. PROPOSED values from docs/PLAN.md decision D6.
+// Groups 3 + 4 fraud-rule thresholds, in ONE place. DECIDED, docs/PLAN.md decision D6 (shops), 2026-11-30.
 // The database functions place_order() and capture_payment() apply them (g3_shop_rules.sql);
 // this file only supplies the numbers.
 

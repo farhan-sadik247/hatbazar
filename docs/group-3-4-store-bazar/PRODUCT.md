@@ -25,7 +25,7 @@ Two briefs in one file because the codebase is shared. Each group lifts its own 
 ### Licence partner
 **The MFS provider the checkout calls** (to collect wallet payments for the shop), and **a licensed payment system operator (PSO)** if the shop also takes cards. The prototype calls only our mock.
 
-### Fees (proposed, decision D4)
+### Fees (decided, D4, 2026-11-30)
 | Item | Value | Shown |
 |---|---|---|
 | Delivery, Dhaka | Tk 60 | Product page and checkout |
@@ -70,7 +70,7 @@ One Bazar order comes from one seller (the bag cannot mix sellers).
 ### Licence partner
 **An institution allowed to hold buyer funds until delivery** (a bank or licensed escrow/PSO arrangement holding the escrow account), **plus the MFS or PSO that collects** the buyer's payment.
 
-### Fees (proposed, decision D5)
+### Fees (decided, D5, 2026-11-30)
 | Item | Value | Paid by | Shown |
 |---|---|---|---|
 | Platform commission | 5% of item subtotal | Seller (deducted at release) | Seller desk; product page states "Hatbazar keeps 5% of the item price from the seller" |

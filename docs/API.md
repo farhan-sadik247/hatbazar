@@ -329,7 +329,7 @@ Customers already pay shops through step 3 (`type: "merchant_pay"`, `to: "M-0191
 | `POST /api/v1/ops/settle-all` | — | Ops desk only. Settles every shop with unsettled takings, in full: `{ shops, total, fees, settled: [{ merchant_code, txn_id, amount, fee, net }] }` |
 | `GET /api/cron/settle` | — | The evening job (21:30 Bangladesh time, `vercel.json`). Same as settle-all, run by Vercel Cron with `Authorization: Bearer <CRON_SECRET>`; anyone else gets `401` |
 
-**Settlement posting** (`settle_merchant()` in `g2_settlement.sql`, one database step under a per-shop lock): debit `MU-<shop>` amount · credit `MS-<shop>` amount − fee · credit `SYS-FEE` fee. The fee is **1% of the amount, rounded to the taka** (Tk 3,460 → Tk 35; `lib/merchant/fees.ts`, proposed decision D3). A fee that rounds to Tk 0 posts no `SYS-FEE` line. The row is `product_line: merchant`, `txn_type: settlement`, `fee_tk` = the fee, so the export's fee revenue includes it. Audit: `settlement_posted` (who, amount, fee, net), or `settlement_refused` when there is nothing to settle (no transaction row). Settlement can only move money between a shop's own two accounts.
+**Settlement posting** (`settle_merchant()` in `g2_settlement.sql`, one database step under a per-shop lock): debit `MU-<shop>` amount · credit `MS-<shop>` amount − fee · credit `SYS-FEE` fee. The fee is **1% of the amount, rounded to the taka** (Tk 3,460 → Tk 35; `lib/merchant/fees.ts`, decision D3). A fee that rounds to Tk 0 posts no `SYS-FEE` line. The row is `product_line: merchant`, `txn_type: settlement`, `fee_tk` = the fee, so the export's fee revenue includes it. Audit: `settlement_posted` (who, amount, fee, net), or `settlement_refused` when there is nothing to settle (no transaction row). Settlement can only move money between a shop's own two accounts.
 
 `GET /api/v1/balance` for a merchant returns both accounts (`MU-` unsettled, `MS-` settled). `GET /api/v1/fees` now has `products.merchant` with the settlement fee.
 
@@ -359,7 +359,7 @@ All bag changes go through `bag_set()` in the database under a per-shopper lock,
 
 ## Step 9: checkout and Hatbazar Pay (Groups 3 + 4, part 2)
 
-Customers only. **The server prices every order from the database**; the client only says which bag, how to pay, where to deliver. Charges (`lib/shop/fees.ts`, proposed decisions D4 and D5): delivery **Tk 60 in Dhaka, Tk 120 elsewhere**; cash-on-delivery charge **Tk 20**; Bazar commission **5%** of the item total, recorded on the order and taken from the seller at release (part 4). `GET /api/v1/fees` shows them under `shop_and_bazar`.
+Customers only. **The server prices every order from the database**; the client only says which bag, how to pay, where to deliver. Charges (`lib/shop/fees.ts`, decisions D4 and D5): delivery **Tk 60 in Dhaka, Tk 120 elsewhere**; cash-on-delivery charge **Tk 20**; Bazar commission **5%** of the item total, recorded on the order and taken from the seller at release (part 4). `GET /api/v1/fees` shows them under `shop_and_bazar`.
 
 | Method and path | Body | Returns |
 |---|---|---|
@@ -428,7 +428,7 @@ Sellers only (`01611000001`–`01611000004`, PIN `1234`); everyone else `403`. A
 
 ## Step 12: shop rules (Groups 3 + 4, part 5)
 
-Thresholds live in `lib/shop/rules.ts` (proposed decision D6); the database applies them in the same step that records the order or the payment. `GET /api/v1/fees` lists them under `shop_and_bazar.rules`.
+Thresholds live in `lib/shop/rules.ts` (decision D6); the database applies them in the same step that records the order or the payment. `GET /api/v1/fees` lists them under `shop_and_bazar.rules`.
 
 | Rule | Applies to | Condition | Action | Where you see it |
 |---|---|---|---|---|

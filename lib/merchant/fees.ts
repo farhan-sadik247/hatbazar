@@ -1,5 +1,5 @@
-// Group 2 fees, in ONE place. Settlement fee: PROPOSED value from docs/PLAN.md decision D3
-// (1% of takings, paid by the shop). The product lead confirms it. Pure: no database, unit-tested.
+// Group 2 fees, in ONE place. Settlement fee: DECIDED, docs/PLAN.md decision D3 (2026-11-30):
+// 1% of takings, paid by the shop. Pure: no database, unit-tested.
 
 export const MERCHANT_FEES = {
   /** Customer paying a shop: free (the same number Group 1's quote uses, lib/wallet/fees.ts). */

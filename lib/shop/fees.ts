@@ -1,5 +1,5 @@
-// Groups 3 + 4 charges, in ONE place. PROPOSED values from docs/PLAN.md: D4 (delivery and COD
-// charge) and D5 (Bazar commission). The product leads confirm them. The database function
+// Groups 3 + 4 charges, in ONE place. DECIDED, docs/PLAN.md D4 (delivery and COD charge) and
+// D5 (Bazar commission), 2026-11-30. The database function
 // place_order() gets these numbers as a parameter, so the preview and the order cannot differ.
 // Pure: no database, unit-tested.
 import { SHOP_LIMITS, SHOP_RULES } from "./rules";
