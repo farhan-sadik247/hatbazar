@@ -61,6 +61,7 @@ export async function listHolds() {
       channel: t.channel,
       city: t.city,
       rule: t.rule_name,
+      order_id: t.order_id,
       why: details.get(t.id) ?? null,
       entries_if_released: t.pending ?? [],
     })),

@@ -2,6 +2,7 @@
 // charge) and D5 (Bazar commission). The product leads confirm them. The database function
 // place_order() gets these numbers as a parameter, so the preview and the order cannot differ.
 // Pure: no database, unit-tested.
+import { SHOP_LIMITS, SHOP_RULES } from "./rules";
 
 export const SHOP_FEES = {
   /** Delivery fee by the delivery city; every other city pays `other`. */
@@ -36,5 +37,7 @@ export function shopFeeSheet() {
     cod_fee: { value: SHOP_FEES.cod_fee, paid_by: "buyer", applies_to: "cash-on-delivery orders only" },
     bazar_commission: { percent: SHOP_FEES.commission_pct, of: "the item total", paid_by: "seller, at release" },
     payment: "MFS through Hatbazar Pay (test), or cash on delivery. An MFS order is paid only after the server checks the payment.",
+    limits: SHOP_LIMITS,
+    rules: SHOP_RULES,
   };
 }

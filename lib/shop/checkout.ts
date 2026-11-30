@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { newTxnId } from "../core/ids";
 import { SHOP_FEES, type PayMethod, type ShopStore } from "./fees";
+import { SHOP_RULES_DB } from "./rules";
 
 export type OrderRow = {
   id: number;
@@ -26,7 +27,7 @@ export type OrderRow = {
 };
 
 export type CaptureResult = {
-  status: "success" | "failed";
+  status: "success" | "failed" | "held";
   txn_id: string;
   rule: string | null;
   reason: string | null;
@@ -38,18 +39,24 @@ export async function placeOrderDb(
   client: SupabaseClient,
   o: { buyerId: string; store: ShopStore; method: PayMethod; city: string; address: string; channel: "app" | "web"; at?: string },
 ): Promise<OrderRow> {
-  const { data, error } = await client.rpc("place_order", {
-    p_buyer: o.buyerId,
-    p_store: o.store,
-    p_method: o.method,
-    p_city: o.city,
-    p_address: o.address,
-    p_channel: o.channel,
-    p_fees: SHOP_FEES,
-    p_at: o.at ?? null,
-  });
-  if (error) throw new Error(error.message);
-  return data as OrderRow;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await client.rpc("place_order", {
+      p_buyer: o.buyerId,
+      p_store: o.store,
+      p_method: o.method,
+      p_city: o.city,
+      p_address: o.address,
+      p_channel: o.channel,
+      p_fees: SHOP_FEES,
+      p_at: o.at ?? null,
+      p_rules: SHOP_RULES_DB,
+      p_txn_id: newTxnId(), // used only if high_cod holds the order
+    });
+    if (!error) return data as OrderRow;
+    if (error.code === "23505" && error.message.includes("transactions_pkey")) continue; // id taken
+    throw new Error(error.message);
+  }
+  throw new Error("Could not find a free transaction id after 3 tries.");
 }
 
 /** Throws Error with the database message ('payment_used', 'order_state:paid', …). */
@@ -63,6 +70,7 @@ export async function capturePaymentDb(
       p_buyer: c.buyerId,
       p_payment: c.paymentId,
       p_txn: { id: newTxnId(), channel: c.channel, ...(c.at ? { created_at: c.at } : {}) },
+      p_rules: SHOP_RULES_DB,
     });
     if (!error) return data as CaptureResult;
     if (error.code === "23505" && error.message.includes("transactions_pkey")) continue; // id taken

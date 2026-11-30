@@ -425,11 +425,28 @@ Sellers only (`01611000001`–`01611000004`, PIN `1234`); everyone else `403`. A
 | `PATCH /api/v1/seller/listings/:id` | any of `name`, `bn`, `blurb`, `category`, `price`, `unit`, `active`, `add_stock` | The listing and `changed` (before → after). **Stock changes only through `add_stock`** (negative removes; one database step, `restock_product()`, so it cannot overwrite a checkout reserving stock at the same moment); below zero `422 stock_below_zero`. A price change applies to new checkouts; placed orders keep their price. Audit `listing_updated` / `listing_taken_down` / `listing_back_on_sale` |
 | `DELETE /api/v1/seller/listings/:id` | — | Takes it down (`active: false`): gone from the catalogue and bags can no longer check it out, but kept for old orders. `PATCH { "active": true }` puts it back |
 
+## Step 12: shop rules (Groups 3 + 4, part 5)
+
+Thresholds live in `lib/shop/rules.ts` (proposed decision D6); the database applies them in the same step that records the order or the payment. `GET /api/v1/fees` lists them under `shop_and_bazar.rules`.
+
+| Rule | Applies to | Condition | Action | Where you see it |
+|---|---|---|---|---|
+| `amount_mismatch` | MFS checkout | The payment service approved a different amount from the order total | **Refuse**: failed checkout row, nothing taken, pay again (since step 9) | capture `422` |
+| `checkout_velocity` | MFS checkout | The buyer made **5 or more other payment attempts** (Hatbazar Pay payments created) in the **10 minutes** before this one | **Hold**: a held `checkout` row with its entries stored; the order is `held` | capture `202`, `rule: "checkout_velocity"` |
+| `high_cod` | cash-on-delivery order | Order total **above Tk 5,000** | **Hold**: the order is `held` (stock reserved) and a held `checkout` row (method `cod`, no ledger entries: the cash posts at delivery) | `POST /api/v1/orders` `202` |
+
+Each hold writes `hold_placed` with the rule. **The ops desk reviews shop holds on the same holds desk as wallet holds** (`GET /api/v1/ops/holds`, which now shows `order_id`):
+
+- `POST /api/v1/ops/holds/:txn_id/release` → `checkout_velocity`: the stored entries post and the order is `paid`. `high_cod`: nothing posts (no money yet) and the order is `placed`; the row's status becomes `success`, its rule kept.
+- `POST /api/v1/ops/holds/:txn_id/reject` → the row is `failed`, nothing posts, the order is `cancelled` and its stock goes back.
+
+A held order cannot move, be cancelled by the buyer or be refunded; the ops desk decides it on the holds desk. In the export, a `high_cod` row is the only `checkout` row with `method: cod`; it carries no money (count COD money from `cod_collected`).
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**, **11. Seller desk and listings**), or use **Run collection**. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**, **11. Seller desk and listings**, **12. Shop rules**), or use **Run collection**. Folder 12 uses customer `01711000003`, so its six payment attempts do not hold folder 9's checkouts. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -482,4 +499,5 @@ Sellers only (`01611000001`–`01611000004`, PIN `1234`); everyone else `403`. A
 | `supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
 | `lib/shop/fulfilment.ts`, `app/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
 | `supabase/migrations/*_g4_seller_listings.sql`, `lib/bazar/seller.ts`, `app/api/v1/seller/*` | Seller desk and listings (step 11) |
+| `supabase/migrations/*_g3_shop_rules.sql`, `lib/shop/rules.ts` | `high_cod`, `checkout_velocity`; release/reject move the order (step 12) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |

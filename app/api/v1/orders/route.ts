@@ -16,5 +16,6 @@ export const GET = handle(async (req: NextRequest) => {
 export const POST = handle(async (req: NextRequest) => {
   const me = await requireRole("customer");
   const body = await readJson(req, placeOrderBody);
-  return ok(await placeOrder(me, body, await channel(req)), 201);
+  const r = await placeOrder(me, body, await channel(req));
+  return ok(r, r.order.status === "held" ? 202 : 201); // 202: held for review (high_cod)
 });
