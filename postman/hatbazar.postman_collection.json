@@ -100,6 +100,22 @@
     {
       "key": "listingId",
       "value": ""
+    },
+    {
+      "key": "heldOrderId",
+      "value": ""
+    },
+    {
+      "key": "velocityOrderId",
+      "value": ""
+    },
+    {
+      "key": "heldTxnId",
+      "value": ""
+    },
+    {
+      "key": "velocityTxnId",
+      "value": ""
     }
   ],
   "item": [
@@ -6255,6 +6271,621 @@
         },
         {
           "name": "Seller (Tangail Taant Ghar) logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12. Shop rules: high_cod and checkout_velocity (Groups 3 + 4)",
+      "item": [
+        {
+          "name": "Customer 03 login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01711000003\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 03 login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty both bags (start clean)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "high_cod: add the cane armchair (id 24, Tk 6,500)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 24\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order it cash on delivery (expect 202: held, high_cod)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store\": \"market\",\n  \"method\": \"cod\",\n  \"address\": \"Zindabazar Point, Sylhet 3100\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202', () => pm.response.to.have.status(202));",
+                  "const j = pm.response.json();",
+                  "pm.test('held', () => pm.expect(j.order.status).to.eql('held'));",
+                  "pm.test('says why', () => pm.expect(j.next).to.include('high_cod'));",
+                  "pm.collectionVariables.set('heldOrderId', String(j.order.order_id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "checkout_velocity: order tea (MFS)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place it (payment attempt 1)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store\": \"shop\",\n  \"method\": \"mfs\",\n  \"address\": \"Zindabazar Point, Sylhet 3100\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('velocityOrderId', String(pm.response.json().order.order_id));",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay again (payment attempt 2)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}/pay",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay again (payment attempt 3)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}/pay",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay again (payment attempt 4)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}/pay",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay again (payment attempt 5)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}/pay",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay again (payment attempt 6)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}/pay",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hatbazar Pay the 6th attempt (normal)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"msisdn\": \"01700000000\",\n  \"pin\": \"1111\",\n  \"mode\": \"normal\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Capture (expect 202: held, checkout_velocity)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}/capture",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_id\": \"{{paymentId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202', () => pm.response.to.have.status(202));",
+                  "const j = pm.response.json();",
+                  "pm.test('held by checkout_velocity', () => { pm.expect(j.rule).to.eql('checkout_velocity'); pm.expect(j.order_status).to.eql('held'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A held order cannot be cancelled by the buyer (expect 409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/orders/{{heldOrderId}}/cancel",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer 03 logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01511000001\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops holds desk: both shop holds, with their order numbers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/holds",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const h = pm.response.json().holds;",
+                  "const cod = h.find((x) => String(x.order_id) === pm.collectionVariables.get('heldOrderId'));",
+                  "const vel = h.find((x) => String(x.order_id) === pm.collectionVariables.get('velocityOrderId'));",
+                  "pm.test('high_cod hold listed', () => pm.expect(cod.rule).to.eql('high_cod'));",
+                  "pm.test('checkout_velocity hold listed', () => pm.expect(vel.rule).to.eql('checkout_velocity'));",
+                  "pm.collectionVariables.set('heldTxnId', cod.txn_id);",
+                  "pm.collectionVariables.set('velocityTxnId', vel.txn_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release the high_cod hold (order goes ahead)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/ops/holds/{{heldTxnId}}/release",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The order is placed now",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/orders/{{heldOrderId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('placed', () => pm.expect(pm.response.json().status).to.eql('placed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject the checkout_velocity hold",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/ops/holds/{{velocityTxnId}}/reject",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"card testing pattern\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "That order is cancelled, nothing taken",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/orders/{{velocityOrderId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('cancelled', () => pm.expect(j.status).to.eql('cancelled'));",
+                  "pm.test('the checkout failed', () => pm.expect(j.transactions.at(-1).status).to.eql('failed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fees page lists the shop rules",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/fees",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('three shop rules', () => pm.expect(pm.response.json().products.shop_and_bazar.rules.map((r) => r.name)).to.eql(['amount_mismatch', 'checkout_velocity', 'high_cod']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk logout",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/v1/auth/logout"

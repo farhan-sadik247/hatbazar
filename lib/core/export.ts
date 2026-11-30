@@ -37,7 +37,7 @@ export const DICTIONARY: [string, string, string, string, string][] = [
   ["fee_tk", "integer", ">= 0; negative only on a refund", "no", "Fee revenue = sum of fee_tk where status = success"],
   ["delivery_tk", "integer", ">= 0; set on Store and Bazar checkouts only", "no", "Contribution after delivery cost"],
   ["status", "text", "success, failed, held", "no", "Success rate and held count"],
-  ["rule_name", "text", "daily_send_limit, monthly_send_limit, velocity, cashout_after_cashin, amount_spike (shop rules arrive with Groups 3-4)", "yes", "Held or blocked, by rule. Kept after a hold is released (status success) or rejected (status failed)"],
+  ["rule_name", "text", "daily_send_limit, monthly_send_limit, velocity, cashout_after_cashin, amount_spike (wallet); amount_mismatch, checkout_velocity, high_cod (shop)", "yes", "Held or blocked, by rule. Kept after a hold is released (status success) or rejected (status failed)"],
   ["merchant_code", "text", "M-<wallet id> on shop payments", "yes", "Takings per shop"],
   ["order_id", "integer", "50001 and up (Groups 3-4)", "yes", "Payments match orders"],
   ["order_status", "text", "pending_payment, placed, held, paid, packed, out_for_delivery, delivered, refunded, cancelled (Groups 3-4)", "yes", "Shop funnel: paid and delivered"],

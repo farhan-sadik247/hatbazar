@@ -88,7 +88,9 @@ export async function placeOrder(
     next:
       order.method === "mfs"
         ? "Pay on Hatbazar Pay, then capture: the order is paid only after the server checks the payment."
-        : "Cash on delivery: pay the courier when it arrives.",
+        : order.status === "held"
+          ? "Held for review (high_cod): a large cash-on-delivery order waits for the ops desk. Nothing is charged."
+          : "Cash on delivery: pay the courier when it arrives.",
   };
 }
 
