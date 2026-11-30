@@ -2,6 +2,8 @@
 
 Owner: back end (G3) and seller-side developer (G4). Login, register and session are as in `../STACK.md`.
 
+**Built so far (backend):** part 1, the catalogue and the bag: see [`docs/API.md` step 8](../API.md). `GET /api/v1/catalogue` (`store`, `q`, `category`, `seller`), `GET /api/v1/catalogue/:id`, `GET`/`POST`/`DELETE /api/v1/bag`, `PATCH /api/v1/bag/:product_id`. Checkout, Hatbazar Pay, order states, escrow and the shop rules follow (parts 2-6). The tables below are the original plan.
+
 ## Shopper actions
 
 | Action / route | Input | Does | Output / errors |

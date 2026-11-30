@@ -85,6 +85,49 @@ export const merchantQrQuery = z.strictObject(
   { error: "Unknown option." },
 );
 
+// ---------- Groups 3 + 4: catalogue and bag ----------
+
+const storeEnum = z.enum(["shop", "market"], { error: "store is shop (Hatbazar Store) or market (Bazar)." });
+
+export const catalogueQuery = z.strictObject(
+  {
+    store: storeEnum.optional(),
+    q: z
+      .string()
+      .regex(/^[\p{L}\p{M}\p{N} -]{1,40}$/u, "Search with letters, numbers and spaces (up to 40).")
+      .optional(),
+    category: z.string().regex(/^[A-Za-z ]{2,30}$/, "Use a category name from the list, e.g. Grocery.").optional(),
+    seller: z
+      .string()
+      .transform((s) => s.trim().toUpperCase().replace(/^S-/, ""))
+      .pipe(z.string().regex(/^01[3-9]\d{8}$/, "seller is a seller code like S-01611000001."))
+      .optional(),
+    in_stock: z.enum(["0", "1"], { error: "in_stock is 0 or 1." }).optional(),
+    limit: z.coerce.number().int("Whole number.").min(1, "At least 1.").max(100, "At most 100.").default(50),
+    offset: z.coerce.number().int("Whole number.").min(0, "At least 0.").max(100_000).default(0),
+  },
+  { error: "Unknown filter." },
+);
+
+export const productIdParam = z.coerce
+  .number({ error: "A product id is a number." })
+  .int("A product id is a whole number.")
+  .min(1, "A product id is 1 or more.")
+  .max(2_147_483_647, "No such product.");
+
+export const bagAddBody = z.object({
+  product_id: productIdParam,
+  qty: z.number({ error: "qty is a whole number." }).int("Whole number.").min(1, "At least 1.").max(20, "At most 20.").default(1),
+});
+
+export const bagSetBody = z.object({
+  qty: z.number({ error: "qty is a whole number (0 removes the line)." }).int("Whole number.").min(0, "0 removes the line.").max(20, "At most 20."),
+});
+
+export const bagQuery = z.strictObject({ store: storeEnum.optional() }, { error: "Unknown option." });
+
+export type CatalogueQuery = z.infer<typeof catalogueQuery>;
+
 // ---------- Ops desk filters (query strings) ----------
 
 /** A Bangladesh calendar day, YYYY-MM-DD. */

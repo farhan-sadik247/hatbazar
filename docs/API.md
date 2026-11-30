@@ -145,7 +145,7 @@ No body. Ends the session; safe to call when signed out. Audit: `logout`.
 ## Step 2: test people and agent float
 
 ### One-time set-up: `npm run seed:basics`
-Run once against the database in `.env.local` (core team only on the shared project). Creates the fixed, fictional test accounts from the README, all with PIN **1234**, and gives each agent **Tk 5,00,000** of test e-money float. Running it again skips everything that exists.
+Run once against the database in `.env.local` (core team only on the shared project). Creates the fixed, fictional test accounts from the README, all with PIN **1234**, gives each agent **Tk 5,00,000** of test e-money float, and adds the catalogue (step 8) when it is empty. Running it again skips everything that exists.
 
 | Role | Wallet ids |
 |---|---|
@@ -332,11 +332,35 @@ Customers already pay shops through step 3 (`type: "merchant_pay"`, `to: "M-0191
 
 `GET /api/v1/balance` for a merchant returns both accounts (`MU-` unsettled, `MS-` settled). `GET /api/v1/fees` now has `products.merchant` with the settlement fee.
 
+## Step 8: catalogue and bag (Groups 3 + 4, part 1)
+
+Two shops share one catalogue: the **Hatbazar Store** (`store: "shop"`, sold by Hatbazar, Group 3) and the **Bazar** (`store: "market"`, each item from a seller, Group 4). The fictional catalogue (13 Store items, 12 Bazar items from the four test sellers) comes from `npm run seed:basics` or the full seed. After a fresh load the ids are fixed: **1** Sylhet garden tea · **6** Khejur gur (only 3 left) · **13** mosquito net (sold out) · **14** Tangail cotton saree (`S-01611000001`) · **17** Shotoronji rug (`S-01611000002`) · **24** cane armchair Tk 6,500.
+
+### Browse (public, no sign-in)
+
+| Method and path | Returns |
+|---|---|
+| `GET /api/v1/catalogue?store=shop&q=tea&category=Grocery&seller=S-01611000001&in_stock=1&limit=50&offset=0` | `{ total, limit, offset, categories, rows: [{ id, store, store_name, name, bn, blurb, category, price, unit, stock, stock_note, seller }] }`. All filters optional. `q` searches name, Bangla word, blurb and category (letters, numbers, spaces; up to 40). `stock_note` is `"Sold out"`, `"Only 3 left"` (5 or fewer) or `null`. `seller` is `{ seller_code: "S-…", name, city }` on Bazar items, `null` on Store items |
+| `GET /api/v1/catalogue/:id` | One product on sale, same shape. `404 product_not_found` if missing or taken down |
+
+### The bag (customers only)
+
+A shopper has **two bags**, one per shop; each product goes into its own shop's bag. **A Bazar bag holds one seller's items** (each Bazar order goes to one seller). Up to 20 of one item. Stock is checked when you add, but only reserved at checkout (part 2). Prices are today's catalogue prices; delivery and the total are worked out at checkout from the database.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/bag?store=shop` | — | `{ shop: Bag, market: Bag }` (or one with `store`). `Bag` = `{ store, store_name, seller, lines: [{ product_id, name, bn, unit, price, qty, line_total, stock_note, problem }], items, subtotal, ready_for_checkout }`. `problem` explains a line that must change before checkout (taken down, or the stock fell below the quantity) |
+| `POST /api/v1/bag` | `{ "product_id": 1, "qty": 2 }` (`qty` 1-20, default 1) | Adds to the line (quantities add up). Returns `{ changed, <store>: Bag }`. `404 product_not_found` · `409 bag_other_seller` ("Your Bazar bag holds items from Tangail Taant Ghar…") · `422 not_enough_stock` ("Only 3 left." / "Sold out.") · `422 qty_limit` |
+| `PATCH /api/v1/bag/:product_id` | `{ "qty": 5 }` (0 removes) | Sets the line. Same errors |
+| `DELETE /api/v1/bag?store=market` | — | Empties that bag (both without `store`) |
+
+All bag changes go through `bag_set()` in the database under a per-shopper lock, so two quick taps cannot get round the stock, the 20-per-line cap or the one-seller rule.
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**), or use **Run collection**. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**), or use **Run collection**. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -379,4 +403,7 @@ Customers already pay shops through step 3 (`type: "merchant_pay"`, `to: "M-0191
 | `lib/merchant/fees.ts`, `lib/merchant/qr.ts` | Settlement fee, QR link and SVG (unit-tested) |
 | `supabase/migrations/*_g2_settlement.sql` | `settle_merchant()` |
 | `scripts/seed/merchant.ts` | Group 2's seed scenarios (settlements) |
+| `supabase/migrations/*_g3_catalogue_bag.sql` | `products`, `cart_items`, `bag_set()`; `seed_reset()` also empties them |
+| `lib/shop/catalogue.ts`, `lib/shop/bag.ts`, `app/api/v1/catalogue/*`, `app/api/v1/bag/*` | Catalogue and bag (step 8, Groups 3 + 4) |
+| `scripts/seed/catalogue.ts` | The fictional catalogue (REFERENCE.md 2.6) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |

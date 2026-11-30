@@ -13,6 +13,7 @@ import { feeFor, type PaymentType } from "../../lib/wallet/fees";
 import { entriesFor, txnFields, type Party } from "../../lib/wallet/postings";
 import { WALLET_LIMITS } from "../../lib/wallet/rules";
 import { settleAllShops, settleMerchant } from "../../lib/merchant/settlement";
+import { seedCatalogue } from "./catalogue";
 import { merchantEvents } from "./merchant";
 import { PEOPLE, seedPeople } from "./people";
 import { walletEvents } from "./wallet";
@@ -81,6 +82,7 @@ async function main() {
 
   // 1. People, devices and opening float (the day before the history starts).
   await seedPeople(client, () => {}, at(-1, 9).toISOString());
+  const products = await seedCatalogue(client);
   const { data: users, error: uerr } = await client.from("users").select("id, wallet_id, role, city, name");
   if (uerr) throw new Error(uerr.message);
   const byWallet = new Map<string, Party>(users.map((u) => [u.wallet_id, u as Party]));
@@ -181,7 +183,7 @@ async function main() {
   // Summary.
   const { count } = await client.from("transactions").select("id", { count: "exact", head: true }).neq("txn_type", "float_issue");
   const { data: totals } = await client.rpc("ledger_totals").single<{ total_debit: number; total_credit: number }>();
-  console.log(`\nDone in ${Math.round((Date.now() - started) / 1000)} s. ${PEOPLE.length} people, ${events.length} events → ${count} exportable transactions.`);
+  console.log(`\nDone in ${Math.round((Date.now() - started) / 1000)} s. ${PEOPLE.length} people, ${products} products, ${events.length} events → ${count} exportable transactions.`);
   for (const [k, n] of Object.entries(outcomes).sort()) console.log(`  ${k.padEnd(42)} ${n}`);
   for (const d of decisions) console.log(`  ops desk ${d}`);
   console.log(
