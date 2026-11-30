@@ -128,6 +128,55 @@ export const bagQuery = z.strictObject({ store: storeEnum.optional() }, { error:
 
 export type CatalogueQuery = z.infer<typeof catalogueQuery>;
 
+// ---------- Groups 3 + 4: checkout, orders, Hatbazar Pay ----------
+
+const methodEnum = z.enum(["mfs", "cod"], { error: "method is mfs (pay now on Hatbazar Pay) or cod (cash on delivery)." });
+const cityEnum = z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." });
+
+export const checkoutQuery = z.strictObject(
+  { store: storeEnum, method: methodEnum.default("mfs"), city: cityEnum.optional() },
+  { error: "Unknown option." },
+);
+
+export const placeOrderBody = z.object({
+  store: storeEnum,
+  method: methodEnum,
+  city: cityEnum.optional(),
+  address: z
+    .string({ error: "Enter the delivery address." })
+    .trim()
+    .min(10, "Enter the full delivery address (house, road, area).")
+    .max(200, "At most 200 characters."),
+});
+
+export const orderIdParam = z.coerce
+  .number({ error: "An order number is a number." })
+  .int("An order number is a whole number.")
+  .min(50001, "Order numbers start at 50001.")
+  .max(2_147_483_647, "No such order.");
+
+export const paymentId = z
+  .string({ error: "Send the payment_id from Hatbazar Pay." })
+  .trim()
+  .toUpperCase()
+  .regex(/^PAY[A-HJ-NP-Z2-9]{5}$/, "A payment id looks like PAY7KX2A.");
+
+export const captureBody = z.object({ payment_id: paymentId });
+
+export const hatpayBody = z.object({
+  msisdn: z.string({ error: "Enter the test MFS number." }).trim(),
+  pin: z.string({ error: "Enter the test MFS PIN." }),
+  mode: z.enum(["normal", "short", "decline"], { error: "mode is normal, short (Tk 100 less) or decline." }).default("normal"),
+});
+
+export const ordersQuery = z.strictObject(
+  {
+    store: storeEnum.optional(),
+    limit: z.coerce.number().int("Whole number.").min(1, "At least 1.").max(100, "At most 100.").default(50),
+  },
+  { error: "Unknown option." },
+);
+
 // ---------- Ops desk filters (query strings) ----------
 
 /** A Bangladesh calendar day, YYYY-MM-DD. */

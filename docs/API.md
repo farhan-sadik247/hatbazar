@@ -356,11 +356,35 @@ A shopper has **two bags**, one per shop; each product goes into its own shop's 
 
 All bag changes go through `bag_set()` in the database under a per-shopper lock, so two quick taps cannot get round the stock, the 20-per-line cap or the one-seller rule.
 
+## Step 9: checkout and Hatbazar Pay (Groups 3 + 4, part 2)
+
+Customers only. **The server prices every order from the database**; the client only says which bag, how to pay, where to deliver. Charges (`lib/shop/fees.ts`, proposed decisions D4 and D5): delivery **Tk 60 in Dhaka, Tk 120 elsewhere**; cash-on-delivery charge **Tk 20**; Bazar commission **5%** of the item total, recorded on the order and taken from the seller at release (part 4). `GET /api/v1/fees` shows them under `shop_and_bazar`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/checkout?store=shop&method=mfs&city=Dhaka` | — | The bag priced before ordering: `{ lines, subtotal, delivery, cod_fee, total, can_place, problems }`. `city` defaults to your own city, `method` to `mfs` |
+| `POST /api/v1/orders` | `{ "store": "shop", "method": "mfs", "city": "Dhaka", "address": "House 12, Road 3, Mirpur 10" }` | `201 { order, payment, next }`. One database step (`place_order()`): prices the order, **reserves the stock**, copies the items, empties that bag. **MFS** → `pending_payment` and a Hatbazar Pay `payment` for the total. **COD** → `placed`, no payment (the money posts when the courier collects, part 3). `422 bag_empty` · `422 not_enough_stock` / `not_on_sale` (the bag changed since you looked) |
+| `GET /api/v1/orders?store=shop` | — | Your orders, newest first |
+| `GET /api/v1/orders/:id` | — | `{ order fields, items, history, payments, transactions }`. The buyer, the order's seller or the ops desk; anyone else `404` |
+| `POST /api/v1/orders/:id/pay` | — | `201`: a new Hatbazar Pay payment for an order still `pending_payment` (after a decline or a short payment). `409` otherwise |
+| `POST /api/v1/orders/:id/capture` | `{ "payment_id": "PAY7KX2A" }` | **The only way an MFS order becomes paid.** The server looks the payment up itself (`capture_payment()`) and records a `checkout` transaction. `200` paid: the ledger posts and the order is `paid`. `422 payment_declined` or `422 amount_mismatch` (approved ≠ order total): a failed checkout row, nothing posted, the order still waits, pay again. `409 payment_used` (each payment counts once) · `409 payment_not_decided` · `409 order_not_payable` |
+
+### Hatbazar Pay (the mock MFS provider)
+
+It keeps its own `payments` table, as an outside provider would. Driven from Postman instead of a page. Test credentials: MFS number **`01700000000`**, PIN **`1111`**.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/mock-mfs/payments/:id` | — | What the payment page shows: pay to (Hatbazar Store / Bazar escrow), amount, status. The payer only |
+| `POST /api/mock-mfs/payments/:id/pay` | `{ "msisdn": "01700000000", "pin": "1111", "mode": "normal" }` | Approves or declines once. **Test switch** `mode`: `normal` approves the full amount, `short` approves **Tk 100 less** (shows `amount_mismatch`), `decline` declines. Returns the status and where to return: `POST /api/v1/orders/:id/capture` with only the payment id. Wrong number or PIN `401`; already decided `409` |
+
+**Postings** when a payment is captured: Store: debit `MFS-CLR` total · credit `SHOP-REV` goods · credit `SHOP-DLV` delivery. Bazar: debit `MFS-CLR` total · credit `ESCROW` total (the seller gets nothing until delivery). The `checkout` row has `product_line` `shop` or `market`, the delivery in `delivery`, the payment id in `provider_ref`, and the order number; the export's `order_status` column now shows the order's current status. Audit: `order_placed`, then `payment_validated` + `order_paid`, or `payment_failed` / `payment_rejected` (rule `amount_mismatch`).
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**), or use **Run collection**. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**), or use **Run collection**. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -406,4 +430,8 @@ All bag changes go through `bag_set()` in the database under a per-shopper lock,
 | `supabase/migrations/*_g3_catalogue_bag.sql` | `products`, `cart_items`, `bag_set()`; `seed_reset()` also empties them |
 | `lib/shop/catalogue.ts`, `lib/shop/bag.ts`, `app/api/v1/catalogue/*`, `app/api/v1/bag/*` | Catalogue and bag (step 8, Groups 3 + 4) |
 | `scripts/seed/catalogue.ts` | The fictional catalogue (REFERENCE.md 2.6) |
+| `supabase/migrations/*_g3_checkout.sql` | `orders`, `order_items`, `order_events`, `payments`, `place_order()`, `capture_payment()` |
+| `lib/shop/fees.ts` | Delivery, COD charge, Bazar commission (one place) |
+| `lib/shop/checkout.ts`, `lib/shop/orders.ts`, `app/api/v1/checkout`, `app/api/v1/orders/*` | Checkout, orders, capture (step 9) |
+| `lib/shop/hatpay.ts`, `app/api/mock-mfs/payments/*` | Hatbazar Pay, the mock MFS provider (test switch) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |
