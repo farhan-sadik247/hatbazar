@@ -31,7 +31,7 @@ Status marks in this file: ✅ already in this repo's backend · ⬜ still to bu
 | `daily_send_limit` | refuse | Sends above Tk 25,000 in one calendar day. Nothing posts | ✅ (+ basic tier Tk 5,000) |
 | `velocity` | hold | More than 5 payment attempts from one wallet in 10 minutes: the next one is held | ✅ |
 | `cashout_after_cashin` | hold | Cash-out above Tk 5,000 on the same day as a cash-in of Tk 10,000 or more, from a device first seen that day | ✅ |
-| `amount_spike` | hold | **Memo rule.** A payment of Tk 5,000 or more that is over **3×** the wallet's **7-day average** (needs **3+ payments** in those 7 days) | ⬜ candidate for the memo's "AI rule" |
+| `amount_spike` | hold | **Memo rule.** A payment of Tk 5,000 or more that is over **3×** the wallet's **7-day average** (needs **3+ payments** in those 7 days) | ✅ (`g1_amount_spike.sql`; same numbers) |
 | — | — | (ours only) `monthly_send_limit`: refuse sends above Tk 3,00,000 per calendar month | ✅ |
 
 Their `/api/v1/fees` returns the thresholds as data:
@@ -227,4 +227,4 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Groups 3/4: catalogue, cart, checkout (MFS + COD), mock payment page with test switch, server validation, order states, refunds, seller listings, escrow release, shop rules | ⬜ |
 | Export (`/export/*.csv`, dictionary, `npm run export`) | ✅ |
 | 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ (Group 1 rows; Groups 2-4 add theirs) |
-| Memo rule candidate: `amount_spike` | ⬜ optional |
+| Memo rule candidate: `amount_spike` | ✅ |

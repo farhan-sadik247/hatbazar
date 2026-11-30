@@ -49,7 +49,15 @@ async function cashIn(agent: Party, to: Party, amount: number) {
 }
 
 /** A customer payment through wallet_payment(), exactly as the API calls it. */
-async function pay(type: PaymentType, from: Party, to: Party, amount: number, device = "known-phone", limits: object = WALLET_LIMITS) {
+async function pay(
+  type: PaymentType,
+  from: Party,
+  to: Party,
+  amount: number,
+  device = "known-phone",
+  limits: object = WALLET_LIMITS,
+  createdAt?: string, // seed-only past time
+) {
   const fee = feeFor(type, amount);
   const { rows } = await pg.query<{ r: { txn_id: string; status: string; rule: string | null; reason: string | null } }>(
     "select public.wallet_payment($1::jsonb, $2::jsonb, $3::jsonb, $4::jsonb) as r",
@@ -57,7 +65,7 @@ async function pay(type: PaymentType, from: Party, to: Party, amount: number, de
       JSON.stringify({
         id: ids(), product_line: type === "merchant_pay" ? "merchant" : "wallet", txn_type: type,
         from_user: from.id, to_user: to.id, amount, fee, channel: type === "merchant_pay" ? "qr" : type === "send" ? "web" : "agent",
-        city: from.city, device, provider_ref: "HPTEST",
+        city: from.city, device, provider_ref: "HPTEST", created_at: createdAt,
       }),
       JSON.stringify(entriesFor(type, from, to, amount, fee)),
       JSON.stringify({ actor: from.wallet_id, action: `${type}_attempt`, detail: "test" }),
@@ -179,6 +187,61 @@ describe("cashout_after_cashin (hold)", () => {
   it("does not apply to cash-outs of Tk 5,000 or less", async () => {
     const r = await pay("cash_out", people["01711000005"], people["01811000001"], 5_000, "new-phone");
     expect(r.rule).not.toBe("cashout_after_cashin");
+  });
+});
+
+describe("amount_spike (hold)", () => {
+  /** A fresh customer with Tk 40,000, a known phone, and these earlier shop payments. */
+  async function walletWith(wallet: string, earlier: number[], at?: string) {
+    const c = await person(wallet, "customer");
+    await pg.query("insert into public.devices (user_id, device, first_seen) values ($1, 'known-phone', now() - interval '30 days')", [c.id]);
+    await cashIn(people["01811000001"], c, 40_000);
+    for (const a of earlier) expect((await pay("merchant_pay", c, people["01911000001"], a, "known-phone", WALLET_LIMITS, at)).status).toBe("success");
+    return c;
+  }
+
+  it("holds Tk 6,000 from a wallet whose payments average Tk 500, and moves nothing", async () => {
+    const c = await walletWith("01711000008", [500, 500, 500]);
+    const before = await balance("W-01711000008");
+    const r = await pay("send", c, people["01711000002"], 6_000);
+    expect(r).toMatchObject({ status: "held", rule: "amount_spike" });
+    expect(await linesFor(r.txn_id)).toBe(0);
+    expect(await balance("W-01711000008")).toBe(before);
+    const { rows } = await pg.query<{ detail: string }>(
+      "select detail from public.audit_log where txn_id = $1 and action = 'hold_placed'",
+      [r.txn_id],
+    );
+    expect(rows[0].detail).toBe("Tk 6000 is 12.0x this wallet's 7-day average of Tk 500 (3 payments)");
+  });
+
+  it("leaves payments under Tk 5,000 alone, however far above the average", async () => {
+    const r = await pay("send", people["01711000008"], people["01711000002"], 4_900);
+    expect(r).toMatchObject({ status: "success", rule: null });
+  });
+
+  it("needs at least 3 payments in the 7 days (a new wallet has no normal yet)", async () => {
+    const c = await walletWith("01711000009", [500, 500]);
+    expect(await pay("cash_out", c, people["01811000001"], 6_000)).toMatchObject({ status: "success", rule: null });
+  });
+
+  it("holds only when the amount is OVER 3x the average (exactly 3x posts)", async () => {
+    const c = await walletWith("01711000010", [2_000, 2_000, 2_000]);
+    expect(await pay("send", c, people["01711000002"], 6_000)).toMatchObject({ status: "success", rule: null });
+  });
+
+  it("counts only the last 7 days", async () => {
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    const c = await walletWith("01711000011", [300, 300, 300], eightDaysAgo);
+    expect(await pay("merchant_pay", c, people["01911000001"], 6_000)).toMatchObject({ status: "success", rule: null });
+  });
+
+  it("a refusal rule still decides first", async () => {
+    // basic tier: Tk 5,000 a day, so Tk 6,000 is refused by daily_send_limit, not held by amount_spike
+    const c = await person("01711000012", "customer", "basic");
+    await pg.query("insert into public.devices (user_id, device, first_seen) values ($1, 'known-phone', now() - interval '30 days')", [c.id]);
+    await cashIn(people["01811000001"], c, 20_000);
+    for (let i = 0; i < 3; i++) await pay("merchant_pay", c, people["01911000001"], 100);
+    expect(await pay("send", c, people["01711000002"], 6_000)).toMatchObject({ status: "failed", rule: "daily_send_limit" });
   });
 });
 

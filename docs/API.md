@@ -234,7 +234,7 @@ One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`
 
 ## Step 4: fraud rules and holds (Group 1)
 
-Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()` in `g1_wallet_rules.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are proposed (decision D6).
+Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()`, last replaced in `g1_amount_spike.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are proposed (decision D6).
 
 | Rule | Applies to | Condition | Action | Confirm returns | Audit |
 |---|---|---|---|---|---|
@@ -242,6 +242,7 @@ Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wal
 | `monthly_send_limit` | send | This calendar month's (Bangladesh) successful + held sends + this amount > **Tk 3,00,000** (every tier) | Refuse; nothing moves | `422`, `rule: "monthly_send_limit"` | `send_refused` with the rule |
 | `velocity` | send, merchant pay, cash-out | **5** payment attempts (any outcome) by this wallet in the last **10 minutes**: the next is held | Hold; entries stored, balance unchanged | `202`, `status: "held"`, `rule: "velocity"` | `hold_placed` with the rule |
 | `cashout_after_cashin` | cash-out | Amount > **Tk 5,000**, a cash-in of at least **Tk 10,000** to this wallet today, and the device was first seen today | Hold | `202`, `rule: "cashout_after_cashin"` | `hold_placed` with the rule |
+| `amount_spike` | send, merchant pay, cash-out | Amount **Tk 5,000 or more** and **over 3×** this wallet's average successful payment in the **last 7 days**, counted only when it made **3 or more** payments in those days | Hold | `202`, `rule: "amount_spike"` | `hold_placed` with the rule; detail e.g. `Tk 6000 is 12.0x this wallet's 7-day average of Tk 500 (3 payments)` |
 
 Rules run in that order and the first one that fires decides. If none fires, the payment posts; if a balance would go below zero it is refused with no rule (`422 insufficient_balance`).
 
@@ -262,7 +263,7 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 
 1. creates the test people from step 2 and their agents' float, dated the day before the history;
 2. replays **21 days ending yesterday** in time order through `wallet_payment()`, the same function the API uses, so the real rules decide every row (sends on app and web, shop payments, cash-in and cash-out at agents, some refused for balance);
-3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, one cash-out larger than the balance;
+3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), one cash-out larger than the balance;
 4. the ops desk releases the two oldest holds and rejects the third; the rest stay on the holds page.
 
 A fixed random seed (`mulberry32(20261129)`) means every reset gives the same rows and the same transaction ids. Without `--reset` it only says what it would do. Postman test users disappear in a reset; run folder 1 again afterwards.
@@ -348,6 +349,7 @@ The trial balance. Each account's balance (credits minus debits, from `ledger_en
 | `supabase/migrations/*_g1_lookup_gate.sql` | `lookup_attempts`, `lookup_gate()` |
 | `lib/wallet/rules.ts` | Fraud-rule thresholds (one place) |
 | `app/api/v1/ops/holds/*`, `lib/core/holds.ts` | Hold review for the ops desk |
+| `supabase/migrations/*_g1_amount_spike.sql` | Rule 4 `amount_spike` (re-creates `wallet_payment()`) |
 | `supabase/migrations/*_g1_wallet_rules.sql` | `wallet_payment()` (rules + posting), `release_hold()`, `reject_hold()`, `dhaka_day_start()`, `dhaka_month_start()` |
 | `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
 | `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |

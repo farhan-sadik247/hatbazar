@@ -50,6 +50,7 @@ describe("GET /api/v1/fees", () => {
       "monthly_send_limit",
       "velocity",
       "cashout_after_cashin",
+      "amount_spike",
     ]);
   });
 });

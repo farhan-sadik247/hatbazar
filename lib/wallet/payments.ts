@@ -222,7 +222,8 @@ export async function confirmQuote(me: SignedIn, body: { quote_id: string; pin: 
     result = { status: "failed", reason };
   } else {
     // Rules + posting in ONE database step under a per-payer lock (g1_wallet_rules.sql):
-    // daily_send_limit refuses, velocity and cashout_after_cashin hold, otherwise the entries post.
+    // daily_send_limit and monthly_send_limit refuse; velocity, cashout_after_cashin and amount_spike hold;
+    // otherwise the entries post.
     const out = await walletPayment(
       { ...base, provider_ref: ack.ref },
       entriesFor(type, payer, to, q.amount, q.fee),

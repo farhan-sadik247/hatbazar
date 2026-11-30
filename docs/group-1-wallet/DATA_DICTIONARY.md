@@ -18,7 +18,7 @@ The whole site writes **one** `transactions.csv` (columns listed in `../STACK.md
 | `amount_tk` | integer | ≥ 1 | no | Volume |
 | `fee_tk` | integer | ≥ 0 | no | Fee revenue (sum where `status = success`) |
 | `status` | text | `success`, `failed`, `held` | no | Success rate, held count |
-| `rule_name` | text | `daily_send_limit`, `velocity`, `cashout_after_cashin` | yes | Held or blocked by rule (kept after release/reject) |
+| `rule_name` | text | `daily_send_limit`, `monthly_send_limit`, `velocity`, `cashout_after_cashin`, `amount_spike` | yes | Held or blocked by rule (kept after release/reject) |
 | `delivery_tk` | integer | 0 for wallet rows | no | Shared shape (Store/Bazar) |
 | `merchant_code` | text | `M-…` on shop payments, else blank | yes | Which shop was paid |
 | `order_id`, `order_status` | text | blank for wallet rows | yes | Shared shape (Store/Bazar) |
