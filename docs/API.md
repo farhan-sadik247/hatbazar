@@ -179,7 +179,7 @@ Every payment is **two calls**, so the fee is always seen before the PIN:
 1. `POST /api/v1/payments/quote`: who, how much, and the fee. Nothing moves. The quote is saved in the database for **5 minutes**.
 2. `POST /api/v1/payments/confirm`: the `quote_id` and the PIN. Uses the quote **exactly once**; a second confirm gets `409 quote_used` and nothing moves twice.
 
-| `type` | Who signs in | `to` | Fee (proposed, decision D1) | Ledger |
+| `type` | Who signs in | `to` | Fee (decision D1) | Ledger |
 |---|---|---|---|---|
 | `cash_in` | agent | customer wallet id, e.g. `01711000001` | free | agent float −amount, customer +amount |
 | `send` | customer | wallet id, e.g. `01711000002` | Tk 5 flat | sender −(amount+fee), receiver +amount, `SYS-FEE` +fee |
@@ -234,7 +234,7 @@ One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`
 
 ## Step 4: fraud rules and holds (Group 1)
 
-Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()`, last replaced in `g1_amount_spike.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are proposed (decision D6).
+Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()`, last replaced in `g1_amount_spike.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are decided too (decision D6).
 
 | Rule | Applies to | Condition | Action | Confirm returns | Audit |
 |---|---|---|---|---|---|

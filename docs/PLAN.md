@@ -68,11 +68,8 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 
 | # | Decision | Proposed | Owner | Due |
 |---|---|---|---|---|
-| D1 | Wallet fees (send, cash-out, merchant pay) | Send Tk 5 flat; cash-out 1% min Tk 10; merchant pay free | Product leads G1, G2 | Before build step 2 |
-| D6 | Wallet fraud-rule thresholds (`velocity` 5 in 10 minutes, `cashout_after_cashin` Tk 5,000 / Tk 10,000, `amount_spike` 3× the 7-day average from Tk 5,000). The shop rules are decided (below) | As built, `lib/wallet/rules.ts` | Risk leads G1, G2 | Before step 4 |
 | D7 | Confirm with instructors that four groups may share one repo and one core, as long as each group builds and defends its own product area | Ask in week 1; show `WORKFLOW.md` ownership table | PM | Week 1 |
 | D8 | Who sits on the core team, and who chairs merges to `main` | Four back-end leads + PM | PM | Week 1 |
-| D9 | Agent commission (for unit economics) | 0.4% of cash-out amount | G1 product lead | Before PDF |
 
 ### Decided
 
@@ -86,6 +83,9 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 | D3 | Merchant settlement fee: 1% of the amount settled, rounded to the taka, paid by the shop (`lib/merchant/fees.ts`) | 2026-11-30 |
 | D4 | Delivery Tk 60 in Dhaka, Tk 120 elsewhere; cash-on-delivery charge Tk 20, paid by the buyer (`lib/shop/fees.ts`) | 2026-11-30 |
 | D5 | Bazar commission: 5% of the item total, from the seller's share, taken at release (`lib/shop/fees.ts`) | 2026-11-30 |
+| D1 | Wallet fees: send Tk 5 flat; cash-out 1%, minimum Tk 10; pay a shop and cash-in free (`lib/wallet/fees.ts`) | 2026-11-30 |
+| D6 (wallet) | Wallet rules: `velocity` holds the 6th payment attempt in 10 minutes; `cashout_after_cashin` holds a cash-out above Tk 5,000 on the day of a Tk 10,000+ cash-in from a new device; `amount_spike` holds Tk 5,000+ that is over 3× the wallet's 7-day average (3+ payments) (`lib/wallet/rules.ts`) | 2026-11-30 |
+| D9 | Agent commission: 0.4% of each cash-out, paid by Hatbazar to the agent (unit economics; not posted in the prototype ledger) | 2026-11-30 |
 | D6 (shops) | Shop rules: `high_cod` holds a COD order above Tk 5,000; `checkout_velocity` holds the checkout after 5 payment attempts in 10 minutes; `amount_mismatch` refuses (`lib/shop/rules.ts`) | 2026-11-30 |
 
 ## 7. Working rhythm
