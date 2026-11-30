@@ -77,8 +77,9 @@ export function walletEvents(ctx: SeedContext): SeedEvent[] {
   add(at(17, 16), "basic 2 (refused)", () => ctx.pay("send", "01711000004", "01711000008", 2_500, at(17, 16)));
   add(at(13, 12), "limit 3 (refused)", () => ctx.pay("send", "01711000010", "01711000008", 30_000, at(13, 12)));
 
-  // not enough balance (refused, no rule)
-  add(at(11, 16), "too much", () => ctx.pay("cash_out", "01711000009", agentFor("01711000009"), 40_000, at(11, 16)));
+  // not enough balance (refused, no rule). On day 0 just after the cash-in, before the wallet has made
+  // any payment, so amount_spike (which needs 3 earlier payments) cannot hold it first.
+  add(at(0, 10, 30), "too much", () => ctx.pay("cash_out", "01711000009", agentFor("01711000009"), 40_000, at(0, 10, 30)));
 
   // cashout_after_cashin: big cash-in, then a big cash-out the same day from a phone first seen that day
   const newDeviceCashout = (day: number, c: string, cashin: number, cashout: number) => {
@@ -89,6 +90,15 @@ export function walletEvents(ctx: SeedContext): SeedEvent[] {
   };
   newDeviceCashout(12, "01711000004", 15_000, 9_000);
   newDeviceCashout(18, "01711000011", 12_000, 6_000);
+
+  // amount_spike: a payment far above the wallet's usual size (its 7-day average), on a known phone.
+  // A morning cash-in pays for it, so it is held by the rule rather than refused for balance.
+  const spike = (day: number, c: string, type: "send" | "merchant_pay", to: string, cashin: number, amount: number) => {
+    add(at(day, 9, 30), `spike cash-in ${c}`, () => ctx.pay("cash_in", agentFor(c), c, cashin, at(day, 9, 30)));
+    add(at(day, 19), `amount spike ${c}`, () => ctx.pay(type, c, to, amount, at(day, 19)));
+  };
+  spike(10, "01711000006", "merchant_pay", "01911000003", 10_000, 7_500);
+  spike(19, "01711000005", "send", "01711000001", 15_000, 12_000);
 
   return ev;
 }

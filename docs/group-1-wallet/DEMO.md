@@ -32,5 +32,5 @@ If the network fails: switch to the hotspot and the laptop's `npm run dev`. The 
 | Product | Which licence would the live service need? Why does the prototype hold no real money? | "A licensed MFS issuer holds the e-money; ours is test money in our own database." `PRODUCT.md` |
 | Front end | Where is the fee shown, and where does the balance come from? | Confirm screen W5; home W3 reads `SUM(credit) − SUM(debit)` |
 | Back end | Why does this posting balance? | The ledger slip: 505 = 500 + 5; `post_transaction()` refuses unbalanced entries |
-| Risk | What are the three rules, and what happens on the next hold? | `CONTROLS.md` table and playbook; `hold_placed` at contain |
+| Risk | What are the rules (two refuse, three hold), and what happens on the next hold? | `CONTROLS.md` table and playbook; `hold_placed` at contain |
 | Data | Which chart gave the memo's number? Which column is missing on purpose? | The chart in `MEMO.md`; no PIN, code or NID column |

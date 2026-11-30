@@ -4,7 +4,7 @@ import { deviceId, requireSession } from "@/lib/core/session";
 import { confirmQuote } from "@/lib/wallet/payments";
 
 // POST /api/v1/payments/confirm — step 2: the PIN. Uses the quote once.
-// 201 posted · 202 held for review (velocity, cashout_after_cashin)
+// 201 posted · 202 held for review (velocity, cashout_after_cashin, amount_spike)
 // 422 refused and recorded, nothing moved (daily_send_limit, not enough balance)
 export const POST = handle(async (req: Request) => {
   const me = await requireSession();

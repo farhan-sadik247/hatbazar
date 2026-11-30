@@ -25,6 +25,7 @@ Thresholds are proposed (decision D6); change them only through `lib/config.ts` 
 | `monthly_send_limit` | send | This calendar month's successful + held sends + this amount > Tk 3,00,000 (every tier) | **Refuse.** Status `failed`, nothing posts | `send_refused`, rule `monthly_send_limit` |
 | `velocity` | send, merchant pay, cash-out | 5 or more payment attempts by this wallet in the last 10 minutes (any status) → the 6th is held | **Hold.** Status `held`, entries stored, balance unchanged | `hold_placed`, rule `velocity` |
 | `cashout_after_cashin` | cash-out | Amount > Tk 5,000, and a cash-in ≥ Tk 10,000 to this wallet today, and the device was first seen today | **Hold** | `hold_placed`, rule `cashout_after_cashin` |
+| `amount_spike` | send, merchant pay, cash-out | Amount ≥ Tk 5,000 and over 3× the wallet's average successful payment in the last 7 days (needs 3+ payments in those days) | **Hold** | `hold_placed`, rule `amount_spike` |
 
 Rules run in that order; the first that fires decides. Balance is checked after the rules (insufficient balance → `failed`, `reason` set, no rule).
 
@@ -64,6 +65,8 @@ Who may release: only the `admin` role (ops desk). Nobody releases holds during 
 | T4 | 5 payments in 10 minutes | None held |
 | T5 | Cash-in Tk 15,000, new device, cash-out Tk 9,000 same day | Held, `cashout_after_cashin` |
 | T6 | Same but old device | Posts |
+| T6b | Three Tk 500 payments, then send Tk 6,000 (same week) | Held, `amount_spike` |
+| T6c | Only two earlier payments, or exactly 3× the average, or under Tk 5,000 | Posts |
 | T7 | Cash-out more than the balance | Refused, "Not enough balance", ledger unchanged |
 | T8 | Release a held send | Entries post, debits = credits, status success, rule kept |
 | T9 | Try `UPDATE audit_log` / `DELETE FROM ledger_entries` | Database error |

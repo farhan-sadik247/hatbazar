@@ -23,6 +23,7 @@ Owner: back end. All money logic runs here. The browser never calls Supabase.
 2. `daily_send_limit` (send only) → `failed`, audit `send_refused`.
 3. `velocity` (send, merchant pay, cash-out) → `held`, audit `hold_placed`.
 4. `cashout_after_cashin` (cash-out only) → `held`, audit `hold_placed`.
+4b. `amount_spike` (send, merchant pay, cash-out) → `held`, audit `hold_placed`.
 5. Mock MFS `transfer` → check `amount` equals the quote.
 6. Insert transaction, `post_transaction()`; `insufficient:` → `failed`, audit `<type>_refused`.
 7. audit `<type>_posted`.

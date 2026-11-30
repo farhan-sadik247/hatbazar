@@ -31,6 +31,8 @@ A testable prediction: _"Cash-out count falls by no more than 10%; fee revenue f
 
 ## Ideas the data may support
 
+- **`amount_spike` as the automated rule** (already built, `g1_amount_spike.sql`). It learns each wallet's normal size instead of using one fixed limit: hold a payment of Tk 5,000 or more that is over 3× the wallet's average in the last 7 days (needs 3+ payments). For the memo, take one `amount_spike` row from the export and its `hold_placed` audit line (Ops → Audit, `?rule=amount_spike`), whose detail reads, in the seeded data, `Tk 12000 is 12.0x this wallet's 7-day average of Tk 997 (10 payments)`. The human step: if most spike holds are released as genuine, raise the multiple from 3 to 4 in `lib/wallet/rules.ts`.
+
 - Fee change on cash-out or send (fee revenue vs volume by city).
 - Daily send limit for basic tier (refusals by `daily_send_limit` on basic wallets).
 - Velocity threshold for small QR payments (holds released vs rejected).

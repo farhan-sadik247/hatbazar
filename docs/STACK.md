@@ -64,7 +64,7 @@ public/sw.js, public/icons/
 | `transactions.product_line` | `wallet` (G1), `merchant` (G2), `shop` (G3), `market` (G4) |
 | `transactions.txn_type` | `float_issue`, `cash_in`, `send`, `cash_out` (G1) · `merchant_pay` (paid through G1's payments, counted as G2's `merchant` product line), `settlement` (G2) · `checkout`, `cod_collected`, `refund` (G3/G4) · `escrow_release` (G4) |
 | Ledger account prefixes | `W-` customer wallet · `A-` agent float · `MU-` / `MS-` merchant unsettled / settled · `S-` Bazar seller payable · system: `SYS-FEE`, `SYS-ISSUE`, `MFS-CLR`, `COD-CLR`, `SHOP-REV`, `SHOP-DLV`, `MKT-DLV`, `ESCROW` |
-| Rule names | G1/G2: `daily_send_limit`, `velocity`, `cashout_after_cashin` · G3/G4: `amount_mismatch`, `checkout_velocity`, `high_cod` |
+| Rule names | G1/G2: `daily_send_limit`, `monthly_send_limit`, `velocity`, `cashout_after_cashin`, `amount_spike` · G3/G4: `amount_mismatch`, `checkout_velocity`, `high_cod` |
 | Channels | `app`, `web`, `agent`, `qr` |
 | Methods | `mfs`, `cod` |
 
