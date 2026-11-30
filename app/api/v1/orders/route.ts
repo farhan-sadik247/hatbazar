@@ -1,0 +1,20 @@
+import type { NextRequest } from "next/server";
+import { handle, ok, readJson, readQuery } from "@/lib/core/http";
+import { ordersQuery, placeOrderBody } from "@/lib/core/schemas";
+import { channel, requireRole } from "@/lib/core/session";
+import { myOrders, placeOrder } from "@/lib/shop/orders";
+
+// GET /api/v1/orders?store=shop — your orders, newest first.
+export const GET = handle(async (req: NextRequest) => {
+  const me = await requireRole("customer");
+  const q = readQuery(req, ordersQuery);
+  return ok(await myOrders(me, q.store, q.limit));
+});
+
+// POST /api/v1/orders { store, method, city?, address } — place the order from that bag.
+// The server prices it from the database. 201 with the order (and, for MFS, the Hatbazar Pay payment).
+export const POST = handle(async (req: NextRequest) => {
+  const me = await requireRole("customer");
+  const body = await readJson(req, placeOrderBody);
+  return ok(await placeOrder(me, body, await channel(req)), 201);
+});

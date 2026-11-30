@@ -94,6 +94,7 @@ type TxnRow = {
   rule_name: string | null;
   merchant_code: string | null;
   order_id: number | null;
+  order: { status: string } | null;
 };
 
 /** Every exportable transaction, oldest first. Reads in pages of 1,000 (the API's page size). */
@@ -103,7 +104,9 @@ export async function fetchExportRows(client: SupabaseClient): Promise<ExportRow
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await client
       .from("transactions")
-      .select("id, created_at, product_line, city, channel, method, txn_type, amount, fee, delivery, status, rule_name, merchant_code, order_id")
+      .select(
+        "id, created_at, product_line, city, channel, method, txn_type, amount, fee, delivery, status, rule_name, merchant_code, order_id, order:orders!transactions_order_fk(status)",
+      )
       .neq("txn_type", "float_issue") // set-up, not a customer transaction
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
@@ -126,7 +129,7 @@ export async function fetchExportRows(client: SupabaseClient): Promise<ExportRow
         rule_name: t.rule_name ?? "",
         merchant_code: t.merchant_code ?? "",
         order_id: t.order_id ?? "",
-        order_status: "", // filled once Groups 3-4 add orders
+        order_status: t.order?.status ?? "", // the order's status now (Groups 3-4)
       });
     }
     if (data.length < PAGE) break;

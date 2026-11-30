@@ -1,4 +1,5 @@
 import { merchantFeeSheet } from "@/lib/merchant/fees";
+import { shopFeeSheet } from "@/lib/shop/fees";
 import { walletFeeSheet } from "@/lib/wallet/fees";
 import { WALLET_LIMITS, WALLET_RULES } from "@/lib/wallet/rules";
 
@@ -13,6 +14,7 @@ export function GET() {
     products: {
       wallet: walletFeeSheet(WALLET_LIMITS, WALLET_RULES),
       merchant: merchantFeeSheet(),
+      shop_and_bazar: shopFeeSheet(),
     },
   });
 }
