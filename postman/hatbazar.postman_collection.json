@@ -3379,6 +3379,529 @@
           ]
         }
       ]
+    },
+    {
+      "name": "8. Catalogue and bag (Groups 3 + 4)",
+      "item": [
+        {
+          "name": "Store catalogue (public, no sign-in)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/catalogue?store=shop",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Store items only, no seller', () => j.rows.forEach((r) => { pm.expect(r.store).to.eql('shop'); pm.expect(r.seller).to.eql(null); }));",
+                  "pm.test('categories listed', () => pm.expect(j.categories).to.include('Grocery'));",
+                  "pm.test('stock notes', () => pm.expect(j.rows.map((r) => r.stock_note)).to.include('Sold out'));",
+                  "console.log(`${j.total} Store items`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search: tea",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/catalogue?q=tea",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('finds the tea', () => pm.expect(pm.response.json().rows.map((r) => r.name)).to.include('Sylhet garden tea'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bazar: one seller's listings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/catalogue?store=market&seller=S-01611000001",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('all from Tangail Taant Ghar', () => j.rows.forEach((r) => pm.expect(r.seller.seller_code).to.eql('S-01611000001')));",
+                  "pm.test('has listings', () => pm.expect(j.rows.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One product (id 1, the tea)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/catalogue/1",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('price in whole taka', () => pm.expect(pm.response.json().price).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown product (expect 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/catalogue/99999",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with punctuation (expect 422)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/catalogue?q=tea%22%2Cname",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "pm.test('names q', () => pm.expect(pm.response.json().error.fields).to.have.property('q'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bag when signed out (expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{customerWallet}}\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty both bags (start clean)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('both empty', () => { pm.expect(j.shop.lines).to.eql([]); pm.expect(j.market.lines).to.eql([]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add 2 x tea to the Store bag",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"qty\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('2 in the Store bag', () => pm.expect(j.shop.lines[0]).to.include({ product_id: 1, qty: 2 }));",
+                  "pm.test('subtotal = price x qty', () => pm.expect(j.shop.subtotal).to.eql(j.shop.lines[0].price * 2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add 4 x khejur gur, only 3 left (expect 422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 6,\n  \"qty\": 4\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "pm.test('Only 3 left', () => pm.expect(pm.response.json().error.message).to.eql('Only 3 left.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add the sold-out mosquito net (expect 422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 13\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "pm.test('Sold out', () => pm.expect(pm.response.json().error.message).to.eql('Sold out.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add a Tangail saree to the Bazar bag",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 14\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Bazar bag, one seller', () => pm.expect(j.market.seller.seller_code).to.eql('S-01611000001'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add a rug from another seller (expect 409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 17\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));",
+                  "pm.test('bag_other_seller', () => pm.expect(pm.response.json().error.code).to.eql('bag_other_seller'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set tea to 5",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/bag/1",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qty\": 5\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('5 now', () => pm.expect(pm.response.json().shop.lines[0].qty).to.eql(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set tea to 21 (expect 422)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/bag/1",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qty\": 21\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Both bags",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ready for checkout', () => { pm.expect(j.shop.ready_for_checkout).to.be.true; pm.expect(j.market.ready_for_checkout).to.be.true; });",
+                  "console.log(`Store bag Tk ${j.shop.subtotal}, Bazar bag Tk ${j.market.subtotal}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty the Bazar bag only",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/bag?store=market",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Bazar empty, Store kept', () => { pm.expect(j.market.lines).to.eql([]); pm.expect(j.shop.lines.length).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Now the other seller's rug is fine",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/bag",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 17\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('rug in the Bazar bag', () => pm.expect(pm.response.json().market.seller.seller_code).to.eql('S-01611000002'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
