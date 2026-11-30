@@ -48,25 +48,25 @@ To go live, Hatbazar Wallet needs **a licensed MFS issuer** (a bank-led mobile f
 
 ## Fees the customer sees before confirming
 
-> Send limits are decided (D2). Fees stay proposed until decision D1 in `../PLAN.md` is settled.
+> Send limits (D2) and fees (D1) are decided.
 
 | Product | Fee | Who pays |
 |---|---|---|
-| Send money | Tk 5 flat (proposed) | Sender |
+| Send money | Tk 5 flat | Sender |
 | Cash-in at an agent | Free | — |
-| Cash-out at an agent | 1% of the amount, minimum Tk 10 (proposed) | Customer |
-| Pay a shop | Free (proposed) | — |
+| Cash-out at an agent | 1% of the amount, minimum Tk 10 | Customer |
+| Pay a shop | Free | — |
 
 | Limit | Value |
 |---|---|
 | Daily send limit, full tier | Tk 25,000 |
-| Daily send limit, basic tier (partial e-KYC match) | Tk 5,000 (proposed) |
+| Daily send limit, basic tier (partial e-KYC match) | Tk 5,000 |
 | Monthly send limit, every tier | Tk 3,00,000 |
 | Balance | Never below Tk 0 |
 
 ## Unit economics (show the arithmetic)
 
-Agent commission is paid by Hatbazar to the agent on each cash-out: **0.4% of the amount (proposed, D9).**
+Agent commission is paid by Hatbazar to the agent on each cash-out: **0.4% of the amount (decided, D9).**
 
 | Transaction | Fee income | Cost | Contribution |
 |---|---|---|---|

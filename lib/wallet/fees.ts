@@ -1,5 +1,5 @@
 // Group 1 fees, in ONE place. The quote, the confirm step and (later) the fees page all read this.
-// Values are the PROPOSED defaults from docs/PLAN.md decision D1. The product lead confirms them.
+// DECIDED, docs/PLAN.md decision D1 (2026-11-30).
 
 export type PaymentType = "send" | "cash_out" | "merchant_pay" | "cash_in";
 

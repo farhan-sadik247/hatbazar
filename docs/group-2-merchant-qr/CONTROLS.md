@@ -8,7 +8,7 @@ Same as Group 1 (`../group-1-wallet/CONTROLS.md` §1). Merchants also register t
 
 ## 2. Three fraud rules
 
-Wallet groups use the same three named rules (brief, "Wallets (Groups 1 and 2)"). Proposed thresholds (D6):
+Wallet groups use the same three named rules (brief, "Wallets (Groups 1 and 2)"). Thresholds decided (D6, 2026-11-30):
 
 | Rule | Applies to | Condition | Action | Audit line |
 |---|---|---|---|---|

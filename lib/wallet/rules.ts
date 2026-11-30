@@ -1,6 +1,6 @@
 // Group 1 fraud-rule thresholds, in ONE place. The database function wallet_payment() applies them
 // (g1_wallet_rules.sql); this file only supplies the numbers. Daily Tk 25,000 and monthly Tk 3,00,000 send limits set by the PM;
-// other thresholds are PROPOSED values (docs/PLAN.md D2 and D6). amount_spike: g1_amount_spike.sql.
+// other thresholds are DECIDED (docs/PLAN.md D6, 2026-11-30). amount_spike: g1_amount_spike.sql.
 
 export const WALLET_LIMITS = {
   /** daily_send_limit (refuse): total sent per calendar day in Bangladesh time, by e-KYC tier. */
