@@ -283,11 +283,42 @@ One CSV for the whole site, one row per transaction (agents' opening float left 
 - `occurred_at` is ISO 8601 in Bangladesh time (`+06:00`). `rule_name` stays on a released (`success`) or rejected (`failed`) hold.
 - `npm run export` writes the same three files into `exports/` (not committed) and writes an `export_written` audit line. Each group filters the file to its own `product_line` before handing it in.
 
+## Step 6: ops desk reads (core)
+
+Ops desk only (`01511000001`): signed out gets `401`, any other role `403`. All are read-only, except that opening the KYC list writes a `kyc_viewed` audit line. Filters go in the query string. A filter that is not listed, or a bad value, gets `422 validation` with one entry per filter in `fields`, so a typo is never silently ignored. Dates are Bangladesh days (`YYYY-MM-DD`); `to` includes the whole day.
+
+### `GET /api/v1/ops/transactions`
+Every transaction on the site, newest first, with both parties (wallet id, name, role).
+
+| Filter | Values |
+|---|---|
+| `status` | `success`, `failed`, `held` |
+| `product_line` | `wallet`, `merchant`, `shop`, `market` |
+| `txn_type`, `rule` | e.g. `cash_out`, `velocity` |
+| `city`, `channel`, `method` | as in the export |
+| `wallet` | a wallet id on either side |
+| `from`, `to` | `2026-11-20` |
+| `limit`, `offset` | page size 1-200 (default 50), start row |
+
+Returns `{ total, limit, offset, rows: [{ txn_id, occurred_at, product_line, type, from, to, amount, fee, delivery, status, rule, reason, channel, method, city, merchant_code, order_id, reviewed_at }] }`. `total` counts every match, so the next page is `offset + limit`. Agents' float rows are included here (they are left out of the export). `reviewed_at` is when a hold was released or rejected. For the ledger lines of one row, open `GET /api/v1/txn/:id`.
+
+### `GET /api/v1/ops/audit`
+Searches the append-only audit log, newest first. Filters: `actor` (a wallet id, or `seed`), `action` (e.g. `hold_placed`, `login_ok`, `kyc_viewed`), `txn_id`, `order_id`, `rule`, `q` (text in the detail, up to 60 characters; `%` and `_` match literally), `from`, `to`, `limit`, `offset`. Returns `{ total, limit, offset, rows: [{ id, at, actor, action, txn_id, order_id, rule, detail }] }`.
+
+### `GET /api/v1/ops/kyc`
+The KYC screen: each user with their e-KYC result from the vault. Filters: `match` (`match`, `partial`, or `missing` for no vault record), `role`, `tier`, `wallet`. Returns `{ count, summary: { match, partial, missing }, rows: [{ wallet_id, name, role, city, tier, masked_id, opened_at, match_result, sanction_clear, checked_at }] }`.
+- Never the NID or its fingerprint: the vault function `kyc_list()` does not return the fingerprint, and the only id shown is the masked one (`****-****-6789`).
+- People refused by the sanction check never get an account, so they are not on this list. Their attempts are in the audit log as `kyc_refused`.
+- Each opening writes `kyc_viewed` (who, how many rows, which filters), because this is the one screen that reads the vault.
+
+### `GET /api/v1/ops/trial-balance`
+The trial balance. Each account's balance (credits minus debits, from `ledger_entries`) goes in the credit column when positive and the debit column when negative, and the two columns must total the same. Returns `{ balanced, totals: { debit, credit }, ledger: { total_debit, total_credit, lines }, by_kind: [{ kind, accounts, debit, credit }], accounts: [{ code, name, kind, debit, credit }] }`. Zero accounts are left out; add `?all=1` to list them. `balanced` is true only when both the columns and the raw ledger lines agree. `GET /api/v1/admin/balances` (step 2) stays as the simple list of balances.
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**), or use **Run collection**. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**), or use **Run collection**. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -323,3 +354,5 @@ One CSV for the whole site, one row per transaction (agents' opening float left 
 | `supabase/migrations/*_core_seed_support.sql` | Seed-only `created_at` in `record_transaction()` and `wallet_payment()`, `seed_reset()` |
 | `scripts/seed/index.ts`, `scripts/seed/people.ts`, `scripts/seed/wallet.ts` | `npm run seed -- --reset`: people, 21 days of history, Group 1's planted scenarios |
 | `lib/core/export.ts`, `lib/core/export-access.ts`, `app/export/[file]/route.ts`, `scripts/export.ts` | Export rows, dictionary, access check, `/export/*`, `npm run export` |
+| `app/api/v1/ops/{transactions,audit,kyc,trial-balance}/route.ts`, `lib/core/ops.ts` | Ops desk reads (step 6) |
+| `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |

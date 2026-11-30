@@ -2551,6 +2551,322 @@
           ]
         }
       ]
+    },
+    {
+      "name": "6. Ops desk (transactions, audit, KYC, trial balance)",
+      "item": [
+        {
+          "name": "Ops transactions when signed out (expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/transactions",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk login step 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"01511000001\",\n  \"pin\": \"{{pin}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk login step 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/verify-otp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('signed in', () => pm.expect(pm.response.json().status).to.eql('signed_in'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "All transactions, newest first (page of 20)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/transactions?limit=20",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('page of at most 20, total counts them all', () => { pm.expect(j.rows.length).to.be.at.most(20); pm.expect(j.total).to.be.at.least(j.rows.length); });",
+                  "pm.test('newest first', () => { for (let i = 1; i < j.rows.length; i++) pm.expect(j.rows[i - 1].occurred_at >= j.rows[i].occurred_at).to.be.true; });",
+                  "pm.test('each row names both sides', () => j.rows.filter((r) => r.type !== 'float_issue').forEach((r) => { pm.expect(r.from).to.have.property('wallet_id'); pm.expect(r.to).to.have.property('wallet_id'); }));",
+                  "console.log(`${j.total} transactions in all`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Held payments only",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/transactions?status=held",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('every row is held and names its rule', () => j.rows.forEach((r) => { pm.expect(r.status).to.eql('held'); pm.expect(r.rule).to.be.a('string'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One wallet's transactions (customer 01711000001)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/transactions?wallet=01711000001&limit=200",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('the wallet is on one side of every row', () => j.rows.forEach((r) => pm.expect([r.from && r.from.wallet_id, r.to && r.to.wallet_id]).to.include('01711000001')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filters with mistakes (expect 422 with each field named)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/transactions?stauts=held&limit=999&from=2026-02-30",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "const f = pm.response.json().error.fields;",
+                  "pm.test('names the unknown filter, the limit and the date', () => pm.expect(f).to.have.all.keys('stauts', 'limit', 'from'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log: every hold placed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/audit?action=hold_placed",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('each hold line names its rule', () => j.rows.forEach((r) => { pm.expect(r.action).to.eql('hold_placed'); pm.expect(r.rule).to.be.a('string'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log: search the text",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/audit?q=payment attempts",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('every line contains the words', () => j.rows.forEach((r) => pm.expect(r.detail.toLowerCase()).to.include('payment attempts')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "KYC list (never the NID)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/kyc",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const text = pm.response.text();",
+                  "pm.test('no NID and no fingerprint', () => { pm.expect(text).not.to.include('fingerprint'); j.rows.forEach((r) => Object.keys(r).forEach((key) => pm.expect(key).not.to.match(/nid|fingerprint/))); pm.expect(text).not.to.match(/\\d{13}/); });",
+                  "pm.test('ids are masked', () => j.rows.forEach((r) => pm.expect(r.masked_id).to.match(/^\\*{4}-\\*{4}-\\d{4}$/)));",
+                  "pm.test('summary adds up', () => pm.expect(j.summary.match + j.summary.partial + j.summary.missing).to.eql(j.count));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "KYC list: basic tier only",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/kyc?tier=basic",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('all basic', () => pm.response.json().rows.forEach((r) => pm.expect(r.tier).to.eql('basic')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Opening the KYC list is in the audit log",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/audit?action=kyc_viewed&limit=1",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('a kyc_viewed line by the ops desk', () => pm.expect(pm.response.json().rows[0].actor).to.eql(pm.collectionVariables.get('adminWallet')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trial balance",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ops/trial-balance",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('balanced: debit column = credit column', () => { pm.expect(j.balanced).to.be.true; pm.expect(j.totals.debit).to.eql(j.totals.credit); });",
+                  "pm.test('ledger lines balance too', () => pm.expect(j.ledger.total_debit).to.eql(j.ledger.total_credit));",
+                  "console.log(`Tk ${j.totals.debit} = Tk ${j.totals.credit} over ${j.accounts.length} accounts`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ops desk logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

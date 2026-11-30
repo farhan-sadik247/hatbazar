@@ -59,14 +59,28 @@ export async function readJson<T>(req: Request, schema: ZodType<T>): Promise<T> 
   } catch {
     throw new ApiError(400, "bad_json", "The request body is not valid JSON.");
   }
+  return validate(raw, schema, "Some fields need fixing.");
+}
+
+/**
+ * Reads and validates the query string (?status=held&limit=50). Empty values count as not given.
+ * Same 422 error shape as a body, with one entry per bad filter.
+ */
+export function readQuery<T>(req: Request, schema: ZodType<T>): T {
+  const raw: Record<string, string> = {};
+  for (const [k, v] of new URL(req.url).searchParams) if (v.trim() !== "") raw[k] = v.trim();
+  return validate(raw, schema, "Some filters need fixing.");
+}
+
+function validate<T>(raw: unknown, schema: ZodType<T>, message: string): T {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const fields: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "body");
+      const key = issue.code === "unrecognized_keys" ? String(issue.keys[0]) : String(issue.path[0] ?? "body");
       if (!fields[key]) fields[key] = issue.message;
     }
-    throw new ApiError(422, "validation", "Some fields need fixing.", fields);
+    throw new ApiError(422, "validation", message, fields);
   }
   return parsed.data;
 }
