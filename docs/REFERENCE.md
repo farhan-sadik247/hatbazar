@@ -230,5 +230,5 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Group 4: seller desk and listings | ✅ endpoints (step 11) |
 | Groups 3/4: `checkout_velocity`, `high_cod`, ops release / reject of orders | ✅ endpoints (step 12) |
 | Export (`/export/*.csv`, dictionary, `npm run export`) | ✅ |
-| 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ (Groups 1 and 2; Groups 3-4 add theirs) |
+| 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ all four product lines |
 | Memo rule candidate: `amount_spike` | ✅ |

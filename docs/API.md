@@ -263,7 +263,8 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 
 1. creates the test people from step 2 and their agents' float, dated the day before the history;
 2. replays **21 days ending yesterday** in time order through `wallet_payment()`, the same function the API uses, so the real rules decide every row (sends on app and web, shop payments, cash-in and cash-out at agents, some refused for balance);
-3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), Group 2's settlements (the evening job on about 4 nights in 5, three shops pressing Settle now, one refused with nothing to settle), one cash-out larger than the balance;
+3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), Group 2's settlements (the evening job on about 4 nights in 5, three shops pressing Settle now, one refused with nothing to settle, plus extra QR payments every day), one cash-out larger than the balance;
+   Groups 3 + 4 (`scripts/seed/store.ts`, `bazar.ts`, through `scripts/seed/orders.ts`): Store orders (12-15 a day) and Bazar orders (7-10 a day) placed, paid on Hatbazar Pay (some declined or short → `amount_mismatch`, some never paid and cancelled), captured, packed, sent and delivered (Bazar: the seller packs and sends, the buyer confirms, escrow released), a few refunded before or after delivery or cancelled; planted `checkout_velocity` holds (one released, one left on the holds desk) and `high_cod` holds on the cane armchair (released or rejected by the ops desk). Seed only: the stock starts 300 higher so 21 days of orders do not sell out (the gur and the mosquito net keep their Postman values);
 4. the ops desk releases the two oldest holds and rejects the third; the rest stay on the holds page.
 
 A fixed random seed (`mulberry32(20261129)`) means every reset gives the same rows and the same transaction ids. Without `--reset` it only says what it would do. Postman test users disappear in a reset; run folder 1 again afterwards.
@@ -488,7 +489,8 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 | `lib/merchant/settlement.ts`, `app/api/v1/ops/settle-all`, `app/api/cron/settle`, `vercel.json` | Settle one shop, all shops, the evening job |
 | `lib/merchant/fees.ts`, `lib/merchant/qr.ts` | Settlement fee, QR link and SVG (unit-tested) |
 | `supabase/migrations/*_g2_settlement.sql` | `settle_merchant()` |
-| `scripts/seed/merchant.ts` | Group 2's seed scenarios (settlements) |
+| `scripts/seed/merchant.ts` | Group 2's seed scenarios (QR payments, settlements) |
+| `scripts/seed/store.ts`, `scripts/seed/bazar.ts`, `scripts/seed/orders.ts` | Groups 3-4's seed scenarios (orders through checkout, payment, delivery, refunds, shop rules) |
 | `supabase/migrations/*_g3_catalogue_bag.sql` | `products`, `cart_items`, `bag_set()`; `seed_reset()` also empties them |
 | `lib/shop/catalogue.ts`, `lib/shop/bag.ts`, `app/api/v1/catalogue/*`, `app/api/v1/bag/*` | Catalogue and bag (step 8, Groups 3 + 4) |
 | `scripts/seed/catalogue.ts` | The fictional catalogue (REFERENCE.md 2.6) |
