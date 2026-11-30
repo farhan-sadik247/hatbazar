@@ -255,11 +255,39 @@ Rules run in that order and the first one that fires decides. If none fires, the
 
 Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `409 cannot_release` (a balance would go below zero now; it stays held). A released or rejected payment keeps its `rule_name`, so the dashboard can count how each rule's holds were decided.
 
+## Step 5: seed history and export
+
+### Full reset with history: `npm run seed -- --reset`
+**Wipes every user, transaction, ledger line and audit line** in the database from `.env.local` (through `seed_reset()`, which needs the phrase `reset hatbazar test data` and is callable only with the service-role key), then:
+
+1. creates the test people from step 2 and their agents' float, dated the day before the history;
+2. replays **21 days ending yesterday** in time order through `wallet_payment()`, the same function the API uses, so the real rules decide every row (sends on app and web, shop payments, cash-in and cash-out at agents, some refused for balance);
+3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, one cash-out larger than the balance;
+4. the ops desk releases the two oldest holds and rejects the third; the rest stay on the holds page.
+
+A fixed random seed (`mulberry32(20261129)`) means every reset gives the same rows and the same transaction ids. Without `--reset` it only says what it would do. Postman test users disappear in a reset; run folder 1 again afterwards.
+
+Past dates come from an optional `created_at` field in the transaction that **only seed scripts set**; the API never passes it, so live payments always use the database clock. Ledger lines keep their real posting time.
+
+### Export
+One CSV for the whole site, one row per transaction (agents' opening float left out), oldest first. It reads only the `transactions` table: no name, phone number, wallet id, device, PIN, code, NID or card number.
+
+| Method and path | Who | Returns |
+|---|---|---|
+| `GET /export/transactions.csv` | Ops desk session, or `?key=<EXPORT_KEY>` | The live CSV: `txn_id, occurred_at, product_line, city, channel, method, txn_type, amount_tk, fee_tk, delivery_tk, status, rule_name, merchant_code, order_id, order_status` |
+| `GET /export/data_dictionary.csv` | same | Column, type, allowed values, blank?, used for |
+| `GET /export/data_dictionary.md` | same | The same dictionary as a Markdown table |
+
+- Anyone else gets `401` (signed out, no key) or `403` (wrong key, or signed in but not the ops desk).
+- `EXPORT_KEY` is a random string of at least 24 characters in `.env.local` and on Vercel. Without it, only the ops desk session works. A Google Sheet reads the file with `=IMPORTDATA("https://<site>/export/transactions.csv?key=<EXPORT_KEY>")`; Looker Studio connects to the Sheet. Keep the key out of the repository and out of anything you hand in.
+- `occurred_at` is ISO 8601 in Bangladesh time (`+06:00`). `rule_name` stays on a released (`success`) or rejected (`failed`) hold.
+- `npm run export` writes the same three files into `exports/` (not committed) and writes an `export_written` audit line. Each group filters the file to its own `product_line` before handing it in.
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**), or use **Run collection**. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**), or use **Run collection**. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -292,3 +320,6 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 | `supabase/migrations/*_g1_wallet_rules.sql` | `wallet_payment()` (rules + posting), `release_hold()`, `reject_hold()`, `dhaka_day_start()`, `dhaka_month_start()` |
 | `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
 | `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
+| `supabase/migrations/*_core_seed_support.sql` | Seed-only `created_at` in `record_transaction()` and `wallet_payment()`, `seed_reset()` |
+| `scripts/seed/index.ts`, `scripts/seed/people.ts`, `scripts/seed/wallet.ts` | `npm run seed -- --reset`: people, 21 days of history, Group 1's planted scenarios |
+| `lib/core/export.ts`, `lib/core/export-access.ts`, `app/export/[file]/route.ts`, `scripts/export.ts` | Export rows, dictionary, access check, `/export/*`, `npm run export` |

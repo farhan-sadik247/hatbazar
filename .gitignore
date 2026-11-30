@@ -16,3 +16,6 @@ next-env.d.ts
 npm-debug.log*
 .pnp
 .pnp.*
+
+# local export files (npm run export)
+/exports/
