@@ -16,7 +16,7 @@ Sellers (G4) go through the same mock e-KYC. The shop and the export see only a 
 
 ## 2. Three fraud rules (shops)
 
-Proposed thresholds (D6). Same rules for Store and Bazar; the `product_line` tells them apart.
+Thresholds decided (D6, 2026-11-30). Same rules for Store and Bazar; the `product_line` tells them apart.
 
 | Rule | Condition | Action | Audit line |
 |---|---|---|---|

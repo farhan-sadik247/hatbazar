@@ -44,12 +44,12 @@ To go live: **a licensed MFS issuer** that holds customer and merchant e-money, 
 
 ## Fees the customer and the shop see
 
-> Proposed until decisions D1 and D3 are settled.
+> Settlement fee decided (D3, 2026-11-30). Wallet fees stay proposed until decision D1 is settled.
 
 | Product | Fee | Who pays | Shown where |
 |---|---|---|---|
 | Pay a shop by QR | Free | — | Customer confirm screen ("Fee: Free") |
-| End-of-day settlement | 1% of takings (proposed) | Shop | Settlement screen, before "Settle now" |
+| End-of-day settlement | 1% of takings | Shop | Settlement screen, before "Settle now" |
 | Send money | Tk 5 flat (proposed) | Sender | Confirm screen |
 | Cash-out | 1%, min Tk 10 (proposed) | Customer | Confirm screen |
 | Cash-in | Free | — | — |

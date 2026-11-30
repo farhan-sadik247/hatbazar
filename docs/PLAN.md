@@ -69,10 +69,7 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 | # | Decision | Proposed | Owner | Due |
 |---|---|---|---|---|
 | D1 | Wallet fees (send, cash-out, merchant pay) | Send Tk 5 flat; cash-out 1% min Tk 10; merchant pay free | Product leads G1, G2 | Before build step 2 |
-| D3 | Merchant settlement fee | 1% of takings, paid by the shop | G2 product lead | Before step 3 |
-| D4 | Delivery fee and COD charge | Dhaka Tk 60, elsewhere Tk 120; COD Tk 20 | G3 product lead | Before step 2 |
-| D5 | Bazar commission | 5% of item subtotal, from the seller's share | G4 product lead | Before step 2 |
-| D6 | Fraud-rule thresholds | As in each `CONTROLS.md` | Risk leads | Before step 4 |
+| D6 | Wallet fraud-rule thresholds (`velocity` 5 in 10 minutes, `cashout_after_cashin` Tk 5,000 / Tk 10,000, `amount_spike` 3× the 7-day average from Tk 5,000). The shop rules are decided (below) | As built, `lib/wallet/rules.ts` | Risk leads G1, G2 | Before step 4 |
 | D7 | Confirm with instructors that four groups may share one repo and one core, as long as each group builds and defends its own product area | Ask in week 1; show `WORKFLOW.md` ownership table | PM | Week 1 |
 | D8 | Who sits on the core team, and who chairs merges to `main` | Four back-end leads + PM | PM | Week 1 |
 | D9 | Agent commission (for unit economics) | 0.4% of cash-out amount | G1 product lead | Before PDF |
@@ -86,6 +83,10 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 | — | Login: PIN step, then a one-time code shown on screen (no SMS) | |
 | — | One repository, one website, branches per group (`WORKFLOW.md`) | |
 | D2 | Send limits: Tk 25,000 a day (basic tier Tk 5,000) and Tk 3,00,000 a calendar month | 2026-11-30 |
+| D3 | Merchant settlement fee: 1% of the amount settled, rounded to the taka, paid by the shop (`lib/merchant/fees.ts`) | 2026-11-30 |
+| D4 | Delivery Tk 60 in Dhaka, Tk 120 elsewhere; cash-on-delivery charge Tk 20, paid by the buyer (`lib/shop/fees.ts`) | 2026-11-30 |
+| D5 | Bazar commission: 5% of the item total, from the seller's share, taken at release (`lib/shop/fees.ts`) | 2026-11-30 |
+| D6 (shops) | Shop rules: `high_cod` holds a COD order above Tk 5,000; `checkout_velocity` holds the checkout after 5 payment attempts in 10 minutes; `amount_mismatch` refuses (`lib/shop/rules.ts`) | 2026-11-30 |
 
 ## 7. Working rhythm
 
