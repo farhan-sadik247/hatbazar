@@ -412,11 +412,24 @@ An order moves one step at a time: **`paid` (MFS) or `placed` (COD) → `packed`
 
 **Reconciliation** that now holds: the `ESCROW` balance equals the total of Bazar MFS orders that are paid, packed or out for delivery (tested).
 
+## Step 11: seller desk and listings (Group 4, part 4)
+
+Sellers only (`01611000001`–`01611000004`, PIN `1234`); everyone else `403`. A seller sees and changes **only their own** listings and orders; another seller's listing answers `404`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/seller/desk` | — | `{ seller_code, money: { owed_to_you, waiting_in_escrow: { orders, your_share, buyers_paid }, cod_to_collect: { orders, your_share } }, orders: { to_pack, to_send, out_for_delivery, delivered, … }, listings: { on_sale, sold_out, taken_down } }`. `owed_to_you` is the `S-<wallet>` ledger balance (credited when a delivery releases escrow or the courier's cash) |
+| `GET /api/v1/seller/orders?status=paid` | — | Your orders, newest first: items, `deliver_to` (city, address), buyer's shortened name, `item_total`, `commission`, `your_share`, `your_next_step`. Move them with `POST /api/v1/orders/:id/advance` (step 10) |
+| `GET /api/v1/seller/listings` | — | All your listings, including taken down (`on_sale: false`) |
+| `POST /api/v1/seller/listings` | `{ "name": "Jamdani saree", "bn": "জামদানি", "blurb": "…", "category": "Textiles", "price": 7500, "unit": "each", "stock": 3 }` | `201`, on sale in the Bazar straight away. Audit `listing_added` |
+| `PATCH /api/v1/seller/listings/:id` | any of `name`, `bn`, `blurb`, `category`, `price`, `unit`, `active`, `add_stock` | The listing and `changed` (before → after). **Stock changes only through `add_stock`** (negative removes; one database step, `restock_product()`, so it cannot overwrite a checkout reserving stock at the same moment); below zero `422 stock_below_zero`. A price change applies to new checkouts; placed orders keep their price. Audit `listing_updated` / `listing_taken_down` / `listing_back_on_sale` |
+| `DELETE /api/v1/seller/listings/:id` | — | Takes it down (`active: false`): gone from the catalogue and bags can no longer check it out, but kept for old orders. `PATCH { "active": true }` puts it back |
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**), or use **Run collection**. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**, **11. Seller desk and listings**), or use **Run collection**. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -468,4 +481,5 @@ An order moves one step at a time: **`paid` (MFS) or `placed` (COD) → `packed`
 | `lib/shop/hatpay.ts`, `app/api/mock-mfs/payments/*` | Hatbazar Pay, the mock MFS provider (test switch) |
 | `supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
 | `lib/shop/fulfilment.ts`, `app/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
+| `supabase/migrations/*_g4_seller_listings.sql`, `lib/bazar/seller.ts`, `app/api/v1/seller/*` | Seller desk and listings (step 11) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |

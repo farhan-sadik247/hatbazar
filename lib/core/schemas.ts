@@ -169,6 +169,50 @@ export const hatpayBody = z.object({
   mode: z.enum(["normal", "short", "decline"], { error: "mode is normal, short (Tk 100 less) or decline." }).default("normal"),
 });
 
+// ---------- Group 4: seller listings ----------
+
+const listingFields = {
+  name: z.string({ error: "Enter the item name." }).trim().min(3, "At least 3 letters.").max(80, "At most 80 characters."),
+  bn: z.string({ error: "Enter one Bangla word for the tile, e.g. শাড়ি." }).trim().min(1, "Enter one Bangla word.").max(20, "At most 20 characters."),
+  blurb: z.string().trim().max(200, "At most 200 characters."),
+  category: z.string({ error: "Enter a category, e.g. Textiles." }).trim().regex(/^[A-Za-z ]{2,30}$/, "Letters and spaces, 2-30, e.g. Textiles."),
+  price: z.number({ error: "Price in whole taka." }).int("Whole taka only.").min(1, "At least Tk 1.").max(1_000_000, "At most Tk 10,00,000."),
+  unit: z.string({ error: "Enter the unit, e.g. each, 5 kg." }).trim().min(1, "Enter the unit.").max(20, "At most 20 characters."),
+};
+
+export const listingCreateBody = z.object({
+  ...listingFields,
+  blurb: listingFields.blurb.default(""),
+  stock: z.number({ error: "Stock is a whole number." }).int("Whole number.").min(0, "At least 0.").max(10_000, "At most 10,000."),
+});
+
+export const listingUpdateBody = z
+  .strictObject(
+    {
+    name: listingFields.name.optional(),
+    bn: listingFields.bn.optional(),
+    blurb: listingFields.blurb.optional(),
+    category: listingFields.category.optional(),
+    price: listingFields.price.optional(),
+    unit: listingFields.unit.optional(),
+    active: z.boolean({ error: "active is true (on sale) or false (taken down)." }).optional(),
+    add_stock: z.number({ error: "add_stock is a whole number (negative to remove)." }).int("Whole number.").min(-10_000).max(10_000, "At most 10,000 at a time.").optional(),
+    },
+    { error: "Not a field you can change (stock changes with add_stock)." },
+  )
+  .refine((b) => Object.keys(b).length > 0, { message: "Send at least one field to change.", path: ["body"] })
+  .refine((b) => b.add_stock !== 0, { message: "add_stock 0 changes nothing.", path: ["add_stock"] });
+
+export const sellerOrdersQuery = z.strictObject(
+  {
+    status: z
+      .enum(["pending_payment", "paid", "placed", "held", "packed", "out_for_delivery", "delivered", "refunded", "cancelled"], { error: "Not an order status." })
+      .optional(),
+    limit: z.coerce.number().int("Whole number.").min(1, "At least 1.").max(100, "At most 100.").default(50),
+  },
+  { error: "Unknown filter." },
+);
+
 export const advanceBody = z.object({
   to: z.enum(["packed", "out_for_delivery", "delivered"], { error: "to is packed, out_for_delivery or delivered (the next step)." }),
 });
