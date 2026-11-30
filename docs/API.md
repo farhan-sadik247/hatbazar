@@ -443,11 +443,28 @@ Each hold writes `hold_placed` with the rule. **The ops desk reviews shop holds 
 
 A held order cannot move, be cancelled by the buyer or be refunded; the ops desk decides it on the holds desk. In the export, a `high_cod` row is the only `checkout` row with `method: cod`; it carries no money (count COD money from `cod_collected`).
 
+## Step 13: reconciliation (core)
+
+`GET /api/v1/ops/reconciliation` (ops desk only) checks, in one database snapshot, that the ledger, the transactions, the orders and the payments agree. Read-only (`reconciliation()`, `core_reconciliation.sql`). Returns `{ checked_at, all_ok, checks: [{ check, ok, what, expected, actual, problems }] }`; `problems` lists up to 20 rows that disagree (an order number, a seller, a shop). Use it for the PDF's money-flow and reconciliation pages (3-5).
+
+| Check | What must hold |
+|---|---|
+| `trial_balance` | Total debits = total credits |
+| `fee_income` | `SYS-FEE` = sum of `fee_tk` on successful transactions (refunds count negative), so the dashboard's fee revenue is the ledger's |
+| `mfs_clearing` | `MFS-CLR` = refunds paid back − MFS checkouts collected |
+| `payments_match` | Every paid MFS order has exactly one successful checkout for its total, the order points at it, and its Hatbazar Pay payment was approved for exactly that total and captured once; never-paid orders have none ("payments match orders") |
+| `escrow` | `ESCROW` = totals of Bazar MFS orders paid, packed or out for delivery |
+| `seller_payable` | Each `S-<seller>` = goods − commission of their delivered orders |
+| `store_revenue` | `SHOP-REV` / `SHOP-DLV` = goods / delivery of Store orders sold (MFS paid or later, COD delivered) |
+| `bazar_delivery` | `MKT-DLV` = delivery of delivered Bazar orders |
+| `cod_clearing` | `COD-CLR` = − totals of COD orders the courier collected |
+| `merchant_takings` | Each `MU-<shop>` = its successful shop payments − its settlements |
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**, **11. Seller desk and listings**, **12. Shop rules**), or use **Run collection**. Folder 12 uses customer `01711000003`, so its six payment attempts do not hold folder 9's checkouts. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**, **11. Seller desk and listings**, **12. Shop rules**, **13. Reconciliation**), or use **Run collection**. Folder 12 uses customer `01711000003`, so its six payment attempts do not hold folder 9's checkouts. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -501,5 +518,6 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 | `supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
 | `lib/shop/fulfilment.ts`, `app/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
 | `supabase/migrations/*_g4_seller_listings.sql`, `lib/bazar/seller.ts`, `app/api/v1/seller/*` | Seller desk and listings (step 11) |
+| `supabase/migrations/*_core_reconciliation.sql`, `app/api/v1/ops/reconciliation` | Reconciliation, ten checks (step 13) |
 | `supabase/migrations/*_g3_shop_rules.sql`, `lib/shop/rules.ts` | `high_cod`, `checkout_velocity`; release/reject move the order (step 12) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |
