@@ -77,6 +77,10 @@ describe("request validation", () => {
   });
 
   it("reports mismatched PINs on pin_confirm", () => {
+    // Reported together with other mistakes, not only once everything else is right.
+    const both = registerBody.safeParse({ ...good, city: "Paris", consent: false, pin_confirm: "9999" });
+    expect(both.success).toBe(false);
+    expect(new Set(both.error!.issues.map((i) => String(i.path[0])))).toEqual(new Set(["city", "consent", "pin_confirm"]));
     const r = registerBody.safeParse({ ...good, pin_confirm: "9999" });
     expect(r.success).toBe(false);
     expect(r.error?.issues[0].path).toEqual(["pin_confirm"]);
