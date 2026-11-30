@@ -71,7 +71,7 @@ Profiles and e-KYC results are in **different database files** (theirs: `nodi.db
 
 Mock e-KYC: NID of 10, 13 or 17 digits; **ending in `00`** = partial match, basic tier; **ending in `13`** = refused by the sanction check (from the class handout); profile keeps `****-****-last4`. ✅ (ours: separate `kyc` schema)
 
-⬜ An ops **KYC screen/endpoint** joining users with the vault (ours has `kyc_list()` in the database, no endpoint yet).
+✅ An ops **KYC screen/endpoint** joining users with the vault: `GET /api/v1/ops/kyc` (match result and masked id only; opening it is audited).
 
 ### 1.5 Sign-in
 
@@ -222,7 +222,7 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Group 1: cash-in, send, cash-out, merchant pay, balance, history, transaction detail | ✅ |
 | Group 1: daily + monthly send limits, velocity, cash-out after cash-in, hold review | ✅ |
 | Fees endpoint (`GET /api/v1/fees`) | ✅ |
-| Ops: transactions list, audit log search, KYC screen, trial balance page | ⬜ (balances endpoint ✅) |
+| Ops: transactions list, audit log search, KYC screen, trial balance page | ✅ endpoints (`/api/v1/ops/*`); screens come with the frontend |
 | Group 2: merchant today/takings, QR payload, settlement (merchant + all shops) | ⬜ |
 | Groups 3/4: catalogue, cart, checkout (MFS + COD), mock payment page with test switch, server validation, order states, refunds, seller listings, escrow release, shop rules | ⬜ |
 | Export (`/export/*.csv`, dictionary, `npm run export`) | ✅ |

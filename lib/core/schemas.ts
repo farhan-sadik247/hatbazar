@@ -65,5 +65,78 @@ export const confirmBody = z.object({
   pin,
 });
 
+// ---------- Ops desk filters (query strings) ----------
+
+/** A Bangladesh calendar day, YYYY-MM-DD. */
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-11-29.")
+  .refine((s) => !Number.isNaN(Date.parse(s + "T00:00:00+06:00")) && new Date(s + "T00:00:00Z").toISOString().startsWith(s), "Not a real date.");
+const word = (what: string) => z.string().regex(/^[a-z_]{2,40}$/, `${what} is lower-case letters and _ only.`);
+const page = {
+  limit: z.coerce.number().int("Whole number.").min(1, "At least 1.").max(200, "At most 200.").default(50),
+  offset: z.coerce.number().int("Whole number.").min(0, "At least 0.").max(100_000).default(0),
+};
+const txnIdFilter = z
+  .string()
+  .transform((s) => s.toUpperCase())
+  .pipe(z.string().regex(/^[A-HJ-NP-Z2-9]{8}$/, "A transaction id is 8 characters, e.g. 9KX2A7QP."));
+const fromTo = (o: { from?: string; to?: string }) => !o.from || !o.to || o.from <= o.to;
+
+export const opsTransactionsQuery = z
+  .strictObject(
+    {
+      status: z.enum(["success", "failed", "held"], { error: "status is success, failed or held." }).optional(),
+      product_line: z.enum(["wallet", "merchant", "shop", "market"], { error: "product_line is wallet, merchant, shop or market." }).optional(),
+      txn_type: word("txn_type").optional(),
+      rule: word("rule").optional(),
+      city: z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." }).optional(),
+      channel: z.enum(["app", "web", "agent", "qr"], { error: "channel is app, web, agent or qr." }).optional(),
+      method: z.enum(["mfs", "cod"], { error: "method is mfs or cod." }).optional(),
+      wallet: walletId.optional(),
+      from: day.optional(),
+      to: day.optional(),
+      ...page,
+    },
+    { error: "Unknown filter." },
+  )
+  .refine(fromTo, { path: ["to"], message: "to must be on or after from." });
+
+export const opsAuditQuery = z
+  .strictObject(
+    {
+      actor: z.string().regex(/^[A-Za-z0-9_-]{2,30}$/, "actor is a wallet id or a name like seed or system.").optional(),
+      action: word("action").optional(),
+      txn_id: txnIdFilter.optional(),
+      order_id: z.coerce.number().int("Whole number.").min(1).optional(),
+      rule: word("rule").optional(),
+      q: z.string().max(60, "Search at most 60 characters.").optional(),
+      from: day.optional(),
+      to: day.optional(),
+      ...page,
+    },
+    { error: "Unknown filter." },
+  )
+  .refine(fromTo, { path: ["to"], message: "to must be on or after from." });
+
+export const opsKycQuery = z.strictObject(
+  {
+    match: z.enum(["match", "partial", "missing"], { error: "match is match, partial or missing." }).optional(),
+    role: z.enum(["customer", "agent", "merchant", "seller", "admin"], { error: "role is customer, agent, merchant, seller or admin." }).optional(),
+    tier: z.enum(["full", "basic"], { error: "tier is full or basic." }).optional(),
+    wallet: walletId.optional(),
+  },
+  { error: "Unknown filter." },
+);
+
+export const opsTrialBalanceQuery = z.strictObject(
+  { all: z.enum(["0", "1"], { error: "all is 0 or 1." }).optional() },
+  { error: "Unknown filter." },
+);
+
+export type OpsTransactionsQuery = z.infer<typeof opsTransactionsQuery>;
+export type OpsAuditQuery = z.infer<typeof opsAuditQuery>;
+export type OpsKycQuery = z.infer<typeof opsKycQuery>;
+
 export type RegisterBody = z.infer<typeof registerBody>;
 export type LoginBody = z.infer<typeof loginBody>;
