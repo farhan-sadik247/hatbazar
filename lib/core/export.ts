@@ -32,7 +32,7 @@ export const DICTIONARY: [string, string, string, string, string][] = [
   ["city", "text", "Dhaka, Chattogram, Sylhet, Khulna, Rajshahi, Barishal, Rangpur, Mymensingh", "no", "Split by city (the customer's city)"],
   ["channel", "text", "app, web, agent, qr", "no", "Split by channel"],
   ["method", "text", "mfs, cod", "no", "Success rate by method"],
-  ["txn_type", "text", "send, cash_in, cash_out, merchant_pay (more types arrive with Groups 2-4: settlement, checkout, cod_collected, escrow_release, refund)", "no", "Funnel and product mix"],
+  ["txn_type", "text", "send, cash_in, cash_out, merchant_pay (Groups 1-2); settlement (Group 2); checkout, cod_collected, escrow_release, refund (Groups 3-4)", "no", "Funnel and product mix"],
   ["amount_tk", "integer", ">= 1, whole taka", "no", "Volume"],
   ["fee_tk", "integer", ">= 0; negative only on a refund", "no", "Fee revenue = sum of fee_tk where status = success"],
   ["delivery_tk", "integer", ">= 0; set on Store and Bazar checkouts only", "no", "Contribution after delivery cost"],

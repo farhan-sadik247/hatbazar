@@ -2,7 +2,7 @@
 
 Owner: back end (G3) and seller-side developer (G4). Login, register and session are as in `../STACK.md`.
 
-**Built so far (backend):** part 1, the catalogue and the bag ([`docs/API.md` step 8](../API.md)); part 2, checkout, orders and Hatbazar Pay ([step 9](../API.md)): `GET /api/v1/checkout`, `POST`/`GET /api/v1/orders`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/pay`, `POST /api/v1/orders/:id/capture` (capturePayment), `GET`/`POST /api/mock-mfs/payments/:id(/pay)`. `amount_mismatch` is enforced at capture. Order states, COD collection, refunds, escrow release and `checkout_velocity` / `high_cod` follow (parts 3-6). The tables below are the original plan.
+**Built so far (backend):** part 1, the catalogue and the bag ([`docs/API.md` step 8](../API.md)); part 2, checkout, orders and Hatbazar Pay ([step 9](../API.md)): `GET /api/v1/checkout`, `POST`/`GET /api/v1/orders`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/pay`, `POST /api/v1/orders/:id/capture` (capturePayment), `GET`/`POST /api/mock-mfs/payments/:id(/pay)`. `amount_mismatch` is enforced at capture. Part 3, order states ([step 10](../API.md)): `POST /api/v1/orders/:id/advance` (ops; Bazar seller up to out for delivery), `/received` (Bazar buyer, releases escrow), `/cancel`, `/refund` (ops), `GET /api/v1/ops/orders`; COD collection and escrow release post on delivery. Seller desk and listings (part 4) and `checkout_velocity` / `high_cod` (part 5) follow. The tables below are the original plan.
 
 ## Shopper actions
 

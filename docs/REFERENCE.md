@@ -226,7 +226,8 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Group 2: merchant today/takings, QR payload, settlement (merchant + all shops) | ✅ endpoints; screens come with the frontend |
 | Groups 3/4: catalogue and bag (one seller per Bazar bag) | ✅ endpoints (step 8) |
 | Groups 3/4: checkout (MFS + COD), mock payment service with test switch, server validation (`amount_mismatch`) | ✅ endpoints (step 9) |
-| Groups 3/4: order states, COD collection, refunds, seller listings, escrow release, `checkout_velocity`, `high_cod` | ⬜ |
+| Groups 3/4: order states, COD collection, cancel, refunds, buyer confirms delivery, escrow release | ✅ endpoints (step 10) |
+| Groups 3/4: seller desk and listings, `checkout_velocity`, `high_cod` | ⬜ |
 | Export (`/export/*.csv`, dictionary, `npm run export`) | ✅ |
 | 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ (Groups 1 and 2; Groups 3-4 add theirs) |
 | Memo rule candidate: `amount_spike` | ✅ |
