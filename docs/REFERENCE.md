@@ -111,7 +111,7 @@ Columns: `txn_id, occurred_at, city, channel, method, txn_type, amount_tk, fee_t
 - The ops desk presses **Write export**; the same script runs from the command line. Files are served read-only at `/export/transactions.csv`, `data_dictionary.csv`, `data_dictionary.md`, so a Google Sheet can use `=IMPORTDATA("…/export/transactions.csv")` and Looker Studio connects to the Sheet.
 - Their export size, as a benchmark: **383 rows**, 21 dates, 5 cities (Dhaka 184, Sylhet 60, Chattogram 57, Rajshahi 51, Khulna 31); types send 144, merchant_pay 118, cash_in 72, cash_out 49; status success 344, failed 30, held 9; channels app 144, agent 121, qr 118.
 
-⬜ Export endpoint, dictionary files, `npm run export`. Ours adds `product_line`, `delivery_tk`, `merchant_code`, `order_status` (see `STACK.md`).
+✅ Export endpoint, dictionary files, `npm run export`. Ours adds `product_line`, `delivery_tk`, `merchant_code`, `order_status` (see `STACK.md`).
 
 ### 1.10 Dashboard
 
@@ -225,6 +225,6 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Ops: transactions list, audit log search, KYC screen, trial balance page | ⬜ (balances endpoint ✅) |
 | Group 2: merchant today/takings, QR payload, settlement (merchant + all shops) | ⬜ |
 | Groups 3/4: catalogue, cart, checkout (MFS + COD), mock payment page with test switch, server validation, order states, refunds, seller listings, escrow release, shop rules | ⬜ |
-| Export (`/export/*.csv`, dictionary, `npm run export`) | ⬜ |
-| 300+ row seed with planted rule scenarios (`npm run seed`) | ⬜ |
+| Export (`/export/*.csv`, dictionary, `npm run export`) | ✅ |
+| 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ (Group 1 rows; Groups 2-4 add theirs) |
 | Memo rule candidate: `amount_spike` | ⬜ optional |

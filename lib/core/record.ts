@@ -22,6 +22,11 @@ export type TxnInput = {
   merchant_code?: string | null;
   provider_ref?: string | null;
   device?: string | null;
+  /**
+   * SEED SCRIPTS ONLY: the time to record (and to measure the fraud rules from).
+   * API code must never set this; it would let a client backdate a payment.
+   */
+  created_at?: string;
 };
 
 export type AuditLine = { actor: string; action: string; rule?: string | null; detail?: string | null };

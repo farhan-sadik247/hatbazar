@@ -69,7 +69,7 @@ Every merge to `main` deploys the live site (Vercel). Every PR gets its own prev
 
 ## 6. Shared seed, shared export
 
-- `npm run seed` runs `scripts/seed/core.ts` first (people, agents' float, catalogue), then each group's module. Each module owns its own scenarios (bursts that trip its rules).
+- `npm run seed -- --reset` (`scripts/seed/index.ts`) wipes the data, creates the people and agents' float (`scripts/seed/people.ts`), then collects every group's events (`scripts/seed/wallet.ts` today; `merchant.ts`, `store.ts`, `bazar.ts` later) and runs them all in time order through the real database functions. Each module owns its own scenarios (bursts that trip its rules). A group adds its module by exporting a function that returns events, like `walletEvents()`, and listing it in `index.ts`.
 - One `transactions.csv` for the whole site; every row has `product_line` (`wallet`, `merchant`, `shop`, `market`). Each group's dashboard filters to its own line.
 
 ## 7. Releases and checkpoints

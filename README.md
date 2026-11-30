@@ -29,7 +29,7 @@ cd hatbazar
 npm install
 cp .env.example .env.local      # fill in the four values below (Supabase → Project Settings → API)
 npm run db:push                 # core team only: applies supabase/migrations to the cloud project
-npm run seed                    # core team only: test accounts + 300+ transactions per product over 21 days
+npm run seed -- --reset         # core team only: WIPES data, then test accounts + 21 days of history
 npm run dev                     # http://localhost:3000
 ```
 
@@ -67,8 +67,8 @@ Mock payment page for Store and Bazar ("Hatbazar Pay"): test MFS number `0170000
 ## Seed, export, test
 
 ```bash
-npm run seed      # resets data; replays 21 days through the real rules (fixed random seed)
-npm run export    # writes the CSV + dictionary (also: Ops desk → Export → Write)
+npm run seed -- --reset   # WIPES data; replays 21 days through the real rules (fixed random seed)
+npm run export            # writes exports/transactions.csv + the data dictionary
 npm test          # fees, rules, ledger, login, orders
 ```
 

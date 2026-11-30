@@ -67,6 +67,7 @@ export async function issueFloat(
   agentWalletId: string,
   amount: number,
   actor: string,
+  at?: string, // seed scripts only: record the float on this date
 ): Promise<{ txn_id: string; agent: string; amount: number }> {
   const { data: agent, error } = await client
     .from("users")
@@ -90,6 +91,7 @@ export async function issueFloat(
       city: agent.city,
       status: "success",
       provider_ref: "ISSUE",
+      ...(at ? { created_at: at } : {}),
     },
     [D("SYS-ISSUE", amount), C(`A-${agent.wallet_id}`, amount)],
     [{ actor, action: "float_issued", detail: `Tk ${amount} test e-money to agent ${agent.wallet_id}` }],
