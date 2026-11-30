@@ -263,7 +263,7 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 
 1. creates the test people from step 2 and their agents' float, dated the day before the history;
 2. replays **21 days ending yesterday** in time order through `wallet_payment()`, the same function the API uses, so the real rules decide every row (sends on app and web, shop payments, cash-in and cash-out at agents, some refused for balance);
-3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), one cash-out larger than the balance;
+3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), Group 2's settlements (the evening job on about 4 nights in 5, three shops pressing Settle now, one refused with nothing to settle), one cash-out larger than the balance;
 4. the ops desk releases the two oldest holds and rejects the third; the rest stay on the holds page.
 
 A fixed random seed (`mulberry32(20261129)`) means every reset gives the same rows and the same transaction ids. Without `--reset` it only says what it would do. Postman test users disappear in a reset; run folder 1 again afterwards.
@@ -315,11 +315,28 @@ The KYC screen: each user with their e-KYC result from the vault. Filters: `matc
 ### `GET /api/v1/ops/trial-balance`
 The trial balance. Each account's balance (credits minus debits, from `ledger_entries`) goes in the credit column when positive and the debit column when negative, and the two columns must total the same. Returns `{ balanced, totals: { debit, credit }, ledger: { total_debit, total_credit, lines }, by_kind: [{ kind, accounts, debit, credit }], accounts: [{ code, name, kind, debit, credit }] }`. Zero accounts are left out; add `?all=1` to list them. `balanced` is true only when both the columns and the raw ledger lines agree. `GET /api/v1/admin/balances` (step 2) stays as the simple list of balances.
 
+## Step 7: merchant QR and settlement (Group 2)
+
+Customers already pay shops through step 3 (`type: "merchant_pay"`, `to: "M-01911000001"`, free for the customer). The money lands in the shop's **unsettled takings** (`MU-<wallet>`). A held payment (e.g. `velocity`) never reaches the takings until the ops desk releases it. This step adds what the shop does with its takings. Sign in as a merchant (`01911000001`–`01911000004`, PIN `1234`); other roles get `403`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/merchant/today` | — | `{ merchant_code, today: { since, payments, takings, held }, balances: { unsettled, settled }, last_settlement, recent: [{ txn_id, amount, status, rule, from: "Tanvir H.", channel, occurred_at }] }`. Today = since 00:00 Bangladesh time. `takings` counts successful payments only; `held` counts today's held ones |
+| `GET /api/v1/merchant/qr?amount=120&format=svg` | — | The "show this to pay" QR. JSON by default: `{ merchant_code, name, amount, note, payload, svg }`. `payload` is a link to the site's pay page, e.g. `https://<site>/pay?to=M-01911000001&amount=120`: only the shop code (and the optional amount), never a name or balance. `format=svg` returns the image itself (`image/svg+xml`) for printing. Scanning it cannot take money: the customer still sees the fee and enters the PIN |
+| `GET /api/v1/merchant/settle` | — | **Settle now, step 1**: `{ can_settle, amount, fee, net, settled }`, the whole unsettled amount, the fee and what reaches the settled balance. `can_settle: false` with "No unsettled takings." when there is nothing |
+| `POST /api/v1/merchant/settle` | `{ "amount": 3460, "pin": "1234" }` | **Step 2**: settles exactly the amount shown in step 1. `201 { status, txn_id, amount, fee, net, balances }`. `401` wrong PIN (the same wrong-PIN limits as payments) · `409 settle_changed` when less is unsettled now than `amount` · `422 nothing_to_settle` |
+| `POST /api/v1/ops/settle-all` | — | Ops desk only. Settles every shop with unsettled takings, in full: `{ shops, total, fees, settled: [{ merchant_code, txn_id, amount, fee, net }] }` |
+| `GET /api/cron/settle` | — | The evening job (21:30 Bangladesh time, `vercel.json`). Same as settle-all, run by Vercel Cron with `Authorization: Bearer <CRON_SECRET>`; anyone else gets `401` |
+
+**Settlement posting** (`settle_merchant()` in `g2_settlement.sql`, one database step under a per-shop lock): debit `MU-<shop>` amount · credit `MS-<shop>` amount − fee · credit `SYS-FEE` fee. The fee is **1% of the amount, rounded to the taka** (Tk 3,460 → Tk 35; `lib/merchant/fees.ts`, proposed decision D3). A fee that rounds to Tk 0 posts no `SYS-FEE` line. The row is `product_line: merchant`, `txn_type: settlement`, `fee_tk` = the fee, so the export's fee revenue includes it. Audit: `settlement_posted` (who, amount, fee, net), or `settlement_refused` when there is nothing to settle (no transaction row). Settlement can only move money between a shop's own two accounts.
+
+`GET /api/v1/balance` for a merchant returns both accounts (`MU-` unsettled, `MS-` settled). `GET /api/v1/fees` now has `products.merchant` with the settlement fee.
+
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**), or use **Run collection**. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**), or use **Run collection**. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -357,4 +374,9 @@ The trial balance. Each account's balance (credits minus debits, from `ledger_en
 | `scripts/seed/index.ts`, `scripts/seed/people.ts`, `scripts/seed/wallet.ts` | `npm run seed -- --reset`: people, 21 days of history, Group 1's planted scenarios |
 | `lib/core/export.ts`, `lib/core/export-access.ts`, `app/export/[file]/route.ts`, `scripts/export.ts` | Export rows, dictionary, access check, `/export/*`, `npm run export` |
 | `app/api/v1/ops/{transactions,audit,kyc,trial-balance}/route.ts`, `lib/core/ops.ts` | Ops desk reads (step 6) |
+| `app/api/v1/merchant/{today,qr,settle}/route.ts`, `lib/merchant/desk.ts` | Merchant desk (step 7, Group 2) |
+| `lib/merchant/settlement.ts`, `app/api/v1/ops/settle-all`, `app/api/cron/settle`, `vercel.json` | Settle one shop, all shops, the evening job |
+| `lib/merchant/fees.ts`, `lib/merchant/qr.ts` | Settlement fee, QR link and SVG (unit-tested) |
+| `supabase/migrations/*_g2_settlement.sql` | `settle_merchant()` |
+| `scripts/seed/merchant.ts` | Group 2's seed scenarios (settlements) |
 | `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |

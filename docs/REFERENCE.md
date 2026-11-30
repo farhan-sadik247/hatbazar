@@ -84,7 +84,7 @@ Send from the installed app = `app`; from a browser tab = `web`; QR payments = `
 ### 1.7 Agent desk and merchant desk
 
 - **Agent:** shows e-float from the ledger and the code `A-01811000001`. "Cash-in a customer" debits the agent's float. Cash-out is started by the customer from their own app with the agent's code; when it posts, the float goes up and the agent hands over cash. Lists today's and recent cash-ins and cash-outs. ✅ API (cash-in via quote/confirm, balance, history)
-- **Merchant:** shows takings from the ledger, a QR to "show this to pay", code `M-01911000001`, "No fee to the customer", payments today and takings today, recent payments. ⬜ Group 2 endpoints (today's takings, QR payload, settlement).
+- **Merchant:** shows takings from the ledger, a QR to "show this to pay", code `M-01911000001`, "No fee to the customer", payments today and takings today, recent payments. ✅ Group 2 endpoints: `/api/v1/merchant/today`, `/merchant/qr`, `/merchant/settle`, `/ops/settle-all`, `/api/cron/settle` (docs/API.md step 7).
 
 ### 1.8 Audit vocabulary they use
 
@@ -223,8 +223,8 @@ The checkout creates a payment (`PAY…` id) for the order total; the payment pa
 | Group 1: daily + monthly send limits, velocity, cash-out after cash-in, hold review | ✅ |
 | Fees endpoint (`GET /api/v1/fees`) | ✅ |
 | Ops: transactions list, audit log search, KYC screen, trial balance page | ✅ endpoints (`/api/v1/ops/*`); screens come with the frontend |
-| Group 2: merchant today/takings, QR payload, settlement (merchant + all shops) | ⬜ |
+| Group 2: merchant today/takings, QR payload, settlement (merchant + all shops) | ✅ endpoints; screens come with the frontend |
 | Groups 3/4: catalogue, cart, checkout (MFS + COD), mock payment page with test switch, server validation, order states, refunds, seller listings, escrow release, shop rules | ⬜ |
 | Export (`/export/*.csv`, dictionary, `npm run export`) | ✅ |
-| 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ (Group 1 rows; Groups 2-4 add theirs) |
+| 300+ row seed with planted rule scenarios (`npm run seed -- --reset`) | ✅ (Groups 1 and 2; Groups 3-4 add theirs) |
 | Memo rule candidate: `amount_spike` | ✅ |

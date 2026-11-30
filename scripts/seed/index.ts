@@ -2,8 +2,9 @@
 //
 // WIPES all test data in the database from .env.local and rebuilds it:
 //   1. the fixed test accounts (scripts/seed/people.ts) and each agent's opening float,
-//   2. 21 days of history ending yesterday, replayed in time order through wallet_payment()
-//      (the same database function the API uses), so the real fraud rules decide every row,
+//   2. 21 days of history ending yesterday, replayed in time order through wallet_payment() and
+//      settle_merchant() (the same database functions the API uses), so the real rules decide every row:
+//      Group 1 payments (scripts/seed/wallet.ts), Group 2 settlements (scripts/seed/merchant.ts),
 //   3. the ops desk reviewing some holds (release / reject).
 // A fixed random seed makes every reset produce the same rows ("comes back exactly as before").
 // Core team only on the shared project. Without --reset it only explains what it would do.
@@ -11,6 +12,8 @@ import { createClient } from "@supabase/supabase-js";
 import { feeFor, type PaymentType } from "../../lib/wallet/fees";
 import { entriesFor, txnFields, type Party } from "../../lib/wallet/postings";
 import { WALLET_LIMITS } from "../../lib/wallet/rules";
+import { settleAllShops, settleMerchant } from "../../lib/merchant/settlement";
+import { merchantEvents } from "./merchant";
 import { PEOPLE, seedPeople } from "./people";
 import { walletEvents } from "./wallet";
 
@@ -27,6 +30,8 @@ export type SeedContext = {
   city: (walletId: string) => string;
   pay: (type: PaymentType, from: string, to: string, amount: number, when: Date, device?: string) => Promise<unknown>;
   device: (walletId: string, device: string, firstSeen: Date) => Promise<unknown>;
+  /** Settle one shop in full (its own "Settle now"), or every shop (null: the evening job). */
+  settle: (merchantWallet: string | null, when: Date) => Promise<unknown>;
 };
 
 const DAYS = 21;
@@ -134,9 +139,21 @@ async function main() {
       }
       throw new Error("no free transaction id");
     },
+    settle: async (merchantWallet, when) => {
+      const createdAt = when.toISOString();
+      if (merchantWallet === null) {
+        const r = await settleAllShops(client, "system", createdAt);
+        outcomes["settlement success (evening job)"] = (outcomes["settlement success (evening job)"] ?? 0) + r.shops;
+        return r;
+      }
+      const r = await settleMerchant(client, merchantWallet, { amount: null, actor: merchantWallet, channel: chance(0.5) ? "app" : "web", createdAt });
+      const key = r.status === "success" ? "settlement success (settle now)" : "settlement refused (nothing to settle)";
+      outcomes[key] = (outcomes[key] ?? 0) + 1;
+      return r;
+    },
   };
 
-  const events = [...walletEvents(ctx)]
+  const events = [...walletEvents(ctx), ...merchantEvents(ctx)]
     .filter((e) => e.at.getTime() < Date.now() - 60_000)
     .sort((a, b) => a.at.getTime() - b.at.getTime() || a.label.localeCompare(b.label));
   let done = 0;

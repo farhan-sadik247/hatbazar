@@ -1,3 +1,4 @@
+import { merchantFeeSheet } from "@/lib/merchant/fees";
 import { walletFeeSheet } from "@/lib/wallet/fees";
 import { WALLET_LIMITS, WALLET_RULES } from "@/lib/wallet/rules";
 
@@ -11,6 +12,7 @@ export function GET() {
     currency: "BDT, whole taka",
     products: {
       wallet: walletFeeSheet(WALLET_LIMITS, WALLET_RULES),
+      merchant: merchantFeeSheet(),
     },
   });
 }
