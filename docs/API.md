@@ -1,8 +1,8 @@
 # Hatbazar API (core)
 
-The backend is a JSON API built with Next.js Route Handlers under `app/api/v1/`. Route files stay thin (read JSON, check the session, call `lib/`, return JSON); the logic lives in `lib/`. Groups add their own endpoints under `/api/v1/<area>/` in the same style and list them in their group's `API.md`.
+The backend is a JSON API built with Next.js Route Handlers under `app/(backend)/api/v1/`. Route files stay thin (read JSON, check the session, call `backend/lib/`, return JSON); the logic lives in `backend/lib/`. Groups add their own endpoints under `/api/v1/<area>/` in the same style and list them in their group's `API.md`.
 
-Try every endpoint with the Postman collection in [`postman/hatbazar.postman_collection.json`](../postman/hatbazar.postman_collection.json).
+Try every endpoint with the Postman collection in [`backend/postman/hatbazar.postman_collection.json`](../backend/postman/hatbazar.postman_collection.json).
 
 ## Conventions
 
@@ -37,7 +37,7 @@ Every error, on every endpoint:
 ## Fees and limits (public)
 
 ### `GET /api/v1/fees`
-No sign-in. Every product's fees, limits and fraud rules as data, read from the same files the payments use (`lib/wallet/fees.ts`, `lib/wallet/rules.ts`), so a fee page cannot drift from what is charged.
+No sign-in. Every product's fees, limits and fraud rules as data, read from the same files the payments use (`backend/lib/wallet/fees.ts`, `backend/lib/wallet/rules.ts`), so a fee page cannot drift from what is charged.
 
 ```json
 {
@@ -53,7 +53,7 @@ No sign-in. Every product's fees, limits and fraud rules as data, read from the 
   }
 }
 ```
-Groups 2–4 add their product here when it exists (one line each in `app/api/v1/fees/route.ts`).
+Groups 2–4 add their product here when it exists (one line each in `app/(backend)/api/v1/fees/route.ts`).
 
 ## Step 0: health
 
@@ -170,7 +170,7 @@ Sign in as `01511000001` first. Any other role gets `403 forbidden`; signed out 
 Admins cannot be created through the API; the only admin comes from the seed.
 
 ### `record_transaction()`: how every payment is saved
-All money movements go through one database function that, in one transaction, inserts the transaction row, posts its ledger entries (if `success`) or stores them (if `held`), and appends its audit lines. If any part fails nothing is kept. Server code calls it through `recordTransaction()` in `lib/core/record.ts`. Step 3 payments use the same call.
+All money movements go through one database function that, in one transaction, inserts the transaction row, posts its ledger entries (if `success`) or stores them (if `held`), and appends its audit lines. If any part fails nothing is kept. Server code calls it through `recordTransaction()` in `backend/lib/core/record.ts`. Step 3 payments use the same call.
 
 ## Step 3: wallet payments (Group 1)
 
@@ -186,7 +186,7 @@ Every payment is **two calls**, so the fee is always seen before the PIN:
 | `cash_out` | customer | agent code, e.g. `A-01811000001` | 1%, minimum Tk 10 | customer −(amount+fee), agent float +amount, `SYS-FEE` +fee |
 | `merchant_pay` | customer | shop code, e.g. `M-01911000001` | free | customer −amount, shop's unsettled takings `MU-` +amount |
 
-Fees live in `lib/wallet/fees.ts` (one place). Amounts are whole taka, Tk 1 to Tk 10,00,000.
+Fees live in `backend/lib/wallet/fees.ts` (one place). Amounts are whole taka, Tk 1 to Tk 10,00,000.
 
 ### `POST /api/v1/payments/quote`
 ```json
@@ -234,7 +234,7 @@ One transaction, its **ledger lines** (`total_debit`, `total_credit`, `balanced`
 
 ## Step 4: fraud rules and holds (Group 1)
 
-Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()`, last replaced in `g1_amount_spike.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are decided too (decision D6).
+Every customer payment (`send`, `merchant_pay`, `cash_out`) runs through the wallet rules **inside the database, in the same step that records it**, under a per-wallet lock (`wallet_payment()`, last replaced in `g1_amount_spike.sql`). Two payments sent at the same moment cannot both slip under a limit. Agent cash-in is not checked. Thresholds live in `backend/lib/wallet/rules.ts`. The send limits (Tk 25,000 a day, Tk 3,00,000 a month) are set by the PM; the other thresholds are decided too (decision D6).
 
 | Rule | Applies to | Condition | Action | Confirm returns | Audit |
 |---|---|---|---|---|---|
@@ -264,7 +264,7 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 1. creates the test people from step 2 and their agents' float, dated the day before the history;
 2. replays **21 days ending yesterday** in time order through `wallet_payment()`, the same function the API uses, so the real rules decide every row (sends on app and web, shop payments, cash-in and cash-out at agents, some refused for balance);
 3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), Group 2's settlements (the evening job on about 4 nights in 5, three shops pressing Settle now, one refused with nothing to settle, plus extra QR payments every day), one cash-out larger than the balance;
-   Groups 3 + 4 (`scripts/seed/store.ts`, `bazar.ts`, through `scripts/seed/orders.ts`): Store orders (12-15 a day) and Bazar orders (7-10 a day) placed, paid on Test MFS (some declined or short → `amount_mismatch`, some never paid and cancelled), captured, packed, sent and delivered (Bazar: the seller packs and sends, the buyer confirms, escrow released), a few refunded before or after delivery or cancelled; planted `checkout_velocity` holds (one released, one left on the holds desk) and `high_cod` holds on the cane armchair (released or rejected by the ops desk). Seed only: the stock starts 300 higher so 21 days of orders do not sell out (the gur and the mosquito net keep their Postman values);
+   Groups 3 + 4 (`backend/scripts/seed/store.ts`, `bazar.ts`, through `backend/scripts/seed/orders.ts`): Store orders (12-15 a day) and Bazar orders (7-10 a day) placed, paid on Test MFS (some declined or short → `amount_mismatch`, some never paid and cancelled), captured, packed, sent and delivered (Bazar: the seller packs and sends, the buyer confirms, escrow released), a few refunded before or after delivery or cancelled; planted `checkout_velocity` holds (one released, one left on the holds desk) and `high_cod` holds on the cane armchair (released or rejected by the ops desk). Seed only: the stock starts 300 higher so 21 days of orders do not sell out (the gur and the mosquito net keep their Postman values);
 4. the ops desk releases the two oldest holds and rejects the third; the rest stay on the holds page.
 
 A fixed random seed (`mulberry32(20261129)`) means every reset gives the same rows and the same transaction ids. Without `--reset` it only says what it would do. Postman test users disappear in a reset; run folder 1 again afterwards.
@@ -283,7 +283,7 @@ One CSV for the whole site, one row per transaction (agents' opening float left 
 - Anyone else gets `401` (signed out, no key) or `403` (wrong key, or signed in but not the ops desk).
 - `EXPORT_KEY` is a random string of at least 24 characters in `.env.local` and on Vercel. Without it, only the ops desk session works. A Google Sheet reads the file with `=IMPORTDATA("https://<site>/export/transactions.csv?key=<EXPORT_KEY>")`; Looker Studio connects to the Sheet. Keep the key out of the repository and out of anything you hand in.
 - `occurred_at` is ISO 8601 in Bangladesh time (`+06:00`). `rule_name` stays on a released (`success`) or rejected (`failed`) hold.
-- `npm run export` writes the same three files into `exports/` (not committed) and writes an `export_written` audit line. Each group filters the file to its own `product_line` before handing it in.
+- `npm run export` writes the same three files into `backend/exports/` (not committed) and writes an `export_written` audit line. Each group filters the file to its own `product_line` before handing it in.
 
 ## Step 6: ops desk reads (core)
 
@@ -329,7 +329,7 @@ Customers already pay shops through step 3 (`type: "merchant_pay"`, `to: "M-0191
 | `POST /api/v1/ops/settle-all` | — | Ops desk only. Settles every shop with unsettled takings, in full: `{ shops, total, fees, settled: [{ merchant_code, txn_id, amount, fee, net }] }` |
 | `GET /api/cron/settle` | — | The evening job (21:30 Bangladesh time, `vercel.json`). Same as settle-all, run by Vercel Cron with `Authorization: Bearer <CRON_SECRET>`; anyone else gets `401` |
 
-**Settlement posting** (`settle_merchant()` in `g2_settlement.sql`, one database step under a per-shop lock): debit `MU-<shop>` amount · credit `MS-<shop>` amount − fee · credit `SYS-FEE` fee. The fee is **1% of the amount, rounded to the taka** (Tk 3,460 → Tk 35; `lib/merchant/fees.ts`, decision D3). A fee that rounds to Tk 0 posts no `SYS-FEE` line. The row is `product_line: merchant`, `txn_type: settlement`, `fee_tk` = the fee, so the export's fee revenue includes it. Audit: `settlement_posted` (who, amount, fee, net), or `settlement_refused` when there is nothing to settle (no transaction row). Settlement can only move money between a shop's own two accounts.
+**Settlement posting** (`settle_merchant()` in `g2_settlement.sql`, one database step under a per-shop lock): debit `MU-<shop>` amount · credit `MS-<shop>` amount − fee · credit `SYS-FEE` fee. The fee is **1% of the amount, rounded to the taka** (Tk 3,460 → Tk 35; `backend/lib/merchant/fees.ts`, decision D3). A fee that rounds to Tk 0 posts no `SYS-FEE` line. The row is `product_line: merchant`, `txn_type: settlement`, `fee_tk` = the fee, so the export's fee revenue includes it. Audit: `settlement_posted` (who, amount, fee, net), or `settlement_refused` when there is nothing to settle (no transaction row). Settlement can only move money between a shop's own two accounts.
 
 `GET /api/v1/balance` for a merchant returns both accounts (`MU-` unsettled, `MS-` settled). `GET /api/v1/fees` now has `products.merchant` with the settlement fee.
 
@@ -359,7 +359,7 @@ All bag changes go through `bag_set()` in the database under a per-shopper lock,
 
 ## Step 9: checkout and Test MFS (Groups 3 + 4, part 2)
 
-Customers only. **The server prices every order from the database**; the client only says which bag, how to pay, where to deliver. Charges (`lib/shop/fees.ts`, decisions D4 and D5): delivery **Tk 60 in Dhaka, Tk 120 elsewhere**; cash-on-delivery charge **Tk 20**; Bazar commission **5%** of the item total, recorded on the order and taken from the seller at release (part 4). `GET /api/v1/fees` shows them under `shop_and_bazar`.
+Customers only. **The server prices every order from the database**; the client only says which bag, how to pay, where to deliver. Charges (`backend/lib/shop/fees.ts`, decisions D4 and D5): delivery **Tk 60 in Dhaka, Tk 120 elsewhere**; cash-on-delivery charge **Tk 20**; Bazar commission **5%** of the item total, recorded on the order and taken from the seller at release (part 4). `GET /api/v1/fees` shows them under `shop_and_bazar`.
 
 | Method and path | Body | Returns |
 |---|---|---|
@@ -428,7 +428,7 @@ Sellers only (`01611000001`–`01611000004`, PIN `1234`); everyone else `403`. A
 
 ## Step 12: shop rules (Groups 3 + 4, part 5)
 
-Thresholds live in `lib/shop/rules.ts` (decision D6); the database applies them in the same step that records the order or the payment. `GET /api/v1/fees` lists them under `shop_and_bazar.rules`.
+Thresholds live in `backend/lib/shop/rules.ts` (decision D6); the database applies them in the same step that records the order or the payment. `GET /api/v1/fees` lists them under `shop_and_bazar.rules`.
 
 | Rule | Applies to | Condition | Action | Where you see it |
 |---|---|---|---|---|
@@ -463,7 +463,7 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 ## Testing with Postman
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
-2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
+2. Postman → **Import** → `backend/postman/hatbazar.postman_collection.json`.
 3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Test MFS**, **10. Order states, cancel and refund**, **11. Seller desk and listings**, **12. Shop rules**, **13. Reconciliation**), or use **Run collection**. Folder 12 uses customer `01711000003`, so its six payment attempts do not hold folder 9's checkouts. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
@@ -472,52 +472,52 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 
 | File | Role |
 |---|---|
-| `app/api/v1/health/route.ts` | Health check |
-| `app/api/v1/auth/*/route.ts`, `app/api/v1/me/route.ts` | Auth endpoints |
-| `lib/core/auth.ts` | Register, PIN step, code step, logout |
-| `lib/core/session.ts` | Encrypted session cookie, device id |
-| `lib/core/http.ts` | `handle()`, `ok()`, `readJson()`, error shape |
-| `lib/core/schemas.ts` | Request validation (zod) |
-| `lib/core/crypto.ts`, `lib/core/kyc.ts` | Hashing and mock e-KYC (unit-tested) |
-| `lib/core/audit.ts` | Audit log writer |
-| `supabase/migrations/*_core_auth.sql` | `register_user()`, `ledger_totals()` |
-| `app/api/v1/admin/*/route.ts`, `lib/core/admin.ts` | Admin endpoints |
-| `lib/core/users.ts`, `lib/core/record.ts` | Create users, issue float, record transactions (shared with the seed script) |
-| `scripts/seed/basics.ts` | `npm run seed:basics` |
-| `app/api/v1/payments/*`, `lib/wallet/payments.ts` | Quote and confirm (Group 1) |
-| `lib/wallet/fees.ts`, `lib/wallet/postings.ts` | Fees, ledger entries, export fields per payment type (unit-tested) |
-| `app/api/v1/balance`, `/history`, `/txn/[id]`, `lib/core/ledger-read.ts` | Balance, history, transaction detail |
-| `lib/core/mock-mfs.ts` | Mock payment service |
-| `app/api/v1/fees/route.ts` | Public fees, limits and rules |
-| `lib/core/log.ts` | Safe server logging: error name, code, message only (never request bodies or database row contents) |
-| `supabase/migrations/*_g1_payment_quotes.sql` | `payment_quotes`, `claim_quote()` |
-| `supabase/migrations/*_g1_lookup_gate.sql` | `lookup_attempts`, `lookup_gate()` |
-| `lib/wallet/rules.ts` | Fraud-rule thresholds (one place) |
-| `app/api/v1/ops/holds/*`, `lib/core/holds.ts` | Hold review for the ops desk |
-| `supabase/migrations/*_g1_amount_spike.sql` | Rule 4 `amount_spike` (re-creates `wallet_payment()`) |
-| `supabase/migrations/*_g1_wallet_rules.sql` | `wallet_payment()` (rules + posting), `release_hold()`, `reject_hold()`, `dhaka_day_start()`, `dhaka_month_start()` |
-| `supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
-| `supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
-| `supabase/migrations/*_core_seed_support.sql` | Seed-only `created_at` in `record_transaction()` and `wallet_payment()`, `seed_reset()` |
-| `scripts/seed/index.ts`, `scripts/seed/people.ts`, `scripts/seed/wallet.ts` | `npm run seed -- --reset`: people, 21 days of history, Group 1's planted scenarios |
-| `lib/core/export.ts`, `lib/core/export-access.ts`, `app/export/[file]/route.ts`, `scripts/export.ts` | Export rows, dictionary, access check, `/export/*`, `npm run export` |
-| `app/api/v1/ops/{transactions,audit,kyc,trial-balance}/route.ts`, `lib/core/ops.ts` | Ops desk reads (step 6) |
-| `app/api/v1/merchant/{today,qr,settle}/route.ts`, `lib/merchant/desk.ts` | Merchant desk (step 7, Group 2) |
-| `lib/merchant/settlement.ts`, `app/api/v1/ops/settle-all`, `app/api/cron/settle`, `vercel.json` | Settle one shop, all shops, the evening job |
-| `lib/merchant/fees.ts`, `lib/merchant/qr.ts` | Settlement fee, QR link and SVG (unit-tested) |
-| `supabase/migrations/*_g2_settlement.sql` | `settle_merchant()` |
-| `scripts/seed/merchant.ts` | Group 2's seed scenarios (QR payments, settlements) |
-| `scripts/seed/store.ts`, `scripts/seed/bazar.ts`, `scripts/seed/orders.ts` | Groups 3-4's seed scenarios (orders through checkout, payment, delivery, refunds, shop rules) |
-| `supabase/migrations/*_g3_catalogue_bag.sql` | `products`, `cart_items`, `bag_set()`; `seed_reset()` also empties them |
-| `lib/shop/catalogue.ts`, `lib/shop/bag.ts`, `app/api/v1/catalogue/*`, `app/api/v1/bag/*` | Catalogue and bag (step 8, Groups 3 + 4) |
-| `scripts/seed/catalogue.ts` | The fictional catalogue (REFERENCE.md 2.6) |
-| `supabase/migrations/*_g3_checkout.sql` | `orders`, `order_items`, `order_events`, `payments`, `place_order()`, `capture_payment()` |
-| `lib/shop/fees.ts` | Delivery, COD charge, Bazar commission (one place) |
-| `lib/shop/checkout.ts`, `lib/shop/orders.ts`, `app/api/v1/checkout`, `app/api/v1/orders/*` | Checkout, orders, capture (step 9) |
-| `lib/shop/mock-pay.ts`, `app/api/mock-mfs/payments/*` | Test MFS, the mock MFS provider (test switch) |
-| `supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
-| `lib/shop/fulfilment.ts`, `app/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
-| `supabase/migrations/*_g4_seller_listings.sql`, `lib/bazar/seller.ts`, `app/api/v1/seller/*` | Seller desk and listings (step 11) |
-| `supabase/migrations/*_core_reconciliation.sql`, `app/api/v1/ops/reconciliation` | Reconciliation, ten checks (step 13) |
-| `supabase/migrations/*_g3_shop_rules.sql`, `lib/shop/rules.ts` | `high_cod`, `checkout_velocity`; release/reject move the order (step 12) |
-| `lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `lib/core/http.ts` | Query-string filters, checked like request bodies |
+| `app/(backend)/api/v1/health/route.ts` | Health check |
+| `app/(backend)/api/v1/auth/*/route.ts`, `app/(backend)/api/v1/me/route.ts` | Auth endpoints |
+| `backend/lib/core/auth.ts` | Register, PIN step, code step, logout |
+| `backend/lib/core/session.ts` | Encrypted session cookie, device id |
+| `backend/lib/core/http.ts` | `handle()`, `ok()`, `readJson()`, error shape |
+| `backend/lib/core/schemas.ts` | Request validation (zod) |
+| `backend/lib/core/crypto.ts`, `backend/lib/core/kyc.ts` | Hashing and mock e-KYC (unit-tested) |
+| `backend/lib/core/audit.ts` | Audit log writer |
+| `backend/supabase/migrations/*_core_auth.sql` | `register_user()`, `ledger_totals()` |
+| `app/(backend)/api/v1/admin/*/route.ts`, `backend/lib/core/admin.ts` | Admin endpoints |
+| `backend/lib/core/users.ts`, `backend/lib/core/record.ts` | Create users, issue float, record transactions (shared with the seed script) |
+| `backend/scripts/seed/basics.ts` | `npm run seed:basics` |
+| `app/(backend)/api/v1/payments/*`, `backend/lib/wallet/payments.ts` | Quote and confirm (Group 1) |
+| `backend/lib/wallet/fees.ts`, `backend/lib/wallet/postings.ts` | Fees, ledger entries, export fields per payment type (unit-tested) |
+| `app/(backend)/api/v1/balance`, `/history`, `/txn/[id]`, `backend/lib/core/ledger-read.ts` | Balance, history, transaction detail |
+| `backend/lib/core/mock-mfs.ts` | Mock payment service |
+| `app/(backend)/api/v1/fees/route.ts` | Public fees, limits and rules |
+| `backend/lib/core/log.ts` | Safe server logging: error name, code, message only (never request bodies or database row contents) |
+| `backend/supabase/migrations/*_g1_payment_quotes.sql` | `payment_quotes`, `claim_quote()` |
+| `backend/supabase/migrations/*_g1_lookup_gate.sql` | `lookup_attempts`, `lookup_gate()` |
+| `backend/lib/wallet/rules.ts` | Fraud-rule thresholds (one place) |
+| `app/(backend)/api/v1/ops/holds/*`, `backend/lib/core/holds.ts` | Hold review for the ops desk |
+| `backend/supabase/migrations/*_g1_amount_spike.sql` | Rule 4 `amount_spike` (re-creates `wallet_payment()`) |
+| `backend/supabase/migrations/*_g1_wallet_rules.sql` | `wallet_payment()` (rules + posting), `release_hold()`, `reject_hold()`, `dhaka_day_start()`, `dhaka_month_start()` |
+| `backend/supabase/migrations/*_core_record_transaction.sql` | `record_transaction()` |
+| `backend/supabase/migrations/*_core_auth_hardening.sql` | `otp_issue()`, `otp_attempt()`, `pin_gate()`, `pin_ok()`, `login_failures` table |
+| `backend/supabase/migrations/*_core_seed_support.sql` | Seed-only `created_at` in `record_transaction()` and `wallet_payment()`, `seed_reset()` |
+| `backend/scripts/seed/index.ts`, `backend/scripts/seed/people.ts`, `backend/scripts/seed/wallet.ts` | `npm run seed -- --reset`: people, 21 days of history, Group 1's planted scenarios |
+| `backend/lib/core/export.ts`, `backend/lib/core/export-access.ts`, `app/(backend)/export/[file]/route.ts`, `backend/scripts/export.ts` | Export rows, dictionary, access check, `/export/*`, `npm run export` |
+| `app/(backend)/api/v1/ops/{transactions,audit,kyc,trial-balance}/route.ts`, `backend/lib/core/ops.ts` | Ops desk reads (step 6) |
+| `app/(backend)/api/v1/merchant/{today,qr,settle}/route.ts`, `backend/lib/merchant/desk.ts` | Merchant desk (step 7, Group 2) |
+| `backend/lib/merchant/settlement.ts`, `app/(backend)/api/v1/ops/settle-all`, `app/(backend)/api/cron/settle`, `vercel.json` | Settle one shop, all shops, the evening job |
+| `backend/lib/merchant/fees.ts`, `backend/lib/merchant/qr.ts` | Settlement fee, QR link and SVG (unit-tested) |
+| `backend/supabase/migrations/*_g2_settlement.sql` | `settle_merchant()` |
+| `backend/scripts/seed/merchant.ts` | Group 2's seed scenarios (QR payments, settlements) |
+| `backend/scripts/seed/store.ts`, `backend/scripts/seed/bazar.ts`, `backend/scripts/seed/orders.ts` | Groups 3-4's seed scenarios (orders through checkout, payment, delivery, refunds, shop rules) |
+| `backend/supabase/migrations/*_g3_catalogue_bag.sql` | `products`, `cart_items`, `bag_set()`; `seed_reset()` also empties them |
+| `backend/lib/shop/catalogue.ts`, `backend/lib/shop/bag.ts`, `app/(backend)/api/v1/catalogue/*`, `app/(backend)/api/v1/bag/*` | Catalogue and bag (step 8, Groups 3 + 4) |
+| `backend/scripts/seed/catalogue.ts` | The fictional catalogue (REFERENCE.md 2.6) |
+| `backend/supabase/migrations/*_g3_checkout.sql` | `orders`, `order_items`, `order_events`, `payments`, `place_order()`, `capture_payment()` |
+| `backend/lib/shop/fees.ts` | Delivery, COD charge, Bazar commission (one place) |
+| `backend/lib/shop/checkout.ts`, `backend/lib/shop/orders.ts`, `app/(backend)/api/v1/checkout`, `app/(backend)/api/v1/orders/*` | Checkout, orders, capture (step 9) |
+| `backend/lib/shop/mock-pay.ts`, `app/(backend)/api/mock-mfs/payments/*` | Test MFS, the mock MFS provider (test switch) |
+| `backend/supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
+| `backend/lib/shop/fulfilment.ts`, `app/(backend)/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/(backend)/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
+| `backend/supabase/migrations/*_g4_seller_listings.sql`, `backend/lib/bazar/seller.ts`, `app/(backend)/api/v1/seller/*` | Seller desk and listings (step 11) |
+| `backend/supabase/migrations/*_core_reconciliation.sql`, `app/(backend)/api/v1/ops/reconciliation` | Reconciliation, ten checks (step 13) |
+| `backend/supabase/migrations/*_g3_shop_rules.sql`, `backend/lib/shop/rules.ts` | `high_cod`, `checkout_velocity`; release/reject move the order (step 12) |
+| `backend/lib/core/schemas.ts` (`ops*Query`), `readQuery()` in `backend/lib/core/http.ts` | Query-string filters, checked like request bodies |

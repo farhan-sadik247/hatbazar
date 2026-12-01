@@ -28,7 +28,7 @@ git clone https://github.com/farhan-sadik247/hatbazar.git
 cd hatbazar
 npm install
 cp .env.example .env.local      # fill in the four values below (Supabase → Project Settings → API)
-npm run db:push                 # core team only: applies supabase/migrations to the cloud project
+npm run db:push                 # core team only: applies backend/supabase/migrations to the cloud project
 npm run seed -- --reset         # core team only: WIPES data, then test accounts + 21 days of history
 npm run dev                     # http://localhost:3000
 ```
@@ -68,7 +68,7 @@ Mock payment page for Store and Bazar ("Test MFS"): test MFS number `01700000000
 
 ```bash
 npm run seed -- --reset   # WIPES data; replays 21 days through the real rules (fixed random seed)
-npm run export            # writes exports/transactions.csv + the data dictionary
+npm run export            # writes backend/exports/transactions.csv + the data dictionary
 npm test          # fees, rules, ledger, login, orders
 ```
 
@@ -81,7 +81,7 @@ npm test          # fees, rules, ledger, login, orders
 
 ## Test the API with Postman
 
-The backend is a JSON API under `/api/v1`. With `npm run dev` running, import [`postman/hatbazar.postman_collection.json`](postman/hatbazar.postman_collection.json) into Postman and run it in order. Endpoints and error codes: [`docs/API.md`](docs/API.md).
+The backend is a JSON API under `/api/v1`. With `npm run dev` running, import [`backend/postman/hatbazar.postman_collection.json`](backend/postman/hatbazar.postman_collection.json) into Postman and run it in order. Endpoints and error codes: [`docs/API.md`](docs/API.md).
 
 ## Try each product in five minutes
 
@@ -89,6 +89,24 @@ The backend is a JSON API under `/api/v1`. With `npm run dev` running, import [`
 - **Group 2:** sign in as merchant `01911000001` to see the QR; in another browser pay `M-01911000001` as a customer; settle. More in [`docs/group-2-merchant-qr/README.md`](docs/group-2-merchant-qr/README.md).
 - **Group 3:** add tea and honey at `/store`, pay by MFS, see the order become paid after the server check. More in [`docs/group-3-4-store-bazar/README.md`](docs/group-3-4-store-bazar/README.md).
 - **Group 4:** buy a saree at `/bazar`, watch the seller's held funds, confirm delivery to release escrow. Same file.
+
+## Where to edit
+
+The repo has two halves: everything backend is in **`backend/`** and **`app/(backend)/`**, everything frontend in **`frontend/`** and **`app/(frontend)/`**. Only config files, `docs/`, `public/` and the shared `app/layout.tsx` stay at the root. Folders in brackets, like `(backend)`, are Next.js route groups: they organise files and are **not part of the URL** (`app/(backend)/api/v1/fees/route.ts` still serves `/api/v1/fees`).
+
+| You are working on | Edit here | Never here |
+|---|---|---|
+| An API endpoint | `app/(backend)/api/v1/<area>/…/route.ts` (keep it thin) | `app/(frontend)/` |
+| Business rules, ledger, DB calls | `backend/lib/<core\|wallet\|merchant\|shop\|bazar>/` | `frontend/` |
+| A database change | a new file in `backend/supabase/migrations/` (never edit an applied one) | |
+| Seed data / export | `backend/scripts/` | |
+| Tests | `backend/tests/<area>/` | |
+| Postman | `backend/postman/hatbazar.postman_collection.json` | |
+| A page (screen) | `app/(frontend)/<route>/page.tsx` | `app/(backend)/`, `backend/` |
+| A shared component or browser helper | `frontend/components/`, `frontend/lib/` | `backend/` |
+| The UI design reference | `frontend/design/hatbazar-ui-design.html` | |
+
+Your group's folders and reviewers: [`docs/WORKFLOW.md`](docs/WORKFLOW.md) §1. Full tree: [`docs/STACK.md`](docs/STACK.md) §2.
 
 ## For the team
 
@@ -99,7 +117,7 @@ The backend is a JSON API under `/api/v1`. With `npm run dev` running, import [`
 | [`docs/GIT_GUIDE.md`](docs/GIT_GUIDE.md) | Step-by-step git commands: branch, commit, push, pull request, conflicts, undo |
 | [`AGENTS.md`](AGENTS.md) | Hard rules for anyone (or any AI tool) writing code |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Naming, money, definition of done |
-| [`docs/DESIGN.md`](docs/DESIGN.md) + [`design/hatbazar-ui-design.html`](design/hatbazar-ui-design.html) | How every screen looks and reads |
+| [`docs/DESIGN.md`](docs/DESIGN.md) + [`frontend/design/hatbazar-ui-design.html`](frontend/design/hatbazar-ui-design.html) | How every screen looks and reads |
 | [`docs/REFERENCE.md`](docs/REFERENCE.md) | What the instructor's demo build does, and the earlier prototype's rules and postings to reuse for Groups 2–4 |
 | [`docs/API.md`](docs/API.md) | The JSON API: conventions, error shape, every endpoint, Postman |
 | [`docs/STACK.md`](docs/STACK.md) | Next.js + Supabase, repo layout, auth, ledger, export |

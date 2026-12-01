@@ -17,7 +17,7 @@ Mock e-KYC: NID of 10, 13 or 17 digits. Ends in `00` → partial match, **basic*
 
 ## 2. Fraud rules (the brief's three, plus a monthly send limit)
 
-Thresholds are decided (D6, 2026-11-30); change them only through `lib/wallet/rules.ts` and this table.
+Thresholds are decided (D6, 2026-11-30); change them only through `backend/lib/wallet/rules.ts` and this table.
 
 | Rule | Applies to | Condition | Action | Audit line |
 |---|---|---|---|---|

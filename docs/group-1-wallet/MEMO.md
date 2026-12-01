@@ -13,7 +13,7 @@ _Example shape:_ "Raise the cash-out fee at agents in Dhaka from 1% to 1.25%, mi
 Name the chart and the figure: _"Dashboard view 4, fee revenue by product: cash-out earned Tk ___ from ___ transactions between ___ and ___, ___% of all fee revenue, while agent commission at 0.4% cost Tk ___."_
 
 ### What changes
-The exact row in the fee table, limit or rule, before → after. _"`lib/config.ts`: cash_out percent 1 → 1.25."_
+The exact row in the fee table, limit or rule, before → after. _"`backend/lib/config.ts`: cash_out percent 1 → 1.25."_
 
 ### What we expect from the next 300 rows
 A testable prediction: _"Cash-out count falls by no more than 10%; fee revenue from cash-out rises by about 20%."_
@@ -31,7 +31,7 @@ A testable prediction: _"Cash-out count falls by no more than 10%; fee revenue f
 
 ## Ideas the data may support
 
-- **`amount_spike` as the automated rule** (already built, `g1_amount_spike.sql`). It learns each wallet's normal size instead of using one fixed limit: hold a payment of Tk 5,000 or more that is over 3× the wallet's average in the last 7 days (needs 3+ payments). For the memo, take one `amount_spike` row from the export and its `hold_placed` audit line (Ops → Audit, `?rule=amount_spike`), whose detail reads, in the seeded data, `Tk 12000 is 12.0x this wallet's 7-day average of Tk 997 (10 payments)`. The human step: if most spike holds are released as genuine, raise the multiple from 3 to 4 in `lib/wallet/rules.ts`.
+- **`amount_spike` as the automated rule** (already built, `g1_amount_spike.sql`). It learns each wallet's normal size instead of using one fixed limit: hold a payment of Tk 5,000 or more that is over 3× the wallet's average in the last 7 days (needs 3+ payments). For the memo, take one `amount_spike` row from the export and its `hold_placed` audit line (Ops → Audit, `?rule=amount_spike`), whose detail reads, in the seeded data, `Tk 12000 is 12.0x this wallet's 7-day average of Tk 997 (10 payments)`. The human step: if most spike holds are released as genuine, raise the multiple from 3 to 4 in `backend/lib/wallet/rules.ts`.
 
 - Fee change on cash-out or send (fee revenue vs volume by city).
 - Daily send limit for basic tier (refusals by `daily_send_limit` on basic wallets).

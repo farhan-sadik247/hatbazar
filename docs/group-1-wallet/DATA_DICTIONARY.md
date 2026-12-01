@@ -25,7 +25,7 @@ The whole site writes **one** `transactions.csv` (columns listed in `../STACK.md
 
 Never in the file: names, phone numbers, device ids, PIN, code, NID.
 
-## Seed script requirements (`scripts/seed.ts`)
+## Seed script requirements (`backend/scripts/seed.ts`)
 
 - At least **300 rows** after seeding, topped up by live demo transactions.
 - At least **14 dates** (the script replays 21 days), **3+ cities**, all four channels.

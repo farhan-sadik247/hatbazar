@@ -31,7 +31,7 @@ These eight rules come from the brief and are enforced in code, not just in docu
 
 | # | Rule | How it is enforced |
 |---|---|---|
-| 1 | **Test money only** | No real provider is called; the payment services are mocks (`lib/core/mock-mfs.ts`, Test MFS) |
+| 1 | **Test money only** | No real provider is called; the payment services are mocks (`backend/lib/core/mock-mfs.ts`, Test MFS) |
 | 2 | **Balances change only through the ledger, never below zero** | Balances are never stored; they are computed from `ledger_entries`. Every posting goes through one database function, `post_transaction()`, which refuses an unbalanced posting or one that would take a no-negative account below zero |
 | 3 | **A shop order is paid only after the server validates the payment** | `capture_payment()` looks the payment up itself and checks the approved amount equals the order total. The buyer's "I paid" is never trusted |
 | 4 | **PIN and one-time code never stored in plain text, logged or exported** | PIN: scrypt hash with a salt. Code: SHA-256 hash only, deleted on use. Logs keep only error name, code and message; the export reads only the `transactions` table |
@@ -173,15 +173,15 @@ All values are decided (§13) and each lives in one config file, so a change is 
 
 | Item | Value | Paid by | File |
 |---|---|---|---|
-| Send money | Tk 5 flat | Sender | `lib/wallet/fees.ts` |
-| Cash-out | 1% of the amount, minimum Tk 10 | Customer | `lib/wallet/fees.ts` |
-| Pay a shop, cash-in | Free | — | `lib/wallet/fees.ts` |
-| Daily send limit | Tk 25,000 (basic tier Tk 5,000) | — | `lib/wallet/rules.ts` |
-| Monthly send limit | Tk 3,00,000 | — | `lib/wallet/rules.ts` |
-| Merchant settlement | 1% of the amount settled, rounded to the taka | Shop | `lib/merchant/fees.ts` |
-| Delivery | Tk 60 Dhaka, Tk 120 other cities | Buyer | `lib/shop/fees.ts` |
-| Cash-on-delivery charge | Tk 20 | Buyer | `lib/shop/fees.ts` |
-| Bazar commission | 5% of the item total | Seller, at release | `lib/shop/fees.ts` |
+| Send money | Tk 5 flat | Sender | `backend/lib/wallet/fees.ts` |
+| Cash-out | 1% of the amount, minimum Tk 10 | Customer | `backend/lib/wallet/fees.ts` |
+| Pay a shop, cash-in | Free | — | `backend/lib/wallet/fees.ts` |
+| Daily send limit | Tk 25,000 (basic tier Tk 5,000) | — | `backend/lib/wallet/rules.ts` |
+| Monthly send limit | Tk 3,00,000 | — | `backend/lib/wallet/rules.ts` |
+| Merchant settlement | 1% of the amount settled, rounded to the taka | Shop | `backend/lib/merchant/fees.ts` |
+| Delivery | Tk 60 Dhaka, Tk 120 other cities | Buyer | `backend/lib/shop/fees.ts` |
+| Cash-on-delivery charge | Tk 20 | Buyer | `backend/lib/shop/fees.ts` |
+| Bazar commission | 5% of the item total | Seller, at release | `backend/lib/shop/fees.ts` |
 | Agent commission (unit economics only) | 0.4% of each cash-out | Hatbazar | `PRODUCT.md` |
 
 All fees go to Hatbazar's fee income account, `SYS-FEE`.
@@ -218,7 +218,7 @@ Eight named rules. **Refuse** = recorded as `failed`, nothing moves. **Hold** = 
 | Application | **Next.js 16** (App Router, Route Handlers), **TypeScript** |
 | API | JSON over HTTPS under `/api/v1/`; one response and error shape (`{ "error": { "code", "message", "fields" } }`) |
 | Validation | **zod** on every body and query string; unknown fields are refused, not ignored |
-| Database | **Supabase Postgres** (cloud), schema changed only through SQL migrations (`supabase/migrations/`, 18 files) |
+| Database | **Supabase Postgres** (cloud), schema changed only through SQL migrations (`backend/supabase/migrations/`, 18 files) |
 | Business rules for money | **Postgres functions** (PL/pgSQL), called through Supabase RPC |
 | Sessions | **iron-session**: encrypted, httpOnly, `SameSite=Lax` cookie, 8 hours |
 | Hashing | Node `crypto.scrypt` (PIN), SHA-256 (codes, NID fingerprint, keys) |
@@ -230,10 +230,10 @@ Eight named rules. **Refuse** = recorded as `failed`, nothing moves. **Hold** = 
 ```mermaid
 flowchart TD
     C["Client<br/>Postman / phone / browser"]
-    subgraph APP["Next.js Route Handler: app/api/v1/.../route.ts"]
+    subgraph APP["Next.js Route Handler: app/(backend)/api/v1/.../route.ts"]
         A1["1. requireRole()<br/>who you are (iron-session cookie)"]
         A2["2. readJson / readQuery (zod)<br/>is the input valid?"]
-        A3["3. lib/&lt;product&gt;/...<br/>build the request, never trust client amounts"]
+        A3["3. backend/lib/&lt;product&gt;/...<br/>build the request, never trust client amounts"]
         A1 --> A2 --> A3
     end
     subgraph DB["Supabase Postgres: one database transaction, all or nothing"]
@@ -258,9 +258,9 @@ flowchart TD
 
 - **The server decides; the client only asks.** Prices, fees, totals and delivery are always worked out on the server from the database. A client can say *which* bag and *how* to pay, never *how much*.
 - **One atomic step per money movement.** Each money flow is one database function that checks, records and posts in a single transaction under a lock. A failure leaves nothing half-done: no "successful" row without its money, no orphan audit line.
-- **One place for each number.** Fees and thresholds live in config files (`lib/*/fees.ts`, `lib/*/rules.ts`) and are passed into the database functions as parameters, so the fees page, the quote and the posting cannot disagree.
+- **One place for each number.** Fees and thresholds live in config files (`backend/lib/*/fees.ts`, `backend/lib/*/rules.ts`) and are passed into the database functions as parameters, so the fees page, the quote and the posting cannot disagree.
 - **Shared code for API and scripts.** The seed and export scripts call the same library functions and database functions as the API, so the seeded history obeys the same rules.
-- **Groups own folders.** `lib/wallet`, `lib/merchant`, `lib/shop`, `lib/bazar`; migrations named `*_core_*`, `*_g1_*` … (`docs/WORKFLOW.md`).
+- **Groups own folders.** `backend/lib/wallet`, `backend/lib/merchant`, `backend/lib/shop`, `backend/lib/bazar`; migrations named `*_core_*`, `*_g1_*` … (`docs/WORKFLOW.md`).
 
 ### 7.4 Security model
 
@@ -280,7 +280,7 @@ flowchart TD
 
 | Mock | Used by | Behaviour |
 |---|---|---|
-| Mock MFS transfer (`lib/core/mock-mfs.ts`) | Wallet payments | Returns a provider reference and the amount approved; the server checks it equals the quote |
+| Mock MFS transfer (`backend/lib/core/mock-mfs.ts`) | Wallet payments | Returns a provider reference and the amount approved; the server checks it equals the quote |
 | **Test MFS** (`payments` table, `/api/mock-mfs/payments/*`) | Store and Bazar checkout | Acts as an outside provider with its own table. Test credentials MFS `01700000000`, PIN `1111`; test switch `normal` / `short` / `decline`. The shop server looks the payment up itself before an order is paid |
 | SMS | Sign-in | The code is returned in `mock_sms` instead of being texted |
 
@@ -679,7 +679,7 @@ git checkout -b <group>/<short-topic>
 | Group 4, Bazar | `g4/` | `g4/seller-payout` |
 | Shared core (login, ledger, export) | `core/` | `core/export-columns` |
 
-Work only inside your group's folders (`lib/wallet`, `lib/merchant`, `lib/shop`, `lib/bazar`, your migrations `*_g1_*` …). Ask the PM before you change anything in `lib/core` or another group's folder.
+Work only inside your group's folders (`backend/lib/wallet`, `backend/lib/merchant`, `backend/lib/shop`, `backend/lib/bazar`, your migrations `*_g1_*` …). Ask the PM before you change anything in `backend/lib/core` or another group's folder.
 
 ### Step 3: Commit your work
 
@@ -749,5 +749,5 @@ If you are unsure, stop and ask the PM before forcing anything. Never use `git p
 | `docs/REFERENCE.md` | Notes from the reference prototype and the build checklist |
 | `docs/DESIGN.md` | Design tokens and components |
 | `docs/group-1-wallet/` … `docs/group-3-4-store-bazar/` | Each group's product brief, data model, controls, data dictionary, memo template and demo script |
-| `postman/hatbazar.postman_collection.json` | The API test collection |
-| `supabase/migrations/` | The database, in order |
+| `backend/postman/hatbazar.postman_collection.json` | The API test collection |
+| `backend/supabase/migrations/` | The database, in order |

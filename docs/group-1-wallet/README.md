@@ -6,12 +6,12 @@ A personal wallet on test money: open a wallet with mock e-KYC, cash in at a Hat
 
 | Area | Path |
 |---|---|
-| Wallet screens: home, send, cash-out, history, profile | `app/(wallet)/` |
-| Agent desk and cash-in | `app/agent/` |
-| Send, cash-in, cash-out and the three wallet rules | `lib/wallet/` |
-| Migrations | `supabase/migrations/*_g1_*.sql` |
-| Seed scenarios | `scripts/seed/wallet.ts` |
-| Tests | `tests/wallet/` |
+| Wallet screens: home, send, cash-out, history, profile | `app/(frontend)/(wallet)/` |
+| Agent desk and cash-in | `app/(frontend)/agent/` |
+| Send, cash-in, cash-out and the three wallet rules | `backend/lib/wallet/` |
+| Migrations | `backend/supabase/migrations/*_g1_*.sql` |
+| Seed scenarios | `backend/scripts/seed/wallet.ts` |
+| Tests | `backend/tests/wallet/` |
 | Docs | `docs/group-1-wallet/` |
 
 Branches: `g1/<topic>` (e.g. `g1/send-money`). Uses the core (login, ledger, audit, ops, export). Group 1 also owns the customer's "Pay a shop" payment (a Group 1 must-have); Group 2 builds the shop's side. See [`WORKFLOW.md`](../WORKFLOW.md).
