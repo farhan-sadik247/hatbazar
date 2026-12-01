@@ -23,7 +23,9 @@ export const GET = handle(async (req: NextRequest, ctx: RouteContext<"/export/[f
   return new Response(body, {
     headers: {
       "Content-Type": FILES[file],
-      "Content-Disposition": `inline; filename="${file}"`,
+      // attachment, not inline: the browser downloads it under its real name, extension included
+      // (inline made some browsers show the file and save it without ".csv"). IMPORTDATA ignores this.
+      "Content-Disposition": `attachment; filename="${file}"`,
       "Cache-Control": "no-store",
     },
   });
