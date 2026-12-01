@@ -4,6 +4,7 @@ import { SiteHeader } from "@/frontend/components/site-header";
 import { SiteFooter } from "@/frontend/components/site-footer";
 import { SessionProvider } from "@/frontend/lib/session";
 import { BottomNav } from "@/frontend/components/bottom-nav";
+import { PwaSetup } from "@/frontend/components/pwa-setup";
 import "./globals.css";
 
 // One family for Bangla and Latin. The wdth axis gives the condensed headings and money.
@@ -22,6 +23,9 @@ export const metadata: Metadata = {
   description:
     "Hatbazar is a fictional wallet, merchant QR, online store and escrow marketplace built for ITS 501. Test money only.",
   applicationName: "Hatbazar",
+  // Home-screen app on iPhone (Android reads app/manifest.ts).
+  appleWebApp: { capable: true, title: "Hatbazar", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -39,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <SessionProvider>
+          <PwaSetup />
           <SiteHeader />
           <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16 pt-8">
             {children}

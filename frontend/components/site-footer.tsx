@@ -11,6 +11,7 @@ const PRODUCTS = [
 ];
 
 const HELP = [
+  { href: "/app", label: "Install the app" },
   { href: "/fees", label: "Fees, limits and rules" },
   { href: "/register", label: "Open a wallet" },
   { href: "/login", label: "Sign in" },

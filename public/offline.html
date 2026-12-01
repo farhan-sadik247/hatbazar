@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b3baa">
+<title>You're offline | Hatbazar</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f1f2f6; color: #15172e;
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 22rem; padding: 2rem 1.5rem; text-align: center; }
+  .mark { width: 64px; height: 64px; margin: 0 auto 1.25rem; }
+  h1 { margin: 0 0 .5rem; font-size: 1.75rem; line-height: 1.1; }
+  p { margin: 0 0 1.5rem; color: #464a63; }
+  button { min-height: 48px; padding: 0 1.25rem; border: 0; border-radius: 12px; background: #2b3baa; color: #fff;
+           font: inherit; font-weight: 600; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #f2b10b; outline-offset: 2px; }
+  small { display: block; margin-top: 1.5rem; color: #6b6f86; }
+</style>
+</head>
+<body>
+<main>
+  <img class="mark" src="/icons/icon-192.png" alt="">
+  <h1>You're offline</h1>
+  <p>Hatbazar shows balances and payments only straight from the server, so it needs a connection. Nothing was sent.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+  <small>Test money only.</small>
+</main>
+</body>
+</html>
