@@ -18,7 +18,7 @@ export function UserMenu() {
 
   if (!me) {
     return (
-      <Link href="/login" className={buttonClass("primary", "sm", "ml-auto text-white")}>
+      <Link href="/login" className={buttonClass("primary", "sm", "ml-auto whitespace-nowrap text-white")}>
         Sign in
       </Link>
     );

@@ -5,7 +5,7 @@ import { UserMenu } from "./user-menu";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-5 px-5">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:gap-5">
         <Link
           href="/"
           aria-label="Hatbazar home"
@@ -17,9 +17,9 @@ export function SiteHeader() {
           >
             হাটবাজার
           </span>
-          <span className="text-[0.95rem] font-semibold text-ink-2">Hatbazar</span>
+          <span className="hidden text-[0.95rem] font-semibold text-ink-2 sm:inline">Hatbazar</span>
         </Link>
-        <span className="rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
+        <span className="whitespace-nowrap rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
           Test money
         </span>
         <UserMenu />
