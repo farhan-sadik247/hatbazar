@@ -13,7 +13,7 @@ Each group is marked on its own product: own demo transaction, own dashboard (`p
 |---|---|---|
 | Store catalogue and checkout | `app/store/` | G3 |
 | Bazar catalogue, seller desk | `app/bazar/`, `app/seller/` | G4 |
-| Shop core: cart, checkout, payment validation, order states, shop rules | `lib/shop/`, `app/orders/`, `app/hatpay/` | G3 + G4 (one reviewer from each) |
+| Shop core: cart, checkout, payment validation, order states, shop rules | `lib/shop/`, `app/orders/`, `app/mock-pay/` | G3 + G4 (one reviewer from each) |
 | Listings, escrow release | `lib/bazar/` | G4 (seller-side developer) |
 | Migrations | `supabase/migrations/*_g3_*`, `*_g4_*` | each group |
 | Seed scenarios | `scripts/seed/store.ts`, `scripts/seed/bazar.ts` | each group |
@@ -21,13 +21,13 @@ Each group is marked on its own product: own demo transaction, own dashboard (`p
 
 Branches: `g3/<topic>`, `g4/<topic>`. See [`WORKFLOW.md`](../WORKFLOW.md).
 
-Mock payment page ("Hatbazar Pay"): test MFS number `01700000000`, PIN `1111`; a test switch approves, returns a different amount, or declines.
+Mock payment page ("Test MFS"): test MFS number `01700000000`, PIN `1111`; a test switch approves, returns a different amount, or declines.
 
 ## Try it in five minutes
 
 **Store (Group 3)**
 1. Sign in as `01711000001`, add tea and honey to the bag, open checkout: items, delivery fee and total show before paying.
-2. Pay by MFS → Hatbazar Pay → approve. The order shows **Paid** only after the server checks the payment id and amount.
+2. Pay by MFS → Test MFS → approve. The order shows **Paid** only after the server checks the payment id and amount.
 3. Try again with "Return a different amount": the order stays unpaid, rule `amount_mismatch`.
 4. Ops desk: move the order Packed → Out for delivery → Delivered; refund one.
 

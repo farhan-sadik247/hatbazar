@@ -165,7 +165,7 @@ Also from the handout: the daily send limit refuses (not holds); the instructor 
 - COD delivered: debit `COD-CLR` total · credit `S-<seller>` (subtotal − commission) · `SYS-FEE` (commission + COD fee) · `MKT-DLV` delivery.
 - Refund before delivery: debit `ESCROW` · credit buyer. After delivery: debit `S-<seller>`, `SYS-FEE`, `MKT-DLV` · credit buyer.
 
-> **Difference to apply:** the prototype paid shop orders from the buyer's Hatbazar wallet (`W-`). This repo's Group 3/4 data model uses **`MFS-CLR`** (money collected by the outside MFS) as the debit side, so the shop works without a Hatbazar wallet. Use `MFS-CLR`; both accounts already exist.
+> **Difference to apply:** the prototype paid shop orders from the buyer's HatPay wallet (`W-`). This repo's Group 3/4 data model uses **`MFS-CLR`** (money collected by the outside MFS) as the debit side, so the shop works without a HatPay wallet. Use `MFS-CLR`; both accounts already exist.
 
 ### 2.4 Order states and who moves them
 
@@ -180,7 +180,7 @@ Also from the handout: the daily send limit refuses (not holds); the instructor 
 
 A Bazar bag may contain only one seller's items ("Your Bazar bag holds items from X; check that bag out first"). Stock is reserved at checkout and returned on cancel/refund/reject.
 
-### 2.5 Mock payment page ("Hatbazar Pay")
+### 2.5 Mock payment page ("Test MFS")
 
 The checkout creates a payment (`PAY…` id) for the order total; the payment page asks for the PIN and has a **test switch**: `normal` approves the full amount, `short` approves **Tk 100 less** (to show `amount_mismatch`), `decline` declines. The browser comes back with only the payment reference; the **server looks up the amount itself** and marks the order paid only if it equals the total ("the thank-you page is not proof"). `checkout_velocity` counted payment attempts (created payments) per account in the window.
 

@@ -51,7 +51,7 @@ export function feeText(type: PaymentType): string {
 export function walletFeeSheet(limits: object, rules: readonly object[]) {
   return {
     group: 1,
-    name: "Hatbazar Wallet",
+    name: "HatPay",
     fees: (Object.keys(FEES) as PaymentType[]).map((type) => {
       const f = FEES[type];
       return {

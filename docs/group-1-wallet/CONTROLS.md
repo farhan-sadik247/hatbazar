@@ -1,4 +1,4 @@
-# Controls: Hatbazar Wallet
+# Controls: HatPay
 
 Owner: risk and QA lead. Worth 15 marks. This file becomes pages 6–8 of the project PDF.
 

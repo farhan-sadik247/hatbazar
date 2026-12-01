@@ -1,4 +1,4 @@
-# Group 1: Hatbazar Wallet
+# Group 1: HatPay
 
 A personal wallet on test money: open a wallet with mock e-KYC, cash in at a Hatbazar Point agent, send money, pay a shop and cash out. It lives inside the one Hatbazar website and installs on a phone as the wallet app. Install, run and test accounts: the [root README](../../README.md).
 

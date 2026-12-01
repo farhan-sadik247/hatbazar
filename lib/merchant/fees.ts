@@ -23,7 +23,7 @@ export function settlementQuote(unsettled: number) {
 export function merchantFeeSheet() {
   return {
     group: 2,
-    name: "Hatbazar Pay by QR",
+    name: "HatPay QR",
     fees: [
       { type: "merchant_pay", label: MERCHANT_FEES.merchant_pay.label, fee: MERCHANT_FEES.merchant_pay.fee, paid_by: "nobody" },
       {

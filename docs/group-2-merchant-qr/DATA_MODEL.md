@@ -1,4 +1,4 @@
-# Data model: Hatbazar Pay by QR
+# Data model: HatPay QR
 
 Owner: back end. Approved by the PM before screens are built. Core tables and `post_transaction()` are in `../STACK.md`.
 

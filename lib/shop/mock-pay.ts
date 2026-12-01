@@ -1,4 +1,4 @@
-// "Hatbazar Pay": the mock MFS payment service for shop checkouts (test money only).
+// "Test MFS": the mock MFS payment service for shop checkouts (test money only).
 // It behaves like an outside provider with its own `payments` table: the shop server creates a
 // payment for the order total; the buyer approves or declines it on the provider (here: a POST,
 // driven from Postman); the shop server then looks the payment up itself before the order is paid.
@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /** Test credentials for the payment page (fictional). */
-export const HATPAY_TEST = { msisdn: "01700000000", pin: "1111" };
+export const MOCK_PAY_TEST = { msisdn: "01700000000", pin: "1111" };
 
 /** How much less the `short` test switch approves, to show amount_mismatch. */
 export const SHORT_BY = 100;

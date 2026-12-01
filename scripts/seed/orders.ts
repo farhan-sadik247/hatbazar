@@ -1,9 +1,9 @@
 // One shop order as a chain of seed events, shared by store.ts (Group 3) and bazar.ts (Group 4).
-// Every step goes through the same database functions as the API (place_order, Hatbazar Pay,
+// Every step goes through the same database functions as the API (place_order, Test MFS,
 // capture_payment, advance_order, cancel_order, refund_order, release_hold / reject_hold), with the
 // step's past time, so the rules (amount_mismatch, checkout_velocity, high_cod) decide for real.
 import { advanceOrderDb, cancelOrderDb, capturePaymentDb, placeOrderDb, refundOrderDb, type OrderRow } from "../../lib/shop/checkout";
-import { createPayment, decidePayment, type PayMode } from "../../lib/shop/hatpay";
+import { createPayment, decidePayment, type PayMode } from "../../lib/shop/mock-pay";
 import type { SeedContext, SeedEvent } from "./index";
 
 export type OrderPlan = {
@@ -61,7 +61,7 @@ export function orderEvents(ctx: SeedContext, plan: OrderPlan): SeedEvent[] {
     count(`${tag} order ${plan.method} ${state.status}`);
   });
 
-  // 2. MFS: pay on Hatbazar Pay and capture (declines and short payments are refused, then paid again).
+  // 2. MFS: pay on Test MFS and capture (declines and short payments are refused, then paid again).
   let m = 1;
   if (plan.method === "mfs" && plan.payments !== "abandon") {
     const modes = plan.payments ?? ["normal"];

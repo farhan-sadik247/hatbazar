@@ -12,8 +12,8 @@ This report describes what Hatbazar is, the rules it keeps, every feature and ho
 
 | Group | Product | What it does | Export `product_line` |
 |---|---|---|---|
-| 1 | **Hatbazar Wallet** | A mobile wallet: cash-in and cash-out at agents, send money, pay shops | `wallet` |
-| 2 | **Hatbazar Pay by QR** | Shops take wallet payments by QR code and settle their takings | `merchant` |
+| 1 | **HatPay** | A mobile wallet: cash-in and cash-out at agents, send money, pay shops | `wallet` |
+| 2 | **HatPay QR** | Shops take wallet payments by QR code and settle their takings | `merchant` |
 | 3 | **Hatbazar Store** | An online shop selling Hatbazar's own goods, paid by MFS or cash on delivery | `shop` |
 | 4 | **Hatbazar Bazar** | A marketplace where independent sellers list goods; the buyer's money waits in escrow until delivery | `market` |
 
@@ -31,7 +31,7 @@ These eight rules come from the brief and are enforced in code, not just in docu
 
 | # | Rule | How it is enforced |
 |---|---|---|
-| 1 | **Test money only** | No real provider is called; the payment services are mocks (`lib/core/mock-mfs.ts`, Hatbazar Pay) |
+| 1 | **Test money only** | No real provider is called; the payment services are mocks (`lib/core/mock-mfs.ts`, Test MFS) |
 | 2 | **Balances change only through the ledger, never below zero** | Balances are never stored; they are computed from `ledger_entries`. Every posting goes through one database function, `post_transaction()`, which refuses an unbalanced posting or one that would take a no-negative account below zero |
 | 3 | **A shop order is paid only after the server validates the payment** | `capture_payment()` looks the payment up itself and checks the approved amount equals the order total. The buyer's "I paid" is never trusted |
 | 4 | **PIN and one-time code never stored in plain text, logged or exported** | PIN: scrypt hash with a salt. Code: SHA-256 hash only, deleted on use. Logs keep only error name, code and message; the export reads only the `transactions` table |
@@ -107,7 +107,7 @@ Each feature lists what it does, why, and its endpoints. All endpoints are under
 | Reconciliation | `GET ops/reconciliation` | Ten checks that the ledger, transactions, orders and payments agree (§10) |
 | People and float | `GET`/`POST admin/users`, `POST admin/float` | Create agents, merchants, sellers; issue e-float to agents |
 
-### 4.3 Group 1: Hatbazar Wallet
+### 4.3 Group 1: HatPay
 
 **Quote, then confirm with the PIN.** Every wallet payment is two steps. `POST payments/quote` returns the counterparty (name shortened to "Tanvir H." so ids cannot be used to build a directory), the amount, the fee and the total, valid for 5 minutes. `POST payments/confirm` with the PIN uses the quote once. Three wrong PINs cancel the quote. Looking up wallet ids is limited to 30 per 10 minutes per account.
 
@@ -124,7 +124,7 @@ Each feature lists what it does, why, and its endpoints. All endpoints are under
 
 The five wallet rules are in §6.
 
-### 4.4 Group 2: Hatbazar Pay by QR
+### 4.4 Group 2: HatPay QR
 
 | Feature | Endpoint | Explanation |
 |---|---|---|
@@ -144,8 +144,8 @@ A merchant can never release a hold on its own takings.
 | Catalogue | `GET catalogue`, `GET catalogue/:id` | Public. Search in English or Bangla, categories, stock notes ("Only 3 left", "Sold out") |
 | Bag | `GET`/`POST`/`DELETE bag`, `PATCH bag/:product_id` | One Store bag per shopper; stock and a 20-per-line cap checked in the database |
 | Checkout preview | `GET checkout?store=shop&method=mfs&city=` | The server prices the order: goods + delivery (Tk 60 Dhaka, Tk 120 elsewhere) + Tk 20 COD charge (D4) |
-| Place the order | `POST orders` | One database step: price from the database, **reserve stock**, copy the items, empty the bag. MFS → `pending_payment` with a Hatbazar Pay payment; COD → `placed` |
-| Hatbazar Pay (mock MFS) | `GET`/`POST /api/mock-mfs/payments/:id(/pay)` | The provider's page as an API. Test switch: `normal`, `short` (Tk 100 less), `decline` |
+| Place the order | `POST orders` | One database step: price from the database, **reserve stock**, copy the items, empty the bag. MFS → `pending_payment` with a Test MFS payment; COD → `placed` |
+| Test MFS (mock MFS) | `GET`/`POST /api/mock-mfs/payments/:id(/pay)` | The provider's page as an API. Test switch: `normal`, `short` (Tk 100 less), `decline` |
 | Capture | `POST orders/:id/capture` | **The only way an order becomes paid** (rule 3). Declined or short → a failed checkout row, nothing taken, pay again (`POST orders/:id/pay`) |
 | Orders | `GET orders`, `GET orders/:id` | My orders; one order with items, history, payments and every checkout attempt |
 | Delivery | `POST orders/:id/advance` | The ops desk moves Store orders: packed → out for delivery → delivered. COD cash posts on delivery |
@@ -281,7 +281,7 @@ flowchart TD
 | Mock | Used by | Behaviour |
 |---|---|---|
 | Mock MFS transfer (`lib/core/mock-mfs.ts`) | Wallet payments | Returns a provider reference and the amount approved; the server checks it equals the quote |
-| **Hatbazar Pay** (`payments` table, `/api/mock-mfs/payments/*`) | Store and Bazar checkout | Acts as an outside provider with its own table. Test credentials MFS `01700000000`, PIN `1111`; test switch `normal` / `short` / `decline`. The shop server looks the payment up itself before an order is paid |
+| **Test MFS** (`payments` table, `/api/mock-mfs/payments/*`) | Store and Bazar checkout | Acts as an outside provider with its own table. Test credentials MFS `01700000000`, PIN `1111`; test switch `normal` / `short` / `decline`. The shop server looks the payment up itself before an order is paid |
 | SMS | Sign-in | The code is returned in `mock_sms` instead of being texted |
 
 ### 7.6 Deployment
@@ -348,7 +348,7 @@ Per-person accounts are created with the user (by role). A balance is never stor
 | `orders` | One order (numbers from 50001) | `id`, `store`, `buyer_id`, `seller_id`, `subtotal`, `delivery`, `cod_fee`, `commission`, `total` (= subtotal + delivery + cod_fee, enforced), `method` (mfs/cod), `status`, `city`, `address`, `channel`, `txn_id` (the successful checkout) |
 | `order_items` | What was bought at what price (a copy) | `order_id`, `product_id`, `name`, `price`, `qty` |
 | `order_events` | Every status change | `order_id`, `at`, `status`, `actor`, `note` |
-| `payments` | Hatbazar Pay, the mock provider's own table | `id` (`PAY…`), `order_id`, `payer_id`, `amount`, `merchant` (SHOP/ESCROW), `status` (created/authorized/declined), `approved_amount`, `mode`, `decided_at`, `captured_at` |
+| `payments` | Test MFS, the mock provider's own table | `id` (`PAY…`), `order_id`, `payer_id`, `amount`, `merchant` (SHOP/ESCROW), `status` (created/authorized/declined), `approved_amount`, `mode`, `decided_at`, `captured_at` |
 
 ### 8.3 Database functions
 
@@ -491,7 +491,7 @@ These are the evidence for each group's "money flow and reconciliation" pages in
 | Live reconciliation | `GET ops/reconciliation` on the live database | 10 / 10 checks pass |
 | Static checks | TypeScript strict typecheck, ESLint, production build | Clean |
 
-Each Postman folder maps to one feature area: 0 health · 1 auth · 1b auth failures · 2 admin set-up · 3 wallet payments · 4 wallet rules and holds · 5 export · 6 ops desk · 7 merchant QR and settlement · 8 catalogue and bag · 9 checkout and Hatbazar Pay · 10 order states, cancel, refund · 11 seller desk · 12 shop rules · 13 reconciliation.
+Each Postman folder maps to one feature area: 0 health · 1 auth · 1b auth failures · 2 admin set-up · 3 wallet payments · 4 wallet rules and holds · 5 export · 6 ops desk · 7 merchant QR and settlement · 8 catalogue and bag · 9 checkout and Test MFS · 10 order states, cancel, refund · 11 seller desk · 12 shop rules · 13 reconciliation.
 
 ---
 
@@ -502,7 +502,7 @@ Each Postman folder maps to one feature area: 0 health · 1 auth · 1b auth fail
 - 26 fictional people (§3), 25 catalogue products (13 Store, 12 Bazar from 4 sellers), Tk 5,00,000 e-float per agent.
 - **Wallet:** daily cash-ins, sends, cash-outs and shop payments; planted cases for every wallet rule.
 - **Merchant:** extra QR payments; the evening settlement on about 4 nights in 5; shops pressing Settle now.
-- **Store:** 12-15 orders a day through checkout, Hatbazar Pay (some declined or short), delivery, a few refunds and cancels; planted `checkout_velocity` holds (one left on the holds desk for the demo).
+- **Store:** 12-15 orders a day through checkout, Test MFS (some declined or short), delivery, a few refunds and cancels; planted `checkout_velocity` holds (one left on the holds desk for the demo).
 - **Bazar:** 7-10 orders a day; the seller packs and sends, the buyer confirms, escrow released; `high_cod` holds reviewed by the ops desk.
 
 | Product line | Export rows (30 Nov seed) |
@@ -605,7 +605,7 @@ The backend is complete; screens are not built yet. This section is the contract
 | Empty bag | `DELETE /api/v1/bag?store=` | — | Empty bag |
 | Checkout | `GET /api/v1/checkout?store=&method=&city=` | `store` · `method` (`mfs` / `cod`) · `city` (defaults to the buyer's) | Lines, subtotal, **delivery**, **COD charge**, **total**, `can_place`, `problems` |
 | Place order | `POST /api/v1/orders` | `store` · `method` · `city` (optional) · `address` (10-200 characters) | `201` order (number, total); MFS → go to the payment page with `payment.payment_id`; COD → "pay the courier"; `202` held (`high_cod`) |
-| Payment page (Hatbazar Pay) | `GET /api/mock-mfs/payments/:id`, then `POST …/pay` | `msisdn` (test `01700000000`) · `pin` (test `1111`) · `mode` (test switch: `normal`, `short`, `decline`) | Amount and payee; then return to the order |
+| Payment page (Test MFS) | `GET /api/mock-mfs/payments/:id`, then `POST …/pay` | `msisdn` (test `01700000000`) · `pin` (test `1111`) · `mode` (test switch: `normal`, `short`, `decline`) | Amount and payee; then return to the order |
 | Return from payment | `POST /api/v1/orders/:id/capture` | `payment_id` | `200` paid · `202` held (`checkout_velocity`) · `422` declined or `amount_mismatch` → "Pay again" button |
 | Pay again | `POST /api/v1/orders/:id/pay` | — | A new payment → payment page |
 | My orders | `GET /api/v1/orders?store=` | — | Orders with status and total |

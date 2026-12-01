@@ -32,7 +32,7 @@ app/
   login/               PIN step, code step                                                    ← core
   txn/[id]/            transaction page with the ledger slip                                  ← core
   ops/                 overview + trial balance, holds, transactions, audit, kyc, export, dashboard ← core
-  api/mock-mfs/        the mock payment service (Hatbazar Pay)                                ← core
+  api/mock-mfs/        the mock payment service (Test MFS)                                ← core
   export/[file]/       public read-only CSV for Google Sheets                                 ← core
   (wallet)/            wallet home, send, cash-out, history, profile                          ← G1
   (wallet)/pay/merchant/  pay a shop (scan or type); the API is /api/v1/payments (merchant_pay) ← G1
@@ -40,7 +40,7 @@ app/
   merchant/            takings, QR, settlement                                                ← G2
   store/               Store catalogue and checkout                                           ← G3
   bazar/  seller/      Bazar catalogue, seller desk                                           ← G4
-  orders/  hatpay/     orders, status track, mock payment page                                ← G3 + G4
+  orders/  mock-pay/   orders, status track, mock payment page                                ← G3 + G4
   manifest.ts
 components/            Button, Input, FeeBox, LedgerSlip, StatusTrack, … (DESIGN.md)          ← core
 lib/

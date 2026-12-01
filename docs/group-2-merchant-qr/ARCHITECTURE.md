@@ -1,4 +1,4 @@
-# Architecture: Hatbazar Pay by QR
+# Architecture: HatPay QR
 
 Owner: back end, with front end for the screen map. Shared foundation: `../STACK.md`.
 

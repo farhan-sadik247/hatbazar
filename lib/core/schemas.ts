@@ -136,9 +136,9 @@ export const bagQuery = z.strictObject({ store: storeEnum.optional() }, { error:
 
 export type CatalogueQuery = z.infer<typeof catalogueQuery>;
 
-// ---------- Groups 3 + 4: checkout, orders, Hatbazar Pay ----------
+// ---------- Groups 3 + 4: checkout, orders, Test MFS ----------
 
-const methodEnum = z.enum(["mfs", "cod"], { error: "method is mfs (pay now on Hatbazar Pay) or cod (cash on delivery)." });
+const methodEnum = z.enum(["mfs", "cod"], { error: "method is mfs (pay now on Test MFS) or cod (cash on delivery)." });
 const cityEnum = z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." });
 
 export const checkoutQuery = z.strictObject(
@@ -164,14 +164,14 @@ export const orderIdParam = z.coerce
   .max(2_147_483_647, "No such order.");
 
 export const paymentId = z
-  .string({ error: "Send the payment_id from Hatbazar Pay." })
+  .string({ error: "Send the payment_id from Test MFS." })
   .trim()
   .toUpperCase()
   .regex(/^PAY[A-HJ-NP-Z2-9]{5}$/, "A payment id looks like PAY7KX2A.");
 
 export const captureBody = z.object({ payment_id: paymentId });
 
-export const hatpayBody = z.object({
+export const mockPayBody = z.object({
   msisdn: z.string({ error: "Enter the test MFS number." }).trim(),
   pin: z.string({ error: "Enter the test MFS PIN." }),
   mode: z.enum(["normal", "short", "decline"], { error: "mode is normal, short (Tk 100 less) or decline." }).default("normal"),

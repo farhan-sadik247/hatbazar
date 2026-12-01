@@ -1,4 +1,4 @@
-# Server API: Hatbazar Wallet
+# Server API: HatPay
 
 Owner: back end. All money logic runs here. The browser never calls Supabase.
 

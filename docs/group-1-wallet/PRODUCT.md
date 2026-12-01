@@ -1,4 +1,4 @@
-# Product brief: Hatbazar Wallet
+# Product brief: HatPay
 
 Owner: product and compliance lead (TBD). This file becomes pages 1–2 of the project PDF.
 
@@ -28,7 +28,7 @@ Out of scope: cards, bank transfer, bill pay, loans, real SMS.
 
 ## Brand
 
-- Name: **Hatbazar** (হাটবাজার), "the market". Product name on screens: Hatbazar Wallet.
+- Name: **Hatbazar** (হাটবাজার), "the market". Product name on screens: **HatPay**, a Hatbazar product (the wallet; Group 2's shop payments are HatPay QR).
 - Colours: neel `#2B3BAA` and haldi `#F2B10B` on paper `#F1F2F6`. Type: Anek Bangla. See `../DESIGN.md`.
 - Not bKash, Nagad or Rocket: no pink, no orange, no copied layouts or icons. Every screen carries a "Test money" pill.
 
@@ -44,7 +44,7 @@ Out of scope: cards, bank transfer, bill pay, loans, real SMS.
 
 ## Licence partner
 
-To go live, Hatbazar Wallet needs **a licensed MFS issuer** (a bank-led mobile financial services provider authorised by Bangladesh Bank) that holds customer e-money balances and the agent network's float. Hatbazar would operate the app and agent programme under that issuer. The prototype holds no real funds: all balances are test money in our own database.
+To go live, HatPay needs **a licensed MFS issuer** (a bank-led mobile financial services provider authorised by Bangladesh Bank) that holds customer e-money balances and the agent network's float. Hatbazar would operate the app and agent programme under that issuer. The prototype holds no real funds: all balances are test money in our own database.
 
 ## Fees the customer sees before confirming
 

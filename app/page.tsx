@@ -7,13 +7,13 @@ export const metadata: Metadata = { title: { absolute: "Hatbazar" } };
 const PRODUCTS: { group: string; name: string; text: string; route: string; href?: string }[] = [
   {
     group: "Group 1, personal wallet",
-    name: "Wallet",
+    name: "HatPay",
     text: "Send money to any wallet, cash in and cash out at a Hatbazar Point agent. Fee and total before the PIN.",
     route: "/wallet",
   },
   {
     group: "Group 2, merchant QR",
-    name: "Pay by QR",
+    name: "HatPay QR",
     text: "A tea stall shows its QR, customers scan and pay, and the day's takings settle every evening.",
     route: "/merchant",
   },

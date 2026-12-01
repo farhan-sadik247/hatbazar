@@ -1,4 +1,4 @@
-# Demo day: Hatbazar Wallet
+# Demo day: HatPay
 
 Owner: project manager with the whole group. Rehearse once as a group before demo day.
 
@@ -14,7 +14,7 @@ Owner: project manager with the whole group. Rehearse once as a group before dem
 
 | Time | Who | Show | Say |
 |---|---|---|---|
-| 0:00 | Product lead | Landing page | "Group 1, Hatbazar Wallet. For Rokeya in Gazipur, sending wages home to Rangpur." |
+| 0:00 | Product lead | Landing page | "Group 1, HatPay. For Rokeya in Gazipur, sending wages home to Rangpur." |
 | 0:30 | Front end | Phone: sign in | PIN on its own step, then the code shown on screen |
 | 2:00 | Front end | Send Tk 500 to 01711000002, stop on confirm | "Amount Tk 500, fee Tk 5, total Tk 505 — before the PIN." Then enter the PIN |
 | 3:30 | Front end | Result | Read the transaction id aloud |

@@ -23,7 +23,7 @@ Every row carries `store = 'shop' | 'market'` (orders, products) and `product_li
 | B1 | Bazar product + escrow note | `/bazar/p/[id]` | anyone |
 | — | Bazar catalogue | `/bazar` | anyone |
 | S2 | Bag and checkout | `/store/checkout`, `/bazar/checkout` | shopper |
-| S3 | Mock payment page | `/hatpay/[paymentId]` | shopper |
+| S3 | Mock payment page | `/mock-pay/[paymentId]` | shopper |
 | S4, B3 | Order: status track, items, payments, audit trail | `/orders/[id]` | buyer, seller, admin |
 | — | My orders | `/orders` | shopper |
 | B2 | Seller desk: held funds, orders, listings | `/seller` | seller |
@@ -39,7 +39,7 @@ S2 checkout ──items, method=mfs, city──▶ placeOrder()
      server recomputes subtotal, delivery, COD fee, total from the DB (never from the form)
      order row: status pending_payment; audit order_created
      mock MFS createPayment(order_id, total) → payment_id; audit payment_started
-S3 Hatbazar Pay page ──test PIN, switch──▶ mock MFS authorize(payment_id)
+S3 Test MFS page ──test PIN, switch──▶ mock MFS authorize(payment_id)
      redirect to /orders/return?payment=PAY… (reference only)
 Server capturePayment()
      lookup(payment_id) → { status, amount, order_id }

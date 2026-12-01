@@ -1,4 +1,4 @@
-# Product brief: Hatbazar Pay by QR
+# Product brief: HatPay QR
 
 Owner: product and compliance lead (TBD). Pages 1–2 of the project PDF.
 
@@ -26,7 +26,7 @@ Out of scope: printed QR stickers, refunds by the shop, Bangla QR interoperabili
 
 ## Brand
 
-Hatbazar (হাটবাজার). Product name: Hatbazar Pay by QR. Design per `../DESIGN.md`. The QR card uses ink on white only; no live-provider frame or colours.
+Hatbazar (হাটবাজার). Product name: HatPay QR. Design per `../DESIGN.md`. The QR card uses ink on white only; no live-provider frame or colours.
 
 ## Stack
 

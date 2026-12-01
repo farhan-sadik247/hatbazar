@@ -12,7 +12,7 @@ export const GET = handle(async (req: NextRequest) => {
 });
 
 // POST /api/v1/orders { store, method, city?, address } — place the order from that bag.
-// The server prices it from the database. 201 with the order (and, for MFS, the Hatbazar Pay payment).
+// The server prices it from the database. 201 with the order (and, for MFS, the Test MFS payment).
 export const POST = handle(async (req: NextRequest) => {
   const me = await requireRole("customer");
   const body = await readJson(req, placeOrderBody);
