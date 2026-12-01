@@ -17,9 +17,23 @@ export const TEST_ACCOUNTS: { walletId: string; name: string; role: string; note
 
 export const TEST_PIN = "1234";
 
-/** Only same-site paths are allowed as a ?next= target after sign-in. */
+/**
+ * Only same-site paths are allowed as a ?next= target after sign-in (no open redirect).
+ * Control characters and backslashes are refused outright: browsers drop tabs and newlines,
+ * so "/\t/evil.com" would otherwise become "//evil.com". The path is then parsed against a
+ * dummy origin and must stay on it.
+ */
 export function safeNext(next: string | null | undefined): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  if (next.startsWith("/login") || next.startsWith("/api/")) return null;
-  return next;
+  if (!next || /[\u0000-\u001F\u007F\\]/.test(next)) return null;
+  if (!next.startsWith("/") || next.startsWith("//")) return null;
+  let u: URL;
+  try {
+    u = new URL(next, "https://same.invalid");
+  } catch {
+    return null;
+  }
+  if (u.origin !== "https://same.invalid") return null;
+  const path = u.pathname + u.search + u.hash;
+  if (path.startsWith("/login") || path.startsWith("/api/")) return null;
+  return path;
 }
