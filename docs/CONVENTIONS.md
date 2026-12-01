@@ -34,10 +34,10 @@ How every Hatbazar group writes, names, reviews and ships code in the one shared
 | Kind of code | Location | Rule |
 |---|---|---|
 | Pages and layouts | `app/` | Server components by default; `'use client'` only for interaction |
-| Money, rules, fees | `lib/` | Imports `server-only`; never imported by a client component |
-| Database changes | `supabase/migrations/` | One SQL file per change, never edit an applied migration |
-| Seed and export scripts | `scripts/` | Use the same `lib/` functions as the app |
-| Tests | `tests/` | Vitest; Playwright for end-to-end |
+| Money, rules, fees | `backend/lib/` | Imports `server-only`; never imported by a client component |
+| Database changes | `backend/supabase/migrations/` | One SQL file per change, never edit an applied migration |
+| Seed and export scripts | `backend/scripts/` | Use the same `backend/lib/` functions as the app |
+| Tests | `backend/tests/` | Vitest; Playwright for end-to-end |
 
 ## Git
 
@@ -54,7 +54,7 @@ Branches, pull requests, code owners and merging into the one website are in [`W
 A feature is done when all of these are true:
 
 - [ ] It works at 375 px wide (phone) and on a laptop.
-- [ ] It matches `design/hatbazar-ui-design.html` and `DESIGN.md` (tokens, copy, states).
+- [ ] It matches `frontend/design/hatbazar-ui-design.html` and `DESIGN.md` (tokens, copy, states).
 - [ ] Every money movement goes through `post_transaction()` and balances.
 - [ ] Every attempt and outcome writes an audit line; holds name their rule.
 - [ ] Errors are shown next to the field, in plain words, and the form keeps the user's input.

@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Bangla } from "next/font/google";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { SessionProvider } from "@/lib/ui/session";
+import { SiteHeader } from "@/frontend/components/site-header";
+import { SiteFooter } from "@/frontend/components/site-footer";
+import { SessionProvider } from "@/frontend/lib/session";
 import "./globals.css";
 
 // One family for Bangla and Latin. The wdth axis gives the condensed headings and money.
