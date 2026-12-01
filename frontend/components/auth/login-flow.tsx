@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { KeyRound, RotateCcw } from "lucide-react";
 import { api, asFailure, type ApiFailure } from "@/frontend/lib/api";
-import { homeFor, ROLE_LABEL, useSession, type Me } from "@/frontend/lib/session";
+import { accountLabel, homeFor, useSession, type Me } from "@/frontend/lib/session";
 import { safeNext } from "@/frontend/lib/constants";
 import { Button, LinkButton } from "@/frontend/components/ui/button";
 import { Field, PinField } from "@/frontend/components/ui/field";
@@ -114,7 +114,7 @@ export function LoginFlow() {
     return (
       <div className="max-w-xl">
         <Notice tone="info" title={`You are signed in as ${me.name}`}>
-          {ROLE_LABEL[me.role]}, wallet {me.wallet_id}.
+          {accountLabel(me)}, wallet {me.wallet_id}.
         </Notice>
         <div className="mt-4 flex flex-wrap gap-2">
           <LinkButton href={next ?? homeFor(me.role)}>Go to your page</LinkButton>

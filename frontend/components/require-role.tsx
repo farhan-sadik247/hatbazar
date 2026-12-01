@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { homeFor, ROLE_LABEL, useSession, type Role } from "@/frontend/lib/session";
+import { accountLabel, homeFor, ROLE_LABEL, useSession, type Role } from "@/frontend/lib/session";
 import { Notice } from "@/frontend/components/ui/notice";
 import { Loading } from "@/frontend/components/ui/loading";
 
@@ -30,7 +30,7 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
     return (
       <div className="max-w-xl">
         <Notice tone="info" title="This page is for another kind of account">
-          It needs a {need} account. You are signed in as {ROLE_LABEL[me.role].toLowerCase()} ({me.name}).{" "}
+          It needs a {need} account. You are signed in as {accountLabel(me).toLowerCase()} ({me.name}).{" "}
           <Link href={homeFor(me.role)}>Go to your page</Link>.
         </Notice>
       </div>

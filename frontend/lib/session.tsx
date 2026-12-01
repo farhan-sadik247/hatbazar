@@ -15,6 +15,8 @@ export type Me = {
   city: string;
   tier: string;
   masked_id: string | null;
+  /** True only for the super admin (an ops desk that can open ops desk accounts). */
+  super_admin?: boolean;
 };
 
 type SessionState = {
@@ -45,6 +47,11 @@ export function homeFor(role: string | null | undefined): string {
     default:
       return "/";
   }
+}
+
+/** "Super admin" for the super admin, otherwise the role's label. */
+export function accountLabel(me: Pick<Me, "role" | "super_admin">): string {
+  return me.super_admin ? "Super admin" : ROLE_LABEL[me.role];
 }
 
 export const ROLE_LABEL: Record<Role, string> = {

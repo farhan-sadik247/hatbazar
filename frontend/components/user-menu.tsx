@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
-import { homeFor, ROLE_LABEL, useSession } from "@/frontend/lib/session";
+import { accountLabel, homeFor, useSession } from "@/frontend/lib/session";
 import { initials } from "@/frontend/lib/format";
 import { buttonClass } from "@/frontend/components/ui/button";
 
@@ -32,7 +32,7 @@ export function UserMenu() {
         </span>
         <span className="hidden leading-tight sm:block">
           <span className="block text-sm font-semibold">{me.name}</span>
-          <span className="block text-xs text-ink-3">{ROLE_LABEL[me.role]}</span>
+          <span className="block text-xs text-ink-3">{accountLabel(me)}</span>
         </span>
       </Link>
       <button

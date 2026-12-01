@@ -13,11 +13,14 @@ import { CITIES } from "@/frontend/lib/constants";
 import { Chip, PageHeader, Panel } from "@/frontend/components/ui/layout";
 import { Button } from "@/frontend/components/ui/button";
 import { Field, PinField, SelectField } from "@/frontend/components/ui/field";
+import { Badge } from "@/frontend/components/ui/badge";
+import { useMe } from "@/frontend/lib/session";
 import { DataTable, Td, Th } from "@/frontend/components/ui/table";
 import { ErrorNotice, Notice } from "@/frontend/components/ui/notice";
 import { Loading } from "@/frontend/components/ui/loading";
 
-type Person = { wallet_id: string; name: string; role: string; city: string; tier: string; created_at: string; account: string | null; balance: number | null };
+// super_admin is only ever sent to the super admin; for everyone else those rows are not in the list at all.
+type Person = { wallet_id: string; name: string; role: string; city: string; tier: string; created_at: string; account: string | null; balance: number | null; super_admin?: boolean };
 const ROLES = ["customer", "agent", "merchant", "seller", "admin"] as const;
 
 export function PeopleView() {
@@ -62,7 +65,7 @@ export function PeopleView() {
         </Chip>
         {ROLES.map((r) => (
           <Chip key={r} on={role === r} onClick={() => setRole(r)}>
-            {humanize(r)}s
+            {r === "admin" ? "Ops desks" : `${humanize(r)}s`}
           </Chip>
         ))}
       </div>
@@ -88,7 +91,14 @@ export function PeopleView() {
                   {u.name}
                   <span className="stretch-semi block text-xs text-ink-3">{walletId(u.wallet_id)}</span>
                 </Td>
-                <Td>{humanize(u.role)}</Td>
+                <Td>
+                  {u.role === "admin" ? "Ops desk" : humanize(u.role)}
+                  {u.super_admin && (
+                    <Badge tone="info" className="ml-1.5">
+                      Super admin
+                    </Badge>
+                  )}
+                </Td>
                 <Td>{u.city}</Td>
                 <Td>{humanize(u.tier)}</Td>
                 <Td className="stretch-semi text-xs">{u.account ?? "–"}</Td>
@@ -103,6 +113,8 @@ export function PeopleView() {
 }
 
 function AddPerson({ onCancel, onDone }: { onCancel: () => void; onDone: (m: string) => void }) {
+  // Only the super admin may open ops desk accounts (the API refuses anyone else with 403).
+  const canOpenOpsDesk = useMe().super_admin === true;
   const [f, setF] = useState({ wallet_id: "", name: "", role: "agent", city: "Dhaka", nid: "" });
   const [pin, setPin] = useState("");
   const [pending, setPending] = useState(false);
@@ -115,7 +127,7 @@ function AddPerson({ onCancel, onDone }: { onCancel: () => void; onDone: (m: str
     setError(null);
     try {
       const { data } = await api<{ user: { wallet_id: string; name: string; role: string; tier: string } }>("/api/v1/admin/users", { body: { ...f, pin } });
-      onDone(`${data.user.name} (${humanize(data.user.role).toLowerCase()}, ${data.user.tier} tier) can now sign in with ${data.user.wallet_id}.`);
+      onDone(`${data.user.name} (${data.user.role === "admin" ? "ops desk" : humanize(data.user.role).toLowerCase()}, ${data.user.tier} tier) can now sign in with ${data.user.wallet_id}.`);
     } catch (err) {
       setError(asFailure(err));
       setPin("");
@@ -129,7 +141,7 @@ function AddPerson({ onCancel, onDone }: { onCancel: () => void; onDone: (m: str
       <form onSubmit={save} noValidate className="grid gap-4">
         <ErrorNotice error={error} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SelectField label="Role" value={f.role} onChange={(x) => set("role")(x.target.value)} options={["agent", "merchant", "seller", "customer"].map((r) => ({ value: r, label: humanize(r) }))} error={e.role} />
+          <SelectField label="Role" value={f.role} onChange={(x) => set("role")(x.target.value)} options={[...["agent", "merchant", "seller", "customer"].map((r) => ({ value: r, label: humanize(r) })), ...(canOpenOpsDesk ? [{ value: "admin", label: "Ops desk (admin)" }] : [])]} error={e.role} />
           <Field label="Wallet id" hint="11 digits, starts with 013–019" inputMode="numeric" value={f.wallet_id} onChange={(x) => set("wallet_id")(x.target.value.replace(/\D/g, "").slice(0, 11))} error={e.wallet_id} />
           <Field label="Name" hint="A trading name for agents, shops and sellers" value={f.name} onChange={(x) => set("name")(x.target.value.slice(0, 80))} error={e.name} />
           <SelectField label="City" value={f.city} onChange={(x) => set("city")(x.target.value)} options={CITIES.map((c) => ({ value: c, label: c }))} error={e.city} />
