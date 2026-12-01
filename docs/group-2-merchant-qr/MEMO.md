@@ -1,10 +1,10 @@
-# Decision memo and automated rule: Hatbazar Pay by QR
+# Decision memo and automated rule: HatPay QR
 
 Owner: data and analytics lead. One page in the project PDF.
 
 ## Template
 
-**To:** ITS 501 instructors · **From:** Group 2, Hatbazar Pay by QR · **Date:** TBD
+**To:** ITS 501 instructors · **From:** Group 2, HatPay QR · **Date:** TBD
 
 ### The decision (one sentence)
 _Example shape:_ "Lower the settlement fee from 1% to 0.75% for shops that settle every day."

@@ -1,10 +1,10 @@
 // Groups 3 + 4, part 2: place_order() and capture_payment() (g3_checkout.sql) on PGlite,
-// plus the pricing and the Hatbazar Pay test switch.
+// plus the pricing and the Test MFS test switch.
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { SHOP_FEES, priceOrder } from "@/lib/shop/fees";
-import { decide } from "@/lib/shop/hatpay";
-import { captureBody, hatpayBody, placeOrderBody } from "@/lib/core/schemas";
+import { decide } from "@/lib/shop/mock-pay";
+import { captureBody, mockPayBody, placeOrderBody } from "@/lib/core/schemas";
 import { freshDb } from "../helpers/pg";
 
 let pg: PGlite;
@@ -251,7 +251,7 @@ describe("pricing, test switch, bodies", () => {
     expect(priceOrder("market", "mfs", "Dhaka", 6_500).commission).toBe(325);
   });
 
-  it("Hatbazar Pay test switch", () => {
+  it("Test MFS test switch", () => {
     expect(decide(1_350, "normal")).toMatchObject({ status: "authorized", approved_amount: 1_350 });
     expect(decide(1_350, "short")).toMatchObject({ status: "authorized", approved_amount: 1_250 });
     expect(decide(1_350, "decline")).toMatchObject({ status: "declined", approved_amount: null });
@@ -262,6 +262,6 @@ describe("pricing, test switch, bodies", () => {
     expect(placeOrderBody.parse({ store: "market", method: "cod", city: "Sylhet", address: "  Zindabazar, Sylhet 3100  " }).address).toBe("Zindabazar, Sylhet 3100");
     expect(captureBody.parse({ payment_id: "pay7kx2a" }).payment_id).toBe("PAY7KX2A");
     expect(captureBody.safeParse({ payment_id: "PAY0OOOO" }).success).toBe(false);
-    expect(hatpayBody.parse({ msisdn: "01700000000", pin: "1111" }).mode).toBe("normal");
+    expect(mockPayBody.parse({ msisdn: "01700000000", pin: "1111" }).mode).toBe("normal");
   });
 });

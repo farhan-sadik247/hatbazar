@@ -4,7 +4,7 @@ import { captureBody, orderIdParam } from "@/lib/core/schemas";
 import { channel, requireRole } from "@/lib/core/session";
 import { capture } from "@/lib/shop/orders";
 
-// POST /api/v1/orders/:id/capture { payment_id } — the return from Hatbazar Pay. The server looks the
+// POST /api/v1/orders/:id/capture { payment_id } — the return from Test MFS. The server looks the
 // payment up itself; only a payment for exactly the order total marks the order paid.
 // 200 paid · 202 held for review (checkout_velocity) · 422 failed (payment_declined, amount_mismatch), nothing taken · 409 already used / not paid yet / not payable
 export const POST = handle(async (req: NextRequest, ctx: RouteContext<"/api/v1/orders/[id]/capture">) => {

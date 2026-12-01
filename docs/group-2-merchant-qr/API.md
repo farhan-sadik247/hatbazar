@@ -1,4 +1,4 @@
-# Server API: Hatbazar Pay by QR
+# Server API: HatPay QR
 
 Owner: back end. Everything in `../group-1-wallet/API.md` applies (register, login, quote, confirmWithPin, holds, export). This file lists the additions.
 

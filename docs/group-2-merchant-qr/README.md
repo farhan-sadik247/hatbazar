@@ -1,4 +1,4 @@
-# Group 2: Hatbazar Pay by QR
+# Group 2: HatPay QR
 
 A merchant QR wallet on test money. Customers pay a shop by scanning its QR or typing its code; the shop sees the day's takings and settles them every evening. It lives inside the one Hatbazar website. Install, run and test accounts: the [root README](../../README.md).
 

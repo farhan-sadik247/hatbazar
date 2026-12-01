@@ -15,7 +15,7 @@ Each group runs its own ten minutes with its own live transaction.
 |---|---|---|---|
 | 0:00 | Product | Landing → Store | "Group 3, Hatbazar Store, for Tasnim in Dhanmondi." |
 | 0:30 | Front end | Sign in; bag with tea + honey; checkout | "Items, delivery Tk 60 and the total are visible before paying; MFS and cash on delivery are both offered." |
-| 2:00 | Front end | Pay by MFS → Hatbazar Pay → approve | |
+| 2:00 | Front end | Pay by MFS → Test MFS → approve | |
 | 3:30 | Front end | Order page: "Payment checked by the server. Order 5xxxx is paid." | Read the order and transaction ids |
 | 4:30 | Back end | Transaction slip | "MFS clearing debited, Store sales and delivery income credited; the amount equals the order total." |
 | 6:30 | Risk | Audit trail on the order; then a prepared `amount_mismatch` order | "`payment_validated`, `order_paid`. Here the service returned Tk 100 less: still unpaid." |

@@ -44,7 +44,7 @@ No sign-in. Every product's fees, limits and fraud rules as data, read from the 
   "brand": "Hatbazar", "test_money": true, "currency": "BDT, whole taka",
   "products": {
     "wallet": {
-      "group": 1, "name": "Hatbazar Wallet",
+      "group": 1, "name": "HatPay",
       "fees": [ { "type": "send", "label": "Send money", "fee": "Tk 5 flat", "kind": "flat", "value": 5, "paid_by": "sender" }, … ],
       "limits": { "daily_send": { "full": 25000, "basic": 5000 }, "monthly_send": { "all": 300000 }, … },
       "rules": [ { "name": "daily_send_limit", "action": "refuse", … }, … ],
@@ -264,7 +264,7 @@ Errors: `404 txn_not_found` · `409 not_held` (someone already decided it) · `4
 1. creates the test people from step 2 and their agents' float, dated the day before the history;
 2. replays **21 days ending yesterday** in time order through `wallet_payment()`, the same function the API uses, so the real rules decide every row (sends on app and web, shop payments, cash-in and cash-out at agents, some refused for balance);
 3. plants scenarios so each rule fires: three velocity bursts (held), two daily-limit refusals plus one basic-tier refusal, two `cashout_after_cashin` holds from a new phone, two `amount_spike` payments (a Tk 7,500 shop payment and a Tk 12,000 send), Group 2's settlements (the evening job on about 4 nights in 5, three shops pressing Settle now, one refused with nothing to settle, plus extra QR payments every day), one cash-out larger than the balance;
-   Groups 3 + 4 (`scripts/seed/store.ts`, `bazar.ts`, through `scripts/seed/orders.ts`): Store orders (12-15 a day) and Bazar orders (7-10 a day) placed, paid on Hatbazar Pay (some declined or short → `amount_mismatch`, some never paid and cancelled), captured, packed, sent and delivered (Bazar: the seller packs and sends, the buyer confirms, escrow released), a few refunded before or after delivery or cancelled; planted `checkout_velocity` holds (one released, one left on the holds desk) and `high_cod` holds on the cane armchair (released or rejected by the ops desk). Seed only: the stock starts 300 higher so 21 days of orders do not sell out (the gur and the mosquito net keep their Postman values);
+   Groups 3 + 4 (`scripts/seed/store.ts`, `bazar.ts`, through `scripts/seed/orders.ts`): Store orders (12-15 a day) and Bazar orders (7-10 a day) placed, paid on Test MFS (some declined or short → `amount_mismatch`, some never paid and cancelled), captured, packed, sent and delivered (Bazar: the seller packs and sends, the buyer confirms, escrow released), a few refunded before or after delivery or cancelled; planted `checkout_velocity` holds (one released, one left on the holds desk) and `high_cod` holds on the cane armchair (released or rejected by the ops desk). Seed only: the stock starts 300 higher so 21 days of orders do not sell out (the gur and the mosquito net keep their Postman values);
 4. the ops desk releases the two oldest holds and rejects the third; the rest stay on the holds page.
 
 A fixed random seed (`mulberry32(20261129)`) means every reset gives the same rows and the same transaction ids. Without `--reset` it only says what it would do. Postman test users disappear in a reset; run folder 1 again afterwards.
@@ -357,20 +357,20 @@ A shopper has **two bags**, one per shop; each product goes into its own shop's 
 
 All bag changes go through `bag_set()` in the database under a per-shopper lock, so two quick taps cannot get round the stock, the 20-per-line cap or the one-seller rule.
 
-## Step 9: checkout and Hatbazar Pay (Groups 3 + 4, part 2)
+## Step 9: checkout and Test MFS (Groups 3 + 4, part 2)
 
 Customers only. **The server prices every order from the database**; the client only says which bag, how to pay, where to deliver. Charges (`lib/shop/fees.ts`, decisions D4 and D5): delivery **Tk 60 in Dhaka, Tk 120 elsewhere**; cash-on-delivery charge **Tk 20**; Bazar commission **5%** of the item total, recorded on the order and taken from the seller at release (part 4). `GET /api/v1/fees` shows them under `shop_and_bazar`.
 
 | Method and path | Body | Returns |
 |---|---|---|
 | `GET /api/v1/checkout?store=shop&method=mfs&city=Dhaka` | — | The bag priced before ordering: `{ lines, subtotal, delivery, cod_fee, total, can_place, problems }`. `city` defaults to your own city, `method` to `mfs` |
-| `POST /api/v1/orders` | `{ "store": "shop", "method": "mfs", "city": "Dhaka", "address": "House 12, Road 3, Mirpur 10" }` | `201 { order, payment, next }`. One database step (`place_order()`): prices the order, **reserves the stock**, copies the items, empties that bag. **MFS** → `pending_payment` and a Hatbazar Pay `payment` for the total. **COD** → `placed`, no payment (the money posts when the courier collects, part 3). `422 bag_empty` · `422 not_enough_stock` / `not_on_sale` (the bag changed since you looked) |
+| `POST /api/v1/orders` | `{ "store": "shop", "method": "mfs", "city": "Dhaka", "address": "House 12, Road 3, Mirpur 10" }` | `201 { order, payment, next }`. One database step (`place_order()`): prices the order, **reserves the stock**, copies the items, empties that bag. **MFS** → `pending_payment` and a Test MFS `payment` for the total. **COD** → `placed`, no payment (the money posts when the courier collects, part 3). `422 bag_empty` · `422 not_enough_stock` / `not_on_sale` (the bag changed since you looked) |
 | `GET /api/v1/orders?store=shop` | — | Your orders, newest first |
 | `GET /api/v1/orders/:id` | — | `{ order fields, items, history, payments, transactions }`. The buyer, the order's seller or the ops desk; anyone else `404` |
-| `POST /api/v1/orders/:id/pay` | — | `201`: a new Hatbazar Pay payment for an order still `pending_payment` (after a decline or a short payment). `409` otherwise |
+| `POST /api/v1/orders/:id/pay` | — | `201`: a new Test MFS payment for an order still `pending_payment` (after a decline or a short payment). `409` otherwise |
 | `POST /api/v1/orders/:id/capture` | `{ "payment_id": "PAY7KX2A" }` | **The only way an MFS order becomes paid.** The server looks the payment up itself (`capture_payment()`) and records a `checkout` transaction. `200` paid: the ledger posts and the order is `paid`. `422 payment_declined` or `422 amount_mismatch` (approved ≠ order total): a failed checkout row, nothing posted, the order still waits, pay again. `409 payment_used` (each payment counts once) · `409 payment_not_decided` · `409 order_not_payable` |
 
-### Hatbazar Pay (the mock MFS provider)
+### Test MFS (the mock MFS provider)
 
 It keeps its own `payments` table, as an outside provider would. Driven from Postman instead of a page. Test credentials: MFS number **`01700000000`**, PIN **`1111`**.
 
@@ -433,7 +433,7 @@ Thresholds live in `lib/shop/rules.ts` (decision D6); the database applies them 
 | Rule | Applies to | Condition | Action | Where you see it |
 |---|---|---|---|---|
 | `amount_mismatch` | MFS checkout | The payment service approved a different amount from the order total | **Refuse**: failed checkout row, nothing taken, pay again (since step 9) | capture `422` |
-| `checkout_velocity` | MFS checkout | The buyer made **5 or more other payment attempts** (Hatbazar Pay payments created) in the **10 minutes** before this one | **Hold**: a held `checkout` row with its entries stored; the order is `held` | capture `202`, `rule: "checkout_velocity"` |
+| `checkout_velocity` | MFS checkout | The buyer made **5 or more other payment attempts** (Test MFS payments created) in the **10 minutes** before this one | **Hold**: a held `checkout` row with its entries stored; the order is `held` | capture `202`, `rule: "checkout_velocity"` |
 | `high_cod` | cash-on-delivery order | Order total **above Tk 5,000** | **Hold**: the order is `held` (stock reserved) and a held `checkout` row (method `cod`, no ledger entries: the cash posts at delivery) | `POST /api/v1/orders` `202` |
 
 Each hold writes `hold_placed` with the rule. **The ops desk reviews shop holds on the same holds desk as wallet holds** (`GET /api/v1/ops/holds`, which now shows `order_id`):
@@ -452,7 +452,7 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 | `trial_balance` | Total debits = total credits |
 | `fee_income` | `SYS-FEE` = sum of `fee_tk` on successful transactions (refunds count negative), so the dashboard's fee revenue is the ledger's |
 | `mfs_clearing` | `MFS-CLR` = refunds paid back − MFS checkouts collected |
-| `payments_match` | Every paid MFS order has exactly one successful checkout for its total, the order points at it, and its Hatbazar Pay payment was approved for exactly that total and captured once; never-paid orders have none ("payments match orders") |
+| `payments_match` | Every paid MFS order has exactly one successful checkout for its total, the order points at it, and its Test MFS payment was approved for exactly that total and captured once; never-paid orders have none ("payments match orders") |
 | `escrow` | `ESCROW` = totals of Bazar MFS orders paid, packed or out for delivery |
 | `seller_payable` | Each `S-<seller>` = goods − commission of their delivered orders |
 | `store_revenue` | `SHOP-REV` / `SHOP-DLV` = goods / delivery of Store orders sold (MFS paid or later, COD delivered) |
@@ -464,7 +464,7 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 
 1. `npm run dev` (needs `.env.local` with the Supabase URL and secret key).
 2. Postman → **Import** → `postman/hatbazar.postman_collection.json`.
-3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Hatbazar Pay**, **10. Order states, cancel and refund**, **11. Seller desk and listings**, **12. Shop rules**, **13. Reconciliation**), or use **Run collection**. Folder 12 uses customer `01711000003`, so its six payment attempts do not hold folder 9's checkouts. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
+3. Run the folders in order (**0. Health**, **1. Auth**, **2. Admin setup** after `npm run seed:basics`, **3. Wallet payments**, **4. Fraud rules and holds**, **5. Export**, **6. Ops desk**, **7. Merchant QR and settlement**, **8. Catalogue and bag**, **9. Checkout and Test MFS**, **10. Order states, cancel and refund**, **11. Seller desk and listings**, **12. Shop rules**, **13. Reconciliation**), or use **Run collection**. Folder 12 uses customer `01711000003`, so its six payment attempts do not hold folder 9's checkouts. Folder 10 continues with the orders folder 9 made, so run 9 first. Run folder 3 before folder 7 so the shop has takings to settle. For the last request in folder 5, set the `exportKey` variable to your `EXPORT_KEY`. Folder 3 saves `quoteId` and `txnId` for the next request automatically. The login request saves the code into the `otp` variable for you.
 4. Change the collection variable `walletId` to register a fresh wallet (e.g. `01799000002`).
 5. Folder **1b** checks that bad requests are refused.
 
@@ -514,7 +514,7 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 | `supabase/migrations/*_g3_checkout.sql` | `orders`, `order_items`, `order_events`, `payments`, `place_order()`, `capture_payment()` |
 | `lib/shop/fees.ts` | Delivery, COD charge, Bazar commission (one place) |
 | `lib/shop/checkout.ts`, `lib/shop/orders.ts`, `app/api/v1/checkout`, `app/api/v1/orders/*` | Checkout, orders, capture (step 9) |
-| `lib/shop/hatpay.ts`, `app/api/mock-mfs/payments/*` | Hatbazar Pay, the mock MFS provider (test switch) |
+| `lib/shop/mock-pay.ts`, `app/api/mock-mfs/payments/*` | Test MFS, the mock MFS provider (test switch) |
 | `supabase/migrations/*_g3_order_states.sql` | `advance_order()`, `cancel_order()`, `refund_order()` |
 | `lib/shop/fulfilment.ts`, `app/api/v1/orders/[id]/{advance,received,cancel,refund}`, `app/api/v1/ops/orders` | Order states, delivery postings, cancel, refund (step 10) |
 | `supabase/migrations/*_g4_seller_listings.sql`, `lib/bazar/seller.ts`, `app/api/v1/seller/*` | Seller desk and listings (step 11) |

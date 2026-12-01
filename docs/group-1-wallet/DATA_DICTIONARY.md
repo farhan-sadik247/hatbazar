@@ -1,4 +1,4 @@
-# Data dictionary and dashboard: Hatbazar Wallet
+# Data dictionary and dashboard: HatPay
 
 Owner: data and analytics lead. Ships with the CSV (deliverable 5) and drives the Looker Studio dashboard (deliverable 6).
 
@@ -56,4 +56,4 @@ Data path: `/export/transactions.csv` → Google Sheet (`=IMPORTDATA(...)`) → 
 | 5 | Split by city and by channel | Two bars or a table | `city`, `channel` |
 | 6 | Held or blocked, by rule | Bar | `rule_name`, `status` |
 
-Use Hatbazar colours: neel `#2B3BAA` for main series, haldi `#F2B10B` for holds. Title the dashboard "Hatbazar Wallet, test money".
+Use Hatbazar colours: neel `#2B3BAA` for main series, haldi `#F2B10B` for holds. Title the dashboard "HatPay, test money".

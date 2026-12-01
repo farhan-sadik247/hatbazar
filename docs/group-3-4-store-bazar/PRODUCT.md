@@ -92,4 +92,4 @@ One Bazar order comes from one seller (the bag cannot mix sellers).
 ## Shared: brand and stack
 
 - Brand: **Hatbazar** (হাটবাজার); "Hatbazar Store" and "Hatbazar Bazar". Design per `../DESIGN.md`. Products have no photos: each gets a Bangla stall-sign tile (চা, মধু, শাড়ি).
-- Stack: Next.js + Supabase (see `../STACK.md`); payment service is our mock **Hatbazar Pay** (`/api/mock-mfs`) with a test switch. SSLCommerz sandbox is an optional extra, not the baseline.
+- Stack: Next.js + Supabase (see `../STACK.md`); payment service is our mock **Test MFS** (`/api/mock-mfs`) with a test switch. SSLCommerz sandbox is an optional extra, not the baseline.

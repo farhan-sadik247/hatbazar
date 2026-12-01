@@ -1,4 +1,4 @@
-# Data dictionary and dashboard: Hatbazar Pay by QR
+# Data dictionary and dashboard: HatPay QR
 
 Owner: data and analytics lead.
 

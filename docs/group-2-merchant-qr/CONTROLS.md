@@ -1,4 +1,4 @@
-# Controls: Hatbazar Pay by QR
+# Controls: HatPay QR
 
 Owner: risk and QA lead. Pages 6–8 of the project PDF.
 

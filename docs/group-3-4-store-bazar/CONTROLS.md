@@ -68,7 +68,7 @@ Reproduce: buy a cane armchair (Tk 6,500) cash on delivery.
 | # | Test | Expected |
 |---|---|---|
 | T1 | Pay with test switch "Return Tk 100 less" | `failed`, `amount_mismatch`, order unpaid, no ledger lines |
-| T2 | Close the browser on Hatbazar Pay after approving | Order still `pending_payment` until `/orders/return` runs on the server |
+| T2 | Close the browser on Test MFS after approving | Order still `pending_payment` until `/orders/return` runs on the server |
 | T3 | Six payment attempts in 10 minutes | Sixth held, `hold_placed` |
 | T4 | COD order Tk 5,001 | Held, `high_cod` |
 | T5 | COD order Tk 5,000 | Placed |

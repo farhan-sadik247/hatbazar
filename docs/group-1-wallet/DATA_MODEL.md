@@ -1,4 +1,4 @@
-# Data model: Hatbazar Wallet
+# Data model: HatPay
 
 Owner: back end. Approved by the PM before any screen is built (build step 1). Core tables, `post_transaction()` and triggers are in `../STACK.md`; this file lists what is specific to the wallet.
 

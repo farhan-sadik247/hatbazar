@@ -1,4 +1,4 @@
-# Architecture: Hatbazar Wallet
+# Architecture: HatPay
 
 Owner: back end, with front end for the screen map. Shared foundation: `../STACK.md`.
 

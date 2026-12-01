@@ -23,7 +23,7 @@ This file is for every teammate and for any AI coding assistant (Claude Code, Co
 9. **The fee and total appear on a confirm screen before the PIN step.** Do not merge the confirm and PIN screens.
 10. **Use only invented names, numbers and NIDs.** Never paste real customer data into code, seeds, tests or prompts.
 11. **Stay in your area.** Change only your group's folders (see `docs/WORKFLOW.md`). Core folders (`lib/core`, `components/`, `supabase/`) need a core review.
-12. **Brand:** Hatbazar only, with the tokens in `docs/DESIGN.md`. No bKash pink, Nagad orange or any live provider's mark or layout.
+12. **Brand:** Hatbazar only (its products: HatPay, HatPay QR, Store, Bazar), with the tokens in `docs/DESIGN.md`. No bKash pink, Nagad orange or any live provider's mark or layout.
 
 ## When you change behaviour
 

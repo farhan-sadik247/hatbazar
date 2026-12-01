@@ -4,8 +4,8 @@ One website, four products, one ledger. ITS 501 capstone (BRACU SICIP, Batch 02)
 
 | Product | Group | Where on the site |
 |---|---|---|
-| Hatbazar Wallet: send money, cash-in and cash-out at agents | 1 | `/wallet`, `/agent` |
-| Hatbazar Pay by QR: pay a shop by QR, end-of-day settlement | 2 | `/pay/merchant`, `/merchant` |
+| HatPay: send money, cash-in and cash-out at agents | 1 | `/wallet`, `/agent` |
+| HatPay QR: pay a shop by QR, end-of-day settlement | 2 | `/pay/merchant`, `/merchant` |
 | Hatbazar Store: one brand's shop with MFS and cash on delivery | 3 | `/store` |
 | Hatbazar Bazar: many sellers, buyer's money in escrow until delivery | 4 | `/bazar`, `/seller` |
 | Shared: sign-in, ledger, audit log, ops desk, export | all | `/login`, `/txn`, `/orders`, `/ops` |
@@ -56,7 +56,7 @@ Every PIN is **1234**. After the PIN, the one-time code appears on screen (no SM
 | Bazar seller | 01611000001 | Tangail Taant Ghar, Dhaka | G4 |
 | Ops desk | 01511000001 | Ops Desk | All groups |
 
-Mock payment page for Store and Bazar ("Hatbazar Pay"): test MFS number `01700000000`, PIN `1111`. Full list of accounts: `/accounts`.
+Mock payment page for Store and Bazar ("Test MFS"): test MFS number `01700000000`, PIN `1111`. Full list of accounts: `/accounts`.
 
 ## Where the data lives
 
@@ -74,8 +74,8 @@ npm test          # fees, rules, ledger, login, orders
 
 | Group | Google Sheet | Looker Studio (filter `product_line`) |
 |---|---|---|
-| 1 Wallet (`wallet`) | TBD | TBD |
-| 2 Pay by QR (`merchant`) | TBD | TBD |
+| 1 HatPay (`wallet`) | TBD | TBD |
+| 2 HatPay QR (`merchant`) | TBD | TBD |
 | 3 Store (`shop`) | TBD | TBD |
 | 4 Bazar (`market`) | TBD | TBD |
 

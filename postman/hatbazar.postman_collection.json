@@ -4102,7 +4102,7 @@
       ]
     },
     {
-      "name": "9. Checkout and Hatbazar Pay (Groups 3 + 4)",
+      "name": "9. Checkout and Test MFS (Groups 3 + 4)",
       "item": [
         {
           "name": "Checkout when signed out (expect 401)",
@@ -4325,7 +4325,7 @@
                   "pm.test('201', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
                   "pm.test('waiting for payment, same total as the preview', () => { pm.expect(j.order.status).to.eql('pending_payment'); pm.expect(String(j.order.total)).to.eql(pm.collectionVariables.get('orderTotal')); });",
-                  "pm.test('a Hatbazar Pay payment for the total', () => pm.expect(j.payment.amount).to.eql(j.order.total));",
+                  "pm.test('a Test MFS payment for the total', () => pm.expect(j.payment.amount).to.eql(j.order.total));",
                   "pm.collectionVariables.set('orderId', String(j.order.order_id));",
                   "pm.collectionVariables.set('paymentId', pm.response.json().payment.payment_id);"
                 ]
@@ -4363,7 +4363,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay: the payment page",
+          "name": "Test MFS: the payment page",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}",
@@ -4412,7 +4412,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay with a wrong test PIN (expect 401)",
+          "name": "Test MFS with a wrong test PIN (expect 401)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",
@@ -4440,7 +4440,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay: DECLINE (test switch)",
+          "name": "Test MFS: DECLINE (test switch)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",
@@ -4548,7 +4548,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay: SHORT (approves Tk 100 less)",
+          "name": "Test MFS: SHORT (approves Tk 100 less)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",
@@ -4628,7 +4628,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay: NORMAL (approves the full amount)",
+          "name": "Test MFS: NORMAL (approves the full amount)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",
@@ -4657,7 +4657,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay: pay the same payment twice (expect 409)",
+          "name": "Test MFS: pay the same payment twice (expect 409)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",
@@ -4840,7 +4840,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay the Bazar order (normal)",
+          "name": "Pay the Bazar order on Test MFS (normal)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{bazarPaymentId}}/pay",
@@ -6742,7 +6742,7 @@
           ]
         },
         {
-          "name": "Hatbazar Pay the 6th attempt (normal)",
+          "name": "Pay the 6th attempt on Test MFS (normal)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/mock-mfs/payments/{{paymentId}}/pay",

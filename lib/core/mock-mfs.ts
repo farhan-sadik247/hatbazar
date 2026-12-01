@@ -1,4 +1,4 @@
-// Mock MFS payment service ("Hatbazar Pay", test money only).
+// Mock MFS payment service ("Test MFS", test money only).
 // The server calls it like an outside provider: it returns a reference and the amount it
 // approved, and the server checks that amount against the quote before anything posts.
 import { randomInt } from "node:crypto";

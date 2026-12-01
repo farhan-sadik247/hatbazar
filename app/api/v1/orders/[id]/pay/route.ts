@@ -4,7 +4,7 @@ import { orderIdParam } from "@/lib/core/schemas";
 import { requireRole } from "@/lib/core/session";
 import { payAgain } from "@/lib/shop/orders";
 
-// POST /api/v1/orders/:id/pay — a new Hatbazar Pay payment for an order still waiting for payment (after a decline).
+// POST /api/v1/orders/:id/pay — a new Test MFS payment for an order still waiting for payment (after a decline).
 export const POST = handle(async (_req: NextRequest, ctx: RouteContext<"/api/v1/orders/[id]/pay">) => {
   const me = await requireRole("customer");
   const id = orderIdParam.safeParse((await ctx.params).id);

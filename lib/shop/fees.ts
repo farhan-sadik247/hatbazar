@@ -36,7 +36,7 @@ export function shopFeeSheet() {
     delivery: { Dhaka: SHOP_FEES.delivery.Dhaka, every_other_city: SHOP_FEES.delivery.other, paid_by: "buyer" },
     cod_fee: { value: SHOP_FEES.cod_fee, paid_by: "buyer", applies_to: "cash-on-delivery orders only" },
     bazar_commission: { percent: SHOP_FEES.commission_pct, of: "the item total", paid_by: "seller, at release" },
-    payment: "MFS through Hatbazar Pay (test), or cash on delivery. An MFS order is paid only after the server checks the payment.",
+    payment: "MFS through Test MFS, or cash on delivery. An MFS order is paid only after the server checks the payment.",
     limits: SHOP_LIMITS,
     rules: SHOP_RULES,
   };

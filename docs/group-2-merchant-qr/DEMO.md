@@ -1,4 +1,4 @@
-# Demo day: Hatbazar Pay by QR
+# Demo day: HatPay QR
 
 ## Set-up
 
@@ -11,7 +11,7 @@
 
 | Time | Who | Show | Say |
 |---|---|---|---|
-| 0:00 | Product | Landing | "Group 2, Hatbazar Pay by QR, for Jamal's tea stall in Mirpur." |
+| 0:00 | Product | Landing | "Group 2, HatPay QR, for Jamal's tea stall in Mirpur." |
 | 0:30 | Front end | Customer signs in: PIN, then code | |
 | 2:00 | Front end | Scan the merchant's QR → amount Tk 120 → confirm screen | "Fee: Free. Total Tk 120, shown before the PIN." Enter PIN |
 | 3:30 | Front end | Result + id; merchant screen shows the payment arrive | Read the id |

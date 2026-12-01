@@ -1,10 +1,10 @@
-# Decision memo and automated rule: Hatbazar Wallet
+# Decision memo and automated rule: HatPay
 
 Owner: data and analytics lead. One page, inside the project PDF (pages 9–10). Write it only from the group's own export.
 
 ## Template
 
-**To:** ITS 501 instructors · **From:** Group 1, Hatbazar Wallet · **Date:** TBD
+**To:** ITS 501 instructors · **From:** Group 1, HatPay · **Date:** TBD
 
 ### The decision (one sentence)
 _Example shape:_ "Raise the cash-out fee at agents in Dhaka from 1% to 1.25%, minimum Tk 10 unchanged."

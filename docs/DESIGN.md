@@ -115,7 +115,7 @@ Icons: **Lucide** (`lucide-react`), stroke 1.75, sizes 18 / 20 / 24. Never emoji
 | Q4 | Settlement | 2 | `/merchant/settle` |
 | S1 | Store catalogue | 3 | `/store` |
 | S2 | Bag and checkout | 3, 4 | `/store/checkout`, `/bazar/checkout` |
-| S3 | Mock payment page | 3, 4 | `/hatpay/[paymentId]` |
+| S3 | Mock payment page | 3, 4 | `/mock-pay/[paymentId]` |
 | S4 | Paid order + audit trail | 3, 4 | `/orders/[id]` |
 | B1 | Bazar product with escrow note | 4 | `/bazar/p/[id]` |
 | B2 | Seller desk, held funds | 4 | `/seller` |
