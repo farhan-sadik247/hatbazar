@@ -39,8 +39,9 @@ export const verifyOtpBody = z.object({
 export const adminCreateUserBody = z.object({
   wallet_id: walletId,
   name: z.string({ error: "Enter a name." }).trim().min(3, "Enter a name of at least 3 letters.").max(80),
-  role: z.enum(["customer", "agent", "merchant", "seller"], {
-    error: "Role must be customer, agent, merchant or seller.",
+  // "admin" = a new ops desk account; the route allows it only for the super admin.
+  role: z.enum(["customer", "agent", "merchant", "seller", "admin"], {
+    error: "Role must be customer, agent, merchant, seller or admin.",
   }),
   city: z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." }),
   nid: z.string({ error: "Enter an invented NID." }).trim().min(1, "Enter an invented NID."),

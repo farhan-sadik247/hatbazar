@@ -18,6 +18,7 @@ import { bazarEvents } from "./bazar";
 import { seedCatalogue } from "./catalogue";
 import { merchantEvents } from "./merchant";
 import { PEOPLE, seedPeople } from "./people";
+import { ensureSuperAdmin, superAdminConfig } from "../../lib/core/super-admin";
 import { storeEvents } from "./store";
 import { walletEvents } from "./wallet";
 
@@ -91,6 +92,12 @@ async function main() {
 
   // 1. People, devices and opening float (the day before the history starts).
   await seedPeople(client, () => {}, at(-1, 9).toISOString());
+  // The super admin is not a test person: it comes back from .env.local (SUPERADMIN_*) if set.
+  const superAdmin = superAdminConfig(process.env);
+  if (superAdmin) {
+    await ensureSuperAdmin(client, superAdmin);
+    console.log("  super admin restored from .env.local");
+  }
   const products = await seedCatalogue(client);
   // Seed only: the warehouse and the sellers start with enough stock for 21 days of orders. The gur
   // ("only 3 left") and the mosquito net (sold out) stay as they are, for Postman folder 8.

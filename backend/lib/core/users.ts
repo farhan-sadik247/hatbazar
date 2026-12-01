@@ -17,6 +17,8 @@ export type PublicUser = {
   city: string;
   tier: string;
   masked_id: string | null;
+  /** True only for the super admin (GET /api/v1/me). */
+  super_admin?: boolean;
 };
 
 export type NewUser = { wallet_id: string; name: string; role: Role; city: City; nid: string; pin: string };
