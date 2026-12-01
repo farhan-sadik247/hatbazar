@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { UserMenu } from "./user-menu";
 
-// Shared top bar. Groups add their nav links here once their pages exist (core review needed).
+// Shared top bar: wordmark, test-money pill, and who is signed in (client side, from /api/v1/me).
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface">
@@ -21,6 +22,7 @@ export function SiteHeader() {
         <span className="rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
           Test money
         </span>
+        <UserMenu />
       </div>
     </header>
   );

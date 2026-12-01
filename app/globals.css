@@ -84,3 +84,15 @@
     transition: none !important;
   }
 }
+
+/* The ledger slip prints in on the result screen: the only planned motion (DESIGN.md §6). */
+@keyframes slip-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
