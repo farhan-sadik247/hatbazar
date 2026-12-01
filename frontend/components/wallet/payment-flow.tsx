@@ -7,7 +7,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Clock } from "lucide-react";
+import { ArrowRight, Check, Clock, ScanLine } from "lucide-react";
 import { api, asFailure, type ApiFailure } from "@/frontend/lib/api";
 import { tk, walletId as fmtWallet } from "@/frontend/lib/format";
 import { Button } from "@/frontend/components/ui/button";
@@ -16,6 +16,7 @@ import { ErrorNotice, Notice } from "@/frontend/components/ui/notice";
 import { FeeBox } from "@/frontend/components/ui/fee-box";
 import { Steps } from "@/frontend/components/ui/steps";
 import { PageHeader, Panel } from "@/frontend/components/ui/layout";
+import { QrScanner } from "./qr-scanner";
 
 export type PaymentType = "send" | "cash_out" | "merchant_pay" | "cash_in";
 
@@ -99,6 +100,8 @@ export function PaymentFlow({ type, initialTo = "", initialAmount = "", back }: 
   const [error, setError] = useState<ApiFailure | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Pay a shop only: the in-app QR scanner is open (DESIGN.md Q1).
+  const [scanning, setScanning] = useState(false);
 
   // Next 16 keeps this page's state when the person comes back to it: after a payment is done,
   // leave the flow ready for a new one (details step, nothing pending).
@@ -111,6 +114,7 @@ export function PaymentFlow({ type, initialTo = "", initialAmount = "", back }: 
     setError(null);
     setInfo(null);
     setPending(false);
+    setScanning(false);
   }
 
   function backToDetails(message?: string) {
@@ -181,6 +185,23 @@ export function PaymentFlow({ type, initialTo = "", initialAmount = "", back }: 
       {step === "details" && (
         <form onSubmit={getQuote} noValidate className="grid gap-4">
           <ErrorNotice error={error} />
+          {type === "merchant_pay" &&
+            (scanning ? (
+              <QrScanner
+                onScan={(qr) => {
+                  setScanning(false);
+                  setTo(qr.to);
+                  if (qr.amount) setAmount(qr.amount);
+                  setError(null);
+                  setInfo(qr.amount ? `Read from the QR: shop ${qr.to}, amount set by the shop. Check both, then see the fee.` : `Read from the QR: shop ${qr.to}. Enter the amount.`);
+                }}
+                onClose={() => setScanning(false)}
+              />
+            ) : (
+              <Button variant="quiet" onClick={() => setScanning(true)} icon={<ScanLine aria-hidden size={18} strokeWidth={1.75} />}>
+                Scan the shop&apos;s QR
+              </Button>
+            ))}
           <Field
             label={copy.toLabel}
             hint={copy.toHint}
