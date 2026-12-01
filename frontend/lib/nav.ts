@@ -33,3 +33,17 @@ export const STORE_NAV: NavItem[] = [
   { href: "/store/checkout", label: "Checkout" },
   { href: "/orders", label: "My orders" },
 ];
+
+export const BAZAR_NAV: NavItem[] = [
+  { href: "/bazar", label: "Bazar", exact: true },
+  { href: "/bazar/bag", label: "Bag" },
+  { href: "/bazar/checkout", label: "Checkout" },
+  { href: "/orders", label: "My orders" },
+];
+
+export const SELLER_NAV: NavItem[] = [
+  { href: "/seller", label: "Desk", exact: true },
+  { href: "/seller/orders", label: "Orders" },
+  { href: "/seller/listings", label: "Listings" },
+  { href: "/seller/profile", label: "Profile" },
+];

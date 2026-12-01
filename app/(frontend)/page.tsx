@@ -31,6 +31,7 @@ const PRODUCTS: { group: string; name: string; text: string; route: string; href
     name: "Bazar",
     text: "Weavers, mango growers and cane makers sell here. The buyer's money waits in escrow until delivery.",
     route: "/bazar",
+    href: "/bazar",
   },
 ];
 
