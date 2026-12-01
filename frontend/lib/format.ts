@@ -59,7 +59,7 @@ const TYPE_LABEL: Record<string, string> = {
   refund: "Refund",
   escrow_release: "Escrow release",
   delivery: "Delivery",
-  cod_collect: "Cash on delivery",
+  cod_collected: "Cash on delivery collected",
 };
 
 /** Transaction type → words. Unknown types are humanised ("cod_fee" → "Cod fee"). */

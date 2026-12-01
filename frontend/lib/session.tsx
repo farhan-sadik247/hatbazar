@@ -20,6 +20,8 @@ export type Me = {
 type SessionState = {
   me: Me | null;
   status: "loading" | "signed-in" | "signed-out";
+  /** True after the person pressed Sign out (not an expired session): no ?next= back to the page. */
+  leftOnPurpose: boolean;
   /** Read /me again (after sign-in). */
   refresh: () => Promise<Me | null>;
   signOut: () => Promise<void>;
@@ -56,12 +58,14 @@ export const ROLE_LABEL: Record<Role, string> = {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<SessionState["status"]>("loading");
+  const [leftOnPurpose, setLeftOnPurpose] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       const { data } = await api<{ user: Me }>("/api/v1/me");
       setMe(data.user);
       setStatus("signed-in");
+      setLeftOnPurpose(false);
       return data.user;
     } catch (err) {
       // 401 is the normal "nobody signed in"; anything else we also treat as signed out.
@@ -76,6 +80,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       await api("/api/v1/auth/logout", { method: "POST" });
     } finally {
+      setLeftOnPurpose(true);
       setMe(null);
       setStatus("signed-out");
     }
@@ -87,7 +92,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  return <SessionContext.Provider value={{ me, status, refresh, signOut }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ me, status, leftOnPurpose, refresh, signOut }}>{children}</SessionContext.Provider>;
 }
 
 export function useSession(): SessionState {

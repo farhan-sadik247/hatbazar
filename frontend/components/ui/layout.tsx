@@ -44,7 +44,7 @@ export function StatCard({ label, value, note, dark }: { label: ReactNode; value
   return (
     <div className={cn("rounded-[18px] border p-5", dark ? "border-ink bg-ink text-white" : "border-line bg-surface")}>
       <p className={cn("text-sm font-medium", dark ? "text-[#c9cff3]" : "text-ink-3")}>{label}</p>
-      <p className="mt-1 stretch-narrow text-4xl font-bold leading-none">{value}</p>
+      <div className="mt-1 stretch-narrow text-4xl font-bold leading-none">{value}</div>
       {note && <p className={cn("mt-2 text-[13px]", dark ? "text-[#c9cff3]" : "text-ink-3")}>{note}</p>}
     </div>
   );

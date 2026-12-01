@@ -12,13 +12,15 @@ import { Loading } from "@/frontend/components/ui/loading";
  * Wrong role → a notice with a link to that person's own desk. Comfort only: the API checks too.
  */
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
-  const { me, status } = useSession();
+  const { me, status, leftOnPurpose } = useSession();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (status === "signed-out") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [status, router, pathname]);
+    // An expired or missing session comes back here after sign-in; a deliberate sign-out does not
+    // (the next person to sign in may have another role).
+    if (status === "signed-out") router.replace(leftOnPurpose ? "/login" : `/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, leftOnPurpose, router, pathname]);
 
   if (status === "loading") return <Loading label="Checking who is signed in" />;
   if (status === "signed-out" || !me) return <Loading label="Taking you to sign in" />;

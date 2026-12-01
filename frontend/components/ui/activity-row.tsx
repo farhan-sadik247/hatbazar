@@ -40,6 +40,8 @@ function title(r: HistoryRow): string {
 export function ActivityRow({ row, href }: { row: HistoryRow; href?: string }) {
   const held = row.status === "held";
   const failed = row.status === "failed";
+  // Store / Bazar payments go through Test MFS or cash on delivery, not this wallet (effect 0).
+  const outside = !held && !failed && row.effect_on_balance === 0;
   const Icon = held ? Hourglass : failed ? Ban : row.direction === "in" ? ArrowDownLeft : ArrowUpRight;
   const link = href ?? `/txn/${row.txn_id}`;
 
@@ -69,12 +71,13 @@ export function ActivityRow({ row, href }: { row: HistoryRow; href?: string }) {
         </span>
       </div>
       <div className="text-right">
-        <span className={cn("stretch-semi block text-base font-semibold", row.effect_on_balance > 0 && "text-leaf", (held || failed) && "text-ink-3")}>
-          {/* Held or refused rows did not change the balance: show the amount, not an effect. */}
-          {held || failed ? tk(row.amount) : signedTk(row.effect_on_balance)}
+        <span className={cn("stretch-semi block text-base font-semibold", row.effect_on_balance > 0 && "text-leaf", (held || failed || outside) && "text-ink-3")}>
+          {/* Held, refused or paid outside the wallet: the balance did not change, so show the amount, not an effect. */}
+          {held || failed || outside ? tk(row.amount) : signedTk(row.effect_on_balance)}
         </span>
         {(held || failed) && <TxnStatusBadge status={row.status} />}
-        {!held && !failed && row.fee > 0 && row.direction === "out" && <span className="block text-[11px] text-ink-3">fee {tk(row.fee)}</span>}
+        {outside && <span className="block text-[11px] text-ink-3">Wallet unchanged</span>}
+        {!held && !failed && !outside && row.fee > 0 && row.direction === "out" && <span className="block text-[11px] text-ink-3">fee {tk(row.fee)}</span>}
       </div>
     </li>
   );

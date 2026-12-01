@@ -10,6 +10,7 @@ const PRODUCTS: { group: string; name: string; text: string; route: string; href
     name: "HatPay",
     text: "Send money to any wallet, cash in and cash out at a Hatbazar Point agent. Fee and total before the PIN.",
     route: "/wallet",
+    href: "/wallet",
   },
   {
     group: "Group 2, merchant QR",
