@@ -1,95 +1,162 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { BookCheck, Eye, FlaskConical, QrCode, Store, Users, WalletMinimal } from "lucide-react";
+import { LedgerSlip } from "@/frontend/components/ui/ledger-slip";
 
 export const metadata: Metadata = { title: { absolute: "Hatbazar" } };
 
-// The four products. When a group's area is live, give its entry an `href`
-// and it becomes a link (see docs/WORKFLOW.md for who owns which route).
-const PRODUCTS: { group: string; name: string; text: string; route: string; href?: string }[] = [
+// The landing page follows the brand line, এক হাটে লেনদেন, কেনাকাটা, হিসাব ("in one market:
+// payments, shopping, the books"). Its three words are the three bands of the page:
+//   লেনদেন   → HatPay (the wallet, pay-by-QR for shops)
+//   কেনাকাটা → Hatbazar shopping (the Store, the Bazar)
+//   হিসাব    → the ledger and the rules behind every payment
+// The hero shows the product's own artefact: a খতিয়ান ledger slip (the same component as the
+// result screen), filled with an example payment and labelled as one. It prints in once, which is
+// the page's only motion (and it respects reduced motion).
+//
+// On main the product screens are not built yet: a row shows "Being built at /route" until its
+// group's pages exist; then give it a `link` and it becomes one (docs/WORKFLOW.md says who owns
+// which route).
+
+type Row = { name: string; who: string; text: string; icon: typeof Store; route?: string; link?: { href: string; label: string } };
+
+const PAYMENTS: Row[] = [
   {
-    group: "Group 1, personal wallet",
-    name: "HatPay",
-    text: "Send money to any wallet, cash in and cash out at a Hatbazar Point agent. Fee and total before the PIN.",
+    name: "HatPay wallet",
+    who: "For everyone, built by Group 1",
+    text: "Send money to any wallet, pay a shop by QR, and cash in or out at a Hatbazar Point agent. The fee and total come before the PIN.",
+    icon: WalletMinimal,
     route: "/wallet",
   },
   {
-    group: "Group 2, merchant QR",
     name: "HatPay QR",
-    text: "A tea stall shows its QR, customers scan and pay, and the day's takings settle every evening.",
+    who: "For shops, built by Group 2",
+    text: "A tea stall shows its QR, customers scan and pay with no fee, and the day's takings settle every evening.",
+    icon: QrCode,
     route: "/merchant",
   },
+];
+
+const SHOPPING: Row[] = [
   {
-    group: "Group 3, online shop",
     name: "Store",
-    text: "Hatbazar's own pantry and home goods. Pay by MFS or cash on delivery; paid only after the server checks.",
+    who: "Hatbazar's own shop, built by Group 3",
+    text: "Pantry and home goods, sold and delivered by Hatbazar. Pay on Test MFS or cash on delivery; an order counts as paid once the server checks the payment.",
+    icon: Store,
     route: "/store",
   },
   {
-    group: "Group 4, marketplace with escrow",
     name: "Bazar",
-    text: "Weavers, mango growers and cane makers sell here. The buyer's money waits in escrow until delivery.",
+    who: "Independent sellers, built by Group 4",
+    text: "Weavers, mango growers and cane makers sell here. Your money waits in escrow and reaches the seller only after you confirm delivery.",
+    icon: Users,
     route: "/bazar",
   },
 ];
 
+const BOOKS: Row[] = [
+  { name: "The fee before the PIN", who: "On every payment", text: "A confirm screen shows the amount, the fee and the total. Only then does it ask for your PIN.", icon: Eye },
+  { name: "Written down twice", who: "Double-entry ledger", text: "Every taka is a debit on one account and a credit on another, with an audit line for each attempt.", icon: BookCheck },
+  {
+    name: "Test money only",
+    who: "Nothing here is real",
+    text: "No real customer, NID or payment company. Fees, limits and rules are set on the server.",
+    icon: FlaskConical,
+    link: { href: "/api/v1/fees", label: "Every fee and limit (JSON)" },
+  },
+];
+
+// An example only: what the slip looks like after a cup of tea is paid by QR at a shop.
+const EXAMPLE = {
+  txnId: "PR7ZK2QA",
+  type: "merchant_pay",
+  status: "success",
+  channel: "app",
+  city: "Dhaka",
+  lines: [
+    { account: "W-01711000001", name: "Farzana Akter, wallet", debit: 120, credit: 0 },
+    { account: "MU-01911000001", name: "Tong Cha Corner, takings", debit: 0, credit: 120 },
+  ],
+  totalDebit: 120,
+  totalCredit: 120,
+  balanced: true,
+};
+
 export default function Home() {
   return (
     <>
-      <section className="max-w-3xl pb-4 pt-6">
-        <p lang="bn" className="mb-1.5 text-xl font-medium text-ink-3">
-          এক হাটে লেনদেন, কেনাকাটা, হিসাব
-        </p>
-        <h1 className="mb-4 text-[clamp(2.6rem,1.8rem+4vw,4.6rem)] font-bold leading-[0.98]">
-          Pay, sell and shop in one market, on one ledger.
-        </h1>
-        <p className="max-w-[56ch] text-lg text-ink-2">
-          Hatbazar is a test-money wallet with agents, a pay-by-QR desk for shops, an online store
-          and an escrow bazar. Every taka lands on a double-entry ledger and an audit log before it
-          reaches the dashboard.
-        </p>
-      </section>
-
-      <section
-        aria-label="The four Hatbazar products"
-        className="mt-12 grid grid-cols-1 border-t-2 border-ink sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {PRODUCTS.map((p) => (
-          <article
-            key={p.name}
-            className="flex flex-col gap-1.5 border-b border-line py-5 sm:px-5 lg:border-b-0 lg:border-r lg:last:border-r-0 lg:first:pl-0"
-          >
-            <span className="text-sm text-ink-3">{p.group}</span>
-            <h2 className="mt-1 text-[1.6rem] font-semibold">{p.name}</h2>
-            <p className="text-[0.95rem] text-ink-2">{p.text}</p>
-            {p.href ? (
-              <a href={p.href} className="mt-auto flex min-h-11 items-center font-semibold">
-                Open {p.name}
-              </a>
-            ) : (
-              <span className="mt-auto flex min-h-11 items-center text-sm text-ink-3">
-                Being built at {p.route}
-              </span>
-            )}
-          </article>
-        ))}
-      </section>
-
-      <section className="mt-14 grid gap-6 md:grid-cols-[1.4fr_1fr]">
+      <section className="grid items-center gap-10 pb-4 pt-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16 lg:pt-6">
         <div>
-          <h2 className="mb-2 text-3xl font-semibold">The fee is on the screen before the PIN</h2>
-          <p className="max-w-[60ch] text-ink-2">
-            Every payment shows the amount, the fee and the total on a confirm screen, and only
-            then asks for the PIN. Fees and limits are set in one place on the server and shown on
-            the fees page.
+          <p lang="bn" className="mb-2 text-xl font-medium text-ink-3">
+            এক হাটে লেনদেন, কেনাকাটা, হিসাব
           </p>
-        </div>
-        <div className="rounded-card border border-line bg-surface p-6">
-          <h3 className="mb-2 text-xl font-semibold">Test accounts</h3>
-          <p className="text-ink-2">
-            Every test PIN is <b>1234</b>. The one-time code appears on screen; there is no SMS on
-            test money.
+          <h1 className="mb-5 text-[clamp(2.5rem,1.7rem+3.8vw,4.5rem)] font-bold leading-[0.96]">Pay, sell and shop in one market, on one ledger.</h1>
+          <p className="mb-7 max-w-[52ch] text-lg text-ink-2">
+            HatPay moves the money: a wallet with agents, and pay-by-QR for shops. Hatbazar is where you shop: our own Store, and a Bazar of independent sellers.
           </p>
+          <div className="flex max-w-[52ch] items-start gap-3 rounded-field bg-haldi-wash px-4 py-3 text-[15px] text-ink-2">
+            <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full border border-haldi px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">Test money</span>
+            <p>
+              Nothing here is real money. Try the API in Postman: every test PIN is <b className="text-ink">1234</b>, and the one-time code comes back in the sign-in
+              response (there is no SMS on test money). <a href="/api/v1/health">Check the API is up</a>
+            </p>
+          </div>
         </div>
+
+        <figure className="mx-auto w-full max-w-md lg:mr-0">
+          <LedgerSlip {...EXAMPLE} className="drop-shadow-[0_14px_28px_rgba(21,23,46,0.13)] lg:rotate-[1.2deg] lg:motion-reduce:rotate-0" />
+          <figcaption className="mt-4 text-center text-[13px] text-ink-3">An example slip: a cup of tea for Tk 120, paid by HatPay QR. Both sides match.</figcaption>
+        </figure>
       </section>
+
+      <Band bn="লেনদেন" en="Payments, with HatPay" lead="Your HatPay balance is the money you send, pay shops with and cash out." rows={PAYMENTS} />
+      <Band bn="কেনাকাটা" en="Shopping, at Hatbazar" lead="Two different shops. Orders are paid on Test MFS or in cash, not from your HatPay balance." rows={SHOPPING} />
+      <Band bn="হিসাব" en="The books" lead="What holds for every taka, whichever product it moves through." rows={BOOKS} />
     </>
+  );
+}
+
+function Band({ bn, en, lead, rows }: { bn: string; en: string; lead: string; rows: Row[] }) {
+  return (
+    <section className="mt-16 grid gap-6 border-t-2 border-ink pt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12">
+      <div>
+        <h2>
+          <span lang="bn" className="stretch-narrow block text-[clamp(3.2rem,2.5rem+2.8vw,5.25rem)] font-bold leading-[0.9]">
+            {bn}
+          </span>
+          <span className="mt-3 block text-xl font-semibold">{en}</span>
+        </h2>
+        <p className="mt-1.5 max-w-[36ch] text-[15px] text-ink-2">{lead}</p>
+      </div>
+      <ul className="divide-y divide-line border-b border-line">
+        {rows.map((r) => (
+          <RowItem key={r.name} row={r} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RowItem({ row }: { row: Row }): ReactNode {
+  const Icon = row.icon;
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 py-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-start">
+      <span aria-hidden className="flex size-11 items-center justify-center rounded-full bg-neel-wash text-neel">
+        <Icon size={20} strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-2xl font-semibold leading-tight">{row.name}</h3>
+        <p className="text-[13px] font-medium text-ink-3">{row.who}</p>
+        <p className="mt-1.5 max-w-[60ch] text-[15px] text-ink-2">{row.text}</p>
+      </div>
+      {row.link ? (
+        // Plain <a>: on main the links go to API routes, which are not pages.
+        <a href={row.link.href} className="col-start-2 inline-flex min-h-11 items-center whitespace-nowrap font-semibold md:col-start-3 md:self-center">
+          {row.link.label}
+        </a>
+      ) : row.route ? (
+        <span className="col-start-2 inline-flex min-h-11 items-center whitespace-nowrap text-sm text-ink-3 md:col-start-3 md:self-center">Being built at {row.route}</span>
+      ) : null}
+    </li>
   );
 }
