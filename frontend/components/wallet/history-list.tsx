@@ -3,11 +3,11 @@
 // W8: history. GET /api/v1/history returns rows with their status and effect;
 // the chips only choose which of those rows to show.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useApi } from "@/frontend/lib/hooks";
 import { ActivityRow } from "@/frontend/components/ui/activity-row";
 import { Chip, EmptyState, PageHeader, Panel } from "@/frontend/components/ui/layout";
-import { Button, LinkButton } from "@/frontend/components/ui/button";
+import { Button } from "@/frontend/components/ui/button";
 import { ErrorNotice } from "@/frontend/components/ui/notice";
 import { Loading } from "@/frontend/components/ui/loading";
 import type { History } from "./wallet-home";
@@ -21,7 +21,7 @@ const FILTERS = [
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["key"];
 
-export function HistoryList({ back, kicker = "HatPay" }: { back: { href: string; label: string }; kicker?: string }) {
+export function HistoryList({ back, kicker = "HatPay", emptyAction }: { back: { href: string; label: string }; kicker?: string; emptyAction?: ReactNode }) {
   const [limit, setLimit] = useState(50);
   const [filter, setFilter] = useState<FilterKey>("all");
   const { data, error, loading } = useApi<History>("/api/v1/history", { limit });
@@ -53,7 +53,7 @@ export function HistoryList({ back, kicker = "HatPay" }: { back: { href: string;
             ))}
           </ul>
         ) : (
-          <EmptyState title={filter === "all" ? "No payments yet" : "Nothing here"} action={filter === "all" ? <LinkButton href="/pay/send">Send money</LinkButton> : undefined}>
+          <EmptyState title={filter === "all" ? "No payments yet" : "Nothing here"} action={filter === "all" ? emptyAction : undefined}>
             {filter === "all" ? "Your payments appear here as soon as they are made." : "No payments match this filter in the rows loaded."}
           </EmptyState>
         )}

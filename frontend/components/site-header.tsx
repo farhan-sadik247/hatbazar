@@ -4,7 +4,7 @@ import { UserMenu } from "./user-menu";
 // Shared top bar: wordmark, test-money pill, and who is signed in (client side, from /api/v1/me).
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-surface">
+    <header className="sticky top-0 z-10 border-b border-line bg-surface print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:gap-5">
         <Link
           href="/"

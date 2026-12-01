@@ -17,6 +17,7 @@ const PRODUCTS: { group: string; name: string; text: string; route: string; href
     name: "HatPay QR",
     text: "A tea stall shows its QR, customers scan and pay, and the day's takings settle every evening.",
     route: "/merchant",
+    href: "/merchant",
   },
   {
     group: "Group 3, online shop",

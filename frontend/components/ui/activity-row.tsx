@@ -29,6 +29,9 @@ function title(r: HistoryRow): string {
       return r.direction === "out" ? `Paid ${who ?? "a shop"}` : `Payment from ${who ?? "a customer"}`;
     case "cash_out":
       return r.direction === "out" ? `Cash-out at ${who ?? "an agent"}` : `Cash-out by ${who ?? "a customer"}`;
+    case "settlement":
+      // A shop moving its own takings (MU- → MS-): the row's effect is the fee.
+      return `Settled ${tk(r.amount)} of takings`;
     case "cash_in":
       return r.direction === "in" ? `Cash-in at ${who ?? "an agent"}` : `Cash-in to ${who ?? "a customer"}`;
     default:

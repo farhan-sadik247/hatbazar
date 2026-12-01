@@ -191,6 +191,14 @@ export function TxnView() {
               </LinkButton>
             </div>
           )}
+          {result && me.role === "merchant" && (
+            <div className="flex flex-wrap gap-2">
+              <LinkButton href="/merchant">Back to today</LinkButton>
+              <LinkButton href="/merchant/history" variant="quiet">
+                See history
+              </LinkButton>
+            </div>
+          )}
           {result && me.role === "agent" && (
             <div className="flex flex-wrap gap-2">
               <LinkButton href="/agent/cash-in">Another cash-in</LinkButton>

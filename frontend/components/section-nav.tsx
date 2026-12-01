@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/frontend/lib/cn";
 
-export type NavItem = { href: string; label: string; exact?: boolean };
+import type { NavItem } from "@/frontend/lib/nav";
 
 /** Section tabs under the header (wallet, agent desk, …). The current one is neel. */
 export function SectionNav({ items, label }: { items: NavItem[]; label: string }) {
   const path = usePathname();
   return (
-    <nav aria-label={label} className="-mx-5 mb-6 overflow-x-auto px-5">
+    <nav aria-label={label} className="-mx-5 mb-6 overflow-x-auto px-5 print:hidden">
       <ul className="flex min-w-max gap-1 border-b border-line">
         {items.map((i) => {
           const on = i.exact ? path === i.href : path === i.href || path.startsWith(i.href + "/");
@@ -30,18 +30,3 @@ export function SectionNav({ items, label }: { items: NavItem[]; label: string }
     </nav>
   );
 }
-
-export const WALLET_NAV: NavItem[] = [
-  { href: "/wallet", label: "Home", exact: true },
-  { href: "/pay/send", label: "Send" },
-  { href: "/pay/merchant", label: "Pay a shop" },
-  { href: "/pay/cash-out", label: "Cash-out" },
-  { href: "/wallet/history", label: "History" },
-  { href: "/wallet/profile", label: "Profile" },
-];
-
-export const AGENT_NAV: NavItem[] = [
-  { href: "/agent", label: "Desk", exact: true },
-  { href: "/agent/cash-in", label: "Cash-in" },
-  { href: "/agent/history", label: "History" },
-];
