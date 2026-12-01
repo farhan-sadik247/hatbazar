@@ -10,7 +10,7 @@ import { createUser, type PublicUser } from "./users";
 
 export type { PublicUser };
 
-const PUBLIC_COLUMNS = "id, wallet_id, name, role, city, tier, masked_id";
+const PUBLIC_COLUMNS = "id, wallet_id, name, role, city, tier, masked_id, super_admin";
 
 function toPublic(u: Record<string, unknown>): PublicUser {
   return {
@@ -20,6 +20,7 @@ function toPublic(u: Record<string, unknown>): PublicUser {
     city: String(u.city),
     tier: String(u.tier),
     masked_id: (u.masked_id as string | null) ?? null,
+    super_admin: u.super_admin === true,
   };
 }
 

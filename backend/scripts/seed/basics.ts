@@ -8,6 +8,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { seedCatalogue } from "./catalogue";
 import { PIN, seedPeople } from "./people";
+import { ensureSuperAdmin, maskWalletId, superAdminConfig } from "../../lib/core/super-admin";
 
 process.loadEnvFile(".env.local");
 const url = process.env.SUPABASE_URL;
@@ -21,6 +22,9 @@ const client = createClient(url, key, { auth: { persistSession: false, autoRefre
 async function main() {
   const { created, skipped, floats } = await seedPeople(client, (s) => console.log(s));
   const products = await seedCatalogue(client);
+  // Optional: the super admin from .env.local (SUPERADMIN_*); see npm run superadmin.
+  const superAdmin = superAdminConfig(process.env);
+  if (superAdmin) console.log(`Super admin ${await ensureSuperAdmin(client, superAdmin)}: ${maskWalletId(superAdmin.walletId)}.`);
   const { data: totals } = await client.rpc("ledger_totals").single<{ total_debit: number; total_credit: number }>();
   console.log(
     `\nDone. ${created} created, ${skipped} already existed, ${floats} agent floats issued, ${products} products added. ` +

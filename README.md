@@ -56,6 +56,8 @@ Every PIN is **1234**. After the PIN, the one-time code appears on screen (no SM
 | Bazar seller | 01611000001 | Tangail Taant Ghar, Dhaka | G4 |
 | Ops desk | 01511000001 | Ops Desk | All groups |
 
+There is also one **super admin** (an ops desk that can open ops desk accounts). It is not listed here on purpose: its number lives only in the project manager's `.env.local` and is hidden from every other account (see [`docs/API.md`](docs/API.md), "Super admin").
+
 Mock payment page for Store and Bazar ("Test MFS"): test MFS number `01700000000`, PIN `1111`. Full list of accounts: `/accounts`.
 
 ## Where the data lives

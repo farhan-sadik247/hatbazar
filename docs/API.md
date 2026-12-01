@@ -167,7 +167,17 @@ Sign in as `01511000001` first. Any other role gets `403 forbidden`; signed out 
 | `POST /api/v1/admin/float` | `{ "agent_wallet_id": "01811000001", "amount": 100000 }` | `201 { txn_id, agent, amount }`. Debit `SYS-ISSUE`, credit `A-<wallet>`. `404 agent_not_found` if the wallet is not an agent |
 | `GET /api/v1/admin/balances` | — | Every ledger account with its balance, and the trial-balance totals (`balanced: true`) |
 
-Admins cannot be created through the API; the only admin comes from the seed.
+Admins cannot be created through the API by the ops desk; the seeded ops desk comes from the seed, and further ops desk accounts can only be opened by the super admin (below).
+
+### Super admin
+One ops desk account (role `admin`) carries the `super_admin` flag (migration `core_super_admin`). It can do everything the ops desk can, and also:
+
+- open ops desk accounts: `POST /api/v1/admin/users` with `"role": "admin"` (anyone else gets `403 forbidden`);
+- see super admin rows in `GET /api/v1/admin/users` (with `super_admin: true`) and `GET /api/v1/ops/kyc`.
+
+**Who it is is not in the code or the repository.** The project manager puts it in `.env.local` only (`SUPERADMIN_WALLET_ID`, `SUPERADMIN_PIN`, optional `SUPERADMIN_NAME`, `SUPERADMIN_CITY`; placeholders in `.env.example`) and runs `npm run superadmin` (creates it, or updates its name, city and PIN). `npm run seed -- --reset` and `seed:basics` restore it from the same values. The script never prints the number or the PIN.
+
+**Its wallet id is private.** Every other account sees super admin rows left out of the people and KYC lists, and two database triggers replace its wallet id with `super-admin` in `audit_log` (actor and detail) and `order_events` (actor and note) before the row is written, whatever wrote it (API code, database functions, sign-in lines). `GET /api/v1/me` returns `super_admin: true` only to the super admin itself. Nobody can make a super admin through the API.
 
 ### `record_transaction()`: how every payment is saved
 All money movements go through one database function that, in one transaction, inserts the transaction row, posts its ledger entries (if `success`) or stores them (if `held`), and appends its audit lines. If any part fails nothing is kept. Server code calls it through `recordTransaction()` in `backend/lib/core/record.ts`. Step 3 payments use the same call.
