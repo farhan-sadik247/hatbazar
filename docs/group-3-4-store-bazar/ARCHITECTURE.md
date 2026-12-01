@@ -56,9 +56,9 @@ S4 order page ◀── "Payment checked by the server. Order 50213 is paid."
 
 | Path | Owner |
 |---|---|
-| `app/store`, `app/bazar`, `app/orders`, `components/` | Front end (G3 + G4) |
-| `lib/orders.ts`, `lib/payments.ts`, `lib/ledger.ts`, `app/api/mock-mfs`, migrations | Back end (G3) |
-| `app/seller`, `lib/escrow.ts`, `lib/listings.ts` | Seller-side developer (G4) |
-| `lib/rules.ts`, `tests/` | Risk leads (G3 + G4) |
-| `scripts/seed.ts`, `lib/export.ts` | Data leads (G3 + G4) |
-| `lib/config.ts` | Product leads approve |
+| `app/(frontend)/store`, `app/(frontend)/bazar`, `app/(frontend)/orders`, `frontend/components/` | Front end (G3 + G4) |
+| `backend/lib/orders.ts`, `backend/lib/payments.ts`, `backend/lib/ledger.ts`, `app/(backend)/api/mock-mfs`, migrations | Back end (G3) |
+| `app/(frontend)/seller`, `backend/lib/escrow.ts`, `backend/lib/listings.ts` | Seller-side developer (G4) |
+| `backend/lib/rules.ts`, `backend/tests/` | Risk leads (G3 + G4) |
+| `backend/scripts/seed.ts`, `backend/lib/export.ts` | Data leads (G3 + G4) |
+| `backend/lib/config.ts` | Product leads approve |

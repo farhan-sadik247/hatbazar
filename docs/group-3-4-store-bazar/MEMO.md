@@ -13,7 +13,7 @@ _Example shapes:_ "Hold COD baskets above Tk 4,000 instead of Tk 5,000." · "Cha
 _"Dashboard view 2: COD success was ___% vs MFS ___% over ___ orders; COD orders above Tk 4,000 were refused or returned in ___ of ___ cases."_
 
 ### What changes
-_"`lib/config.ts`: high_cod basket_above 5000 → 4000."_
+_"`backend/lib/config.ts`: high_cod basket_above 5000 → 4000."_
 
 ### What we expect from the next 300 rows
 _"High-COD holds rise from ___ to about ___; delivered share of COD orders rises above ___%."_

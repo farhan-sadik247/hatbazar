@@ -12,7 +12,7 @@ This file is for every teammate and for any AI coding assistant (Claude Code, Co
 
 ## Hard rules (never break these)
 
-1. **Screens display, the server decides.** No fee, total, balance, limit or rule is computed in the browser. Client components may only show what the server returned.
+1. **Screens display, the server decides.** No fee, total, balance, limit or rule is computed in the browser. Client components may only show what the server returned. Pages (`app/(frontend)/`, `frontend/`) call the JSON API and never import from `backend/lib/`; backend code never imports from `frontend/`.
 2. **Money moves only through `post_transaction()`**, the Postgres function described in `docs/STACK.md`. Never `insert` into `ledger_entries` from application code. Never `update` or `delete` a ledger or audit row.
 3. **There is no balance column.** A balance is always `SUM(credit) - SUM(debit)` for the account.
 4. **Money is an integer number of taka** (`integer` / `number`). No floats, no paisa, no strings.
@@ -22,7 +22,7 @@ This file is for every teammate and for any AI coding assistant (Claude Code, Co
 8. **The browser never talks to Supabase directly.** Row-level security is on and grants nothing to `anon` or `authenticated`.
 9. **The fee and total appear on a confirm screen before the PIN step.** Do not merge the confirm and PIN screens.
 10. **Use only invented names, numbers and NIDs.** Never paste real customer data into code, seeds, tests or prompts.
-11. **Stay in your area.** Change only your group's folders (see `docs/WORKFLOW.md`). Core folders (`lib/core`, `components/`, `supabase/`) need a core review.
+11. **Stay in your area.** Change only your group's folders (see `docs/WORKFLOW.md`). Core folders (`backend/lib/core`, `frontend/components/`, `backend/supabase/`) need a core review.
 12. **Brand:** Hatbazar only (its products: HatPay, HatPay QR, Store, Bazar), with the tokens in `docs/DESIGN.md`. No bKash pink, Nagad orange or any live provider's mark or layout.
 
 ## When you change behaviour

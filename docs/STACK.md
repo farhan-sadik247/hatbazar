@@ -8,7 +8,7 @@ All four groups build **one website in one repository**, on the same stack and t
 |---|---|---|
 | Website + installable wallet | **Next.js** (App Router) + **TypeScript** | One codebase serves the laptop website and the phone wallet |
 | Styling | **Tailwind CSS** with the tokens in `DESIGN.md`; **Lucide** icons; **Anek Bangla** via `next/font` | Consistent look across groups |
-| Server logic | Next.js **Server Actions** and **Route Handlers**, files under `lib/` marked `import 'server-only'` | "Screens display, the server decides" |
+| Server logic | Next.js **Server Actions** and **Route Handlers**, files under `backend/lib/` marked `import 'server-only'` | "Screens display, the server decides" |
 | Database | **Supabase Postgres, cloud only** (free tier; no Docker needed). The Supabase CLI is used only to link the project and push migrations | Real transactions, triggers, functions |
 | Money posting | One Postgres function, `post_transaction()` | Debits = credits and no-negative enforced in one place |
 | Sessions | **iron-session** (encrypted httpOnly cookie) | Simple, no third-party auth needed |
@@ -17,44 +17,67 @@ All four groups build **one website in one repository**, on the same stack and t
 | QR | `qrcode` to draw; typing the code is the fallback to scanning | |
 | Installable | `app/manifest.ts` + a small `public/sw.js` | "Add to Home screen" gives the wallet app |
 | Tests | **Vitest** (rules, fees, ledger) + optional **Playwright** (login → send → result) | |
-| Scripts | `tsx scripts/seed.ts`, `tsx scripts/export.ts` | Seed and export use the same `lib/` code |
+| Scripts | `tsx backend/scripts/seed.ts`, `tsx backend/scripts/export.ts` | Seed and export use the same `backend/lib/` code |
 | Hosting | **Vercel** + **Supabase** free tiers | Enough for a class demo |
 
-Payment service: each group writes its **own mock MFS API** inside the app (`app/api/mock-mfs/...`). No real bKash, Nagad or Rocket sandbox. Shop groups may later add the SSLCommerz sandbox, but the mock is the baseline.
+Payment service: each group writes its **own mock MFS API** inside the app (`app/(backend)/api/mock-mfs/...`). No real bKash, Nagad or Rocket sandbox. Shop groups may later add the SSLCommerz sandbox, but the mock is the baseline.
 
 ## 2. Repository layout (one repo, one website)
 
 Repository: <https://github.com/farhan-sadik247/hatbazar>. Who owns which folder and how branches work: `WORKFLOW.md`.
 
+The project is split into a **backend** half and a **frontend** half, each with its own top-level folder: `backend/` and `frontend/`. Only what the tools require stays at the root.
+
+Next.js needs every route under `app/` (at the root), so the split there uses **route groups**: a folder in brackets such as `(backend)` organises files but is **not part of the URL**. `app/(backend)/api/v1/fees/route.ts` still answers `/api/v1/fees`.
+
+| Half | Folders | What goes there |
+|---|---|---|
+| **Backend** | `backend/` (`lib/`, `supabase/`, `scripts/`, `tests/`, `postman/`), `app/(backend)/` | Server-only logic, migrations, seed and export, tests, Postman; the route handlers (JSON API, CSV export, cron) |
+| **Frontend** | `frontend/` (`components/`, `lib/`, `design/`), `app/(frontend)/` | Shared components and browser helpers, the UI design reference; the pages. Pages call the JSON API and never import from `backend/` |
+| Root (required there) | `app/layout.tsx`, `app/globals.css`, `app/icon.svg`, `public/`, `docs/`, `package.json`, `tsconfig.json`, `next.config.ts`, `vitest.config.mts`, `eslint.config.mjs`, `vercel.json`, `.env.local`, `.github/` | The `<html>` shell and design tokens, static files, shared docs, and config files that Next.js, npm, Vercel and GitHub look for at the root |
+
 ```
-app/
-  (site)/              landing, fees and rules, register, test accounts, /app install page   ← core
-  login/               PIN step, code step                                                    ← core
-  txn/[id]/            transaction page with the ledger slip                                  ← core
-  ops/                 overview + trial balance, holds, transactions, audit, kyc, export, dashboard ← core
-  api/mock-mfs/        the mock payment service (Test MFS)                                ← core
-  export/[file]/       public read-only CSV for Google Sheets                                 ← core
-  (wallet)/            wallet home, send, cash-out, history, profile                          ← G1
-  (wallet)/pay/merchant/  pay a shop (scan or type); the API is /api/v1/payments (merchant_pay) ← G1
-  agent/               agent desk, cash-in                                                    ← G1
-  merchant/            takings, QR, settlement                                                ← G2
-  store/               Store catalogue and checkout                                           ← G3
-  bazar/  seller/      Bazar catalogue, seller desk                                           ← G4
-  orders/  mock-pay/   orders, status track, mock payment page                                ← G3 + G4
-  manifest.ts
-components/            Button, Input, FeeBox, LedgerSlip, StatusTrack, … (DESIGN.md)          ← core
-lib/
-  core/                config.ts, db.ts, auth.ts, ledger.ts, audit.ts, export.ts, rules-runner.ts
-  wallet/              send, cash-in, cash-out, wallet rules                                  ← G1
-  merchant/            merchant pay, settlement                                               ← G2
-  shop/                cart, checkout, payment validation, order states, shop rules           ← G3 + G4
-  bazar/               listings, escrow release                                               ← G4
-supabase/migrations/   YYYYMMDDHHMM_<core|g1|g2|g3|g4>_<what>.sql
-scripts/seed/          core.ts, wallet.ts, merchant.ts, store.ts, bazar.ts  (run by `npm run seed`)
-scripts/export.ts
-tests/                 core/, wallet/, merchant/, shop/, bazar/
-public/sw.js, public/icons/
+hatbazar/
+├── backend/                             BACKEND
+│   ├── lib/                             server-only logic ("server-only")
+│   │   ├── core/                        config, db, auth, ledger, audit, export, ops    ← core
+│   │   ├── wallet/                      send, cash-in, cash-out, wallet rules           ← G1
+│   │   ├── merchant/                    merchant pay, settlement                        ← G2
+│   │   ├── shop/                        cart, checkout, payment check, order states     ← G3 + G4
+│   │   └── bazar/                       listings, escrow release                        ← G4
+│   ├── supabase/migrations/             YYYYMMDDHHMM_<core|g1|g2|g3|g4>_<what>.sql
+│   ├── scripts/                         seed/ (npm run seed), export.ts (npm run export)
+│   ├── tests/                           core/, wallet/, merchant/, shop/, bazar/, helpers/
+│   ├── postman/                         the Postman collection (one folder per feature area)
+│   └── exports/                         npm run export output (git-ignored)
+│
+├── frontend/                            FRONTEND
+│   ├── components/                      Button, Input, FeeBox, LedgerSlip, header, footer (DESIGN.md)  ← core
+│   ├── lib/                             browser helpers: API client, session, formatting               ← core
+│   └── design/                          hatbazar-ui-design.html, the visual reference
+│
+├── app/                                 Next.js routes (must be at the root)
+│   ├── layout.tsx  globals.css  icon.svg   shared shell: fonts, tokens                  ← core
+│   ├── (backend)/                       BACKEND route handlers, no pages
+│   │   ├── api/v1/                      the JSON API, one folder per area (WORKFLOW.md)
+│   │   ├── api/mock-mfs/                the mock payment service (Test MFS)             ← core
+│   │   ├── api/cron/                    Vercel Cron: evening settlement                 ← G2
+│   │   └── export/[file]/               public read-only CSV for Google Sheets          ← core
+│   └── (frontend)/                      FRONTEND pages only
+│       ├── page.tsx                     landing page (/)                                ← core
+│       ├── (site)/  login/  txn/  ops/                                                  ← core
+│       ├── (wallet)/  agent/                                                            ← G1
+│       ├── merchant/                                                                    ← G2
+│       ├── store/                                                                       ← G3
+│       ├── bazar/  seller/                                                              ← G4
+│       └── orders/  mock-pay/                                                           ← G3 + G4
+│
+├── docs/                                shared documentation
+├── public/                              static files (Next.js serves them from /)
+└── package.json, tsconfig.json, next.config.ts, vitest.config.mts, eslint.config.mjs, vercel.json
 ```
+
+`npm run db:push` runs the Supabase CLI with `--workdir backend`, so it finds `backend/supabase/`.
 
 ### Shared vocabulary (add new names here in the same PR)
 
@@ -86,7 +109,7 @@ Each group's dictionary describes the values its own rows use; each group's dash
 The code is passed to the code screen in the server response (or a short-lived server-side lookup), never in the URL and never in plain text in the database.
 
 ```ts
-// lib/auth.ts (sketch)
+// backend/lib/auth.ts (sketch)
 import 'server-only';
 import { scryptSync, randomBytes, timingSafeEqual, randomInt, createHash } from 'crypto';
 
@@ -103,7 +126,7 @@ export const codeHash = (userId: string, code: string) =>
 
 ## 4. Core database (every group)
 
-**Source of truth:** the files in [`supabase/migrations/`](../supabase/migrations/) (`core_foundation`, then `core_post_once`), tested by `tests/core/foundation.test.ts` (runs the migration on PGlite, so `npm test` needs no Docker and no cloud database). Read the file; this section only summarises it.
+**Source of truth:** the files in [`backend/supabase/migrations/`](../backend/supabase/migrations/) (`core_foundation`, then `core_post_once`), tested by `backend/tests/core/foundation.test.ts` (runs the migration on PGlite, so `npm test` needs no Docker and no cloud database). Read the file; this section only summarises it.
 
 | Piece | What it guarantees |
 |---|---|
@@ -116,7 +139,7 @@ export const codeHash = (userId: string, code: string) =>
 | `post_transaction(p_txn_id, p_entries)` | The only way money moves. Posts each transaction id **once only** (locks the transaction row, refuses an id that already has ledger lines, has no row, or is `failed`). Refuses unbalanced entries, unknown accounts, fractions, and any account going below zero unless `may_go_negative`. Locks the accounts it touches so two payments cannot overspend together |
 | `balances` view | `SUM(credit) − SUM(debit)` per account. There is no balance column |
 
-Errors from `post_transaction()` start with `unbalanced:`, `bad entry:`, `already posted:` or `insufficient:<account>`. `lib/core/ledger.ts` wraps the call; `describeLedgerError()` turns these into screen messages.
+Errors from `post_transaction()` start with `unbalanced:`, `bad entry:`, `already posted:` or `insufficient:<account>`. `backend/lib/core/ledger.ts` wraps the call; `describeLedgerError()` turns these into screen messages.
 
 ### Grants: nothing is automatic
 
@@ -157,7 +180,7 @@ Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending i
 ## 6. The path of one payment (all groups)
 
 1. **Details screen** posts the counterparty and amount to a Server Action.
-2. Server validates (zod), looks up the counterparty, computes `quote = { amount, fee, total }` from `lib/config.ts`, stores a draft in the session.
+2. Server validates (zod), looks up the counterparty, computes `quote = { amount, fee, total }` from `backend/lib/config.ts`, stores a draft in the session.
 3. **Confirm screen** shows the `FeeBox` from the draft.
 4. **PIN screen**: server checks the PIN.
 5. Server writes audit `<type>_attempt`, then runs the group's rules in order:
@@ -176,14 +199,14 @@ Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending i
 
 ## 8. Export → Google Sheets → Looker Studio
 
-- `lib/export.ts` builds one row per transaction from `transactions` (+ `orders` for shops). It never reads `users.name`, devices, OTPs, PIN hashes or the `kyc` schema.
+- `backend/lib/export.ts` builds one row per transaction from `transactions` (+ `orders` for shops). It never reads `users.name`, devices, OTPs, PIN hashes or the `kyc` schema.
 - Ops desk button "Write export" (and `npm run export`) writes `transactions.csv`, `data_dictionary.csv` and `data_dictionary.md` to Supabase Storage or `public/export`, served read-only at `/export/transactions.csv`.
 - Google Sheet: `=IMPORTDATA("https://<site>/export/transactions.csv")`. Looker Studio connects to that Sheet.
 - Times exported as `YYYY-MM-DDTHH:MM:SS+06:00`.
 
 ## 9. Seed script
 
-`scripts/seed.ts` resets the database (truncate in dependency order, then re-create test accounts) and replays **21 days** of activity by calling the same `lib/` functions with a moved clock, so every rule fires for real. Use a fixed random seed so a reset gives the same rows. Targets: 300+ rows, 14+ dates, 3+ cities, more than one channel, successes, failures and holds, and at least one hit for each fraud rule.
+`backend/scripts/seed.ts` resets the database (truncate in dependency order, then re-create test accounts) and replays **21 days** of activity by calling the same `backend/lib/` functions with a moved clock, so every rule fires for real. Use a fixed random seed so a reset gives the same rows. Targets: 300+ rows, 14+ dates, 3+ cities, more than one channel, successes, failures and holds, and at least one hit for each fraud rule.
 
 ## 10. Running it
 
@@ -196,7 +219,7 @@ npm test
 # core team only (they change the shared cloud database):
 npx supabase login
 npx supabase link --project-ref <project-ref>
-npm run db:push                     # applies supabase/migrations to the cloud project
+npm run db:push                     # applies backend/supabase/migrations to the cloud project
 npm run seed                        # test accounts + 300+ transactions
 npm run export                      # writes the CSV and dictionary
 ```

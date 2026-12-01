@@ -22,7 +22,7 @@ Fill in names before the proposal checkpoint. One name per cell; Group 4 adds a 
 | Role | Owns | Group 1 | Group 2 | Group 3 | Group 4 |
 |---|---|---|---|---|---|
 | Product and compliance | `PRODUCT.md`, fees, licence partner, project PDF | TBD | TBD | TBD | TBD |
-| Front end | Screens from `design/`, `ARCHITECTURE.md` screen map | TBD | TBD | TBD | TBD |
+| Front end | Screens from `frontend/design/`, `ARCHITECTURE.md` screen map | TBD | TBD | TBD | TBD |
 | Back end and payments | `DATA_MODEL.md`, `API.md`, `STACK` setup, README | TBD | TBD | TBD | TBD |
 | Risk and QA | `CONTROLS.md`, rule tests, playbook | TBD | TBD | TBD | TBD |
 | Data and analytics | Seed script, export, `DATA_DICTIONARY.md`, Looker Studio, `MEMO.md` | TBD | TBD | TBD | TBD |
@@ -47,7 +47,7 @@ Tick a cell with the date it was done.
 
 | # | Checkpoint | Each group brings | Date |
 |---|---|---|---|
-| 1 | Proposal | One page: product, brand, stack, five owners by name, wireframes (use `design/`) | TBD (see #announcement) |
+| 1 | Proposal | One page: product, brand, stack, five owners by name, wireframes (use `frontend/design/`) | TBD (see #announcement) |
 | 2 | Build check | Core flow running, 20 stored test transactions | TBD |
 | 3 | Final submission | Prototype, repository, export, dashboard, project PDF | TBD |
 | 4 | Demo day | 10-minute live demo, 5-minute defence | TBD |
@@ -75,18 +75,18 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 
 | # | Decision | Date |
 |---|---|---|
-| — | Brand: Hatbazar (হাটবাজার), design per `design/hatbazar-ui-design.html` | |
+| — | Brand: Hatbazar (হাটবাজার), design per `frontend/design/hatbazar-ui-design.html` | |
 | — | Stack: Next.js (App Router, TypeScript) + Supabase Postgres, one website that installs on a phone | |
 | — | Login: PIN step, then a one-time code shown on screen (no SMS) | |
 | — | One repository, one website, branches per group (`WORKFLOW.md`) | |
 | D2 | Send limits: Tk 25,000 a day (basic tier Tk 5,000) and Tk 3,00,000 a calendar month | 2026-11-30 |
-| D3 | Merchant settlement fee: 1% of the amount settled, rounded to the taka, paid by the shop (`lib/merchant/fees.ts`) | 2026-11-30 |
-| D4 | Delivery Tk 60 in Dhaka, Tk 120 elsewhere; cash-on-delivery charge Tk 20, paid by the buyer (`lib/shop/fees.ts`) | 2026-11-30 |
-| D5 | Bazar commission: 5% of the item total, from the seller's share, taken at release (`lib/shop/fees.ts`) | 2026-11-30 |
-| D1 | Wallet fees: send Tk 5 flat; cash-out 1%, minimum Tk 10; pay a shop and cash-in free (`lib/wallet/fees.ts`) | 2026-11-30 |
-| D6 (wallet) | Wallet rules: `velocity` holds the 6th payment attempt in 10 minutes; `cashout_after_cashin` holds a cash-out above Tk 5,000 on the day of a Tk 10,000+ cash-in from a new device; `amount_spike` holds Tk 5,000+ that is over 3× the wallet's 7-day average (3+ payments) (`lib/wallet/rules.ts`) | 2026-11-30 |
+| D3 | Merchant settlement fee: 1% of the amount settled, rounded to the taka, paid by the shop (`backend/lib/merchant/fees.ts`) | 2026-11-30 |
+| D4 | Delivery Tk 60 in Dhaka, Tk 120 elsewhere; cash-on-delivery charge Tk 20, paid by the buyer (`backend/lib/shop/fees.ts`) | 2026-11-30 |
+| D5 | Bazar commission: 5% of the item total, from the seller's share, taken at release (`backend/lib/shop/fees.ts`) | 2026-11-30 |
+| D1 | Wallet fees: send Tk 5 flat; cash-out 1%, minimum Tk 10; pay a shop and cash-in free (`backend/lib/wallet/fees.ts`) | 2026-11-30 |
+| D6 (wallet) | Wallet rules: `velocity` holds the 6th payment attempt in 10 minutes; `cashout_after_cashin` holds a cash-out above Tk 5,000 on the day of a Tk 10,000+ cash-in from a new device; `amount_spike` holds Tk 5,000+ that is over 3× the wallet's 7-day average (3+ payments) (`backend/lib/wallet/rules.ts`) | 2026-11-30 |
 | D9 | Agent commission: 0.4% of each cash-out, paid by Hatbazar to the agent (unit economics; not posted in the prototype ledger) | 2026-11-30 |
-| D6 (shops) | Shop rules: `high_cod` holds a COD order above Tk 5,000; `checkout_velocity` holds the checkout after 5 payment attempts in 10 minutes; `amount_mismatch` refuses (`lib/shop/rules.ts`) | 2026-11-30 |
+| D6 (shops) | Shop rules: `high_cod` holds a COD order above Tk 5,000; `checkout_velocity` holds the checkout after 5 payment attempts in 10 minutes; `amount_mismatch` refuses (`backend/lib/shop/rules.ts`) | 2026-11-30 |
 
 ## 7. Working rhythm
 

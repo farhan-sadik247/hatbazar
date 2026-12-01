@@ -9,11 +9,11 @@ The brief asks both wallet groups to ship every personal-wallet must-have. On th
 | Area | Path |
 |---|---|
 | Pay a shop: the customer's quote and PIN | Built by Group 1 (`/api/v1/payments`, `type: "merchant_pay"`); Group 2 uses it as is |
-| Merchant counter: QR, takings, settlement | `app/merchant/` |
-| Merchant pay, settlement, the `merchants` table | `lib/merchant/` |
-| Migrations | `supabase/migrations/*_g2_*.sql` |
-| Seed scenarios (daily settlements, velocity bursts at shops) | `scripts/seed/merchant.ts` |
-| Tests | `tests/merchant/` |
+| Merchant counter: QR, takings, settlement | `app/(frontend)/merchant/` |
+| Merchant pay, settlement, the `merchants` table | `backend/lib/merchant/` |
+| Migrations | `backend/supabase/migrations/*_g2_*.sql` |
+| Seed scenarios (daily settlements, velocity bursts at shops) | `backend/scripts/seed/merchant.ts` |
+| Tests | `backend/tests/merchant/` |
 | Docs | `docs/group-2-merchant-qr/` |
 
 Branches: `g2/<topic>` (e.g. `g2/settlement`). See [`WORKFLOW.md`](../WORKFLOW.md).

@@ -53,8 +53,8 @@ The merchant screen refreshes every 10 seconds (or on focus) to show new takings
 
 | Path | Owner |
 |---|---|
-| `app/(wallet)`, `app/merchant`, `components/` | Front end |
-| `lib/ledger.ts`, `lib/settlement.ts`, `lib/auth.ts`, `app/api/mock-mfs`, `supabase/migrations` | Back end |
-| `lib/rules.ts`, `tests/` | Risk and QA |
-| `scripts/seed.ts`, `lib/export.ts` | Data and analytics |
-| `lib/config.ts` | Product lead approves changes |
+| `app/(frontend)/(wallet)`, `app/(frontend)/merchant`, `frontend/components/` | Front end |
+| `backend/lib/ledger.ts`, `backend/lib/settlement.ts`, `backend/lib/auth.ts`, `app/(backend)/api/mock-mfs`, `backend/supabase/migrations` | Back end |
+| `backend/lib/rules.ts`, `backend/tests/` | Risk and QA |
+| `backend/scripts/seed.ts`, `backend/lib/export.ts` | Data and analytics |
+| `backend/lib/config.ts` | Product lead approves changes |

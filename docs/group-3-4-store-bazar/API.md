@@ -45,7 +45,7 @@ Owner: back end (G3) and seller-side developer (G4). Login, register and session
 
 ## Mock payment service: Test MFS
 
-Lives in `app/api/mock-mfs/` and its own `payments` table. The shop server talks to it like an outside provider.
+Lives in `app/(backend)/api/mock-mfs/` and its own `payments` table. The shop server talks to it like an outside provider.
 
 | Call | Request | Response |
 |---|---|---|

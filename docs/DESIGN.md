@@ -1,6 +1,6 @@
 # Design system
 
-Visual reference: [`../design/hatbazar-ui-design.html`](../design/hatbazar-ui-design.html). Open it in a browser. Every screen id below (W1, Q3, S2 …) is a frame on that page.
+Visual reference: [`../frontend/design/hatbazar-ui-design.html`](../frontend/design/hatbazar-ui-design.html). Open it in a browser. Every screen id below (W1, Q3, S2 …) is a frame on that page.
 
 When this document and the design page disagree, ask the front-end owners and fix one of them the same day.
 
@@ -75,7 +75,7 @@ theme: {
 
 ## 3. Components
 
-Build these once in `components/` and reuse them. Do not restyle them per page.
+Build these once in `frontend/components/` and reuse them. Do not restyle them per page.
 
 | Component | Rules |
 |---|---|

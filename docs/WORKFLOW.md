@@ -6,15 +6,17 @@ Twenty-one people push to one codebase that deploys as one website. This file is
 
 ## 1. Who owns which part of the code
 
+Backend lives in `app/(backend)/`, `backend/lib/`, `backend/supabase/`, `backend/scripts/`, `backend/tests/`; frontend in `app/(frontend)/` and `frontend/`. The brackets are Next.js route groups and are not part of any URL (see `STACK.md` §2).
+
 | Area | Folders | Owner (reviews every PR there) |
 |---|---|---|
-| **Core** (shared by everyone) | `app/login`, `app/(site)`, `app/txn`, `app/ops`, `app/api/mock-mfs`, `components/`, `lib/core/` (auth, ledger, audit, export, config loader), `supabase/migrations/*_core_*`, `scripts/seed/core.ts` | Core team: the four back-end leads + PM |
-| **Group 1: Wallet** | `app/(wallet)`, `app/agent`, `lib/wallet/`, `supabase/migrations/*_g1_*`, `scripts/seed/wallet.ts` | Group 1 |
-| **Pay a shop: the paying side** | `lib/wallet/` (`type: "merchant_pay"` in `/api/v1/payments/quote` and `/confirm`) | Group 1 (a Group 1 must-have; already built). Group 2 builds the shop's side on top of it |
-| **Group 2: HatPay QR** | `app/merchant`, `lib/merchant/` (QR, today's takings, settlement), `*_g2_*`, `scripts/seed/merchant.ts` | Group 2 |
-| **Group 3: Store** | `app/store`, `lib/shop/` (shared with G4), `*_g3_*`, `scripts/seed/store.ts` | Group 3 |
-| **Group 4: Bazar** | `app/bazar`, `app/seller`, `lib/bazar/` (escrow, listings), `*_g4_*`, `scripts/seed/bazar.ts` | Group 4 |
-| **Shop core** (G3 + G4) | `app/orders`, `app/mock-pay`, `lib/shop/` | One reviewer from G3 **and** one from G4 |
+| **Core** (shared by everyone) | `app/(frontend)/login`, `app/(frontend)/(site)`, `app/(frontend)/txn`, `app/(frontend)/ops`, `app/(backend)/api/mock-mfs`, `app/(backend)/api/v1/{auth,me,health,balance,history,txn,fees,ops,admin}`, `app/(backend)/export`, `app/layout.tsx`, `frontend/components/`, `frontend/lib/`, `backend/lib/core/` (auth, ledger, audit, export, config loader), `backend/supabase/migrations/*_core_*`, `backend/scripts/seed/core.ts` | Core team: the four back-end leads + PM |
+| **Group 1: Wallet** | `app/(frontend)/(wallet)`, `app/(frontend)/agent`, `app/(backend)/api/v1/payments`, `backend/lib/wallet/`, `backend/supabase/migrations/*_g1_*`, `backend/scripts/seed/wallet.ts` | Group 1 |
+| **Pay a shop: the paying side** | `backend/lib/wallet/` (`type: "merchant_pay"` in `/api/v1/payments/quote` and `/confirm`) | Group 1 (a Group 1 must-have; already built). Group 2 builds the shop's side on top of it |
+| **Group 2: HatPay QR** | `app/(frontend)/merchant`, `app/(backend)/api/v1/merchant`, `app/(backend)/api/cron`, `backend/lib/merchant/` (QR, today's takings, settlement), `*_g2_*`, `backend/scripts/seed/merchant.ts` | Group 2 |
+| **Group 3: Store** | `app/(frontend)/store`, `backend/lib/shop/` (shared with G4), `*_g3_*`, `backend/scripts/seed/store.ts` | Group 3 |
+| **Group 4: Bazar** | `app/(frontend)/bazar`, `app/(frontend)/seller`, `app/(backend)/api/v1/seller`, `backend/lib/bazar/` (escrow, listings), `*_g4_*`, `backend/scripts/seed/bazar.ts` | Group 4 |
+| **Shop core** (G3 + G4) | `app/(frontend)/orders`, `app/(frontend)/mock-pay`, `app/(backend)/api/v1/{catalogue,bag,checkout,orders}`, `backend/lib/shop/` | One reviewer from G3 **and** one from G4 |
 | **Docs** | `docs/group-N-*/` | That group; `docs/*.md` (shared) → PM |
 
 **For now the project manager (`@farhan-sadik247`) is the only code owner and the only person who can merge into `main`.** `.github/CODEOWNERS` contains:
@@ -46,7 +48,7 @@ main                      always deployable; production site deploys from here
 1. Open a draft PR early; title starts with the area: `g1: Add cash-out confirm screen`.
 2. Paste the PR checklist from `CONVENTIONS.md`.
 3. The `ci` check must pass (it runs `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`; run them locally first).
-4. Reviews: one approving review from the area owner (plus a core reviewer if `lib/core`, `components/` or `supabase/` changed), then the PM's code-owner review.
+4. Reviews: one approving review from the area owner (plus a core reviewer if `backend/lib/core`, `frontend/components/` or `backend/supabase/` changed), then the PM's code-owner review.
 5. **Only the PM merges** (squash and merge) into `main`. Delete the branch.
 
 Every merge to `main` deploys the live site (Vercel). Every PR gets its own preview URL: test there, not on the live site.
@@ -69,7 +71,7 @@ Every merge to `main` deploys the live site (Vercel). Every PR gets its own prev
 
 ## 6. Shared seed, shared export
 
-- `npm run seed -- --reset` (`scripts/seed/index.ts`) wipes the data, creates the people and agents' float (`scripts/seed/people.ts`), then collects every group's events (`scripts/seed/wallet.ts`, `merchant.ts`, `store.ts`, `bazar.ts`; shop orders share `orders.ts`) and runs them all in time order through the real database functions. Each module owns its own scenarios (bursts that trip its rules). A group adds its module by exporting a function that returns events, like `walletEvents()`, and listing it in `index.ts`.
+- `npm run seed -- --reset` (`backend/scripts/seed/index.ts`) wipes the data, creates the people and agents' float (`backend/scripts/seed/people.ts`), then collects every group's events (`backend/scripts/seed/wallet.ts`, `merchant.ts`, `store.ts`, `bazar.ts`; shop orders share `orders.ts`) and runs them all in time order through the real database functions. Each module owns its own scenarios (bursts that trip its rules). A group adds its module by exporting a function that returns events, like `walletEvents()`, and listing it in `index.ts`.
 - One `transactions.csv` for the whole site; every row has `product_line` (`wallet`, `merchant`, `shop`, `market`). Each group's dashboard filters to its own line.
 
 ## 7. Releases and checkpoints

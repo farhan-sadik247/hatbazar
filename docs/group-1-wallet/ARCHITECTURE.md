@@ -38,7 +38,7 @@ Same server, same database, same website as Groups 2–4. A payment made on the 
 ```
 Phone (W4) ──amount, receiver──▶ Server Action quoteSend()
                                    • zod validation, receiver lookup
-                                   • quote = {amount, fee, total} from lib/config.ts
+                                   • quote = {amount, fee, total} from backend/lib/config.ts
                                    • draft saved in session
 Phone (W5) ◀──── FeeBox: Tk 500 + Tk 5 = Tk 505
 Phone (W6) ──PIN──▶ Server Action confirmSend()
@@ -58,8 +58,8 @@ Laptop      ──── /ops: same id in trial balance, audit log; next export 
 
 | Path | Owner |
 |---|---|
-| `app/(wallet)`, `app/(site)`, `components/` | Front end |
-| `lib/ledger.ts`, `lib/auth.ts`, `app/api/mock-mfs`, `supabase/migrations` | Back end |
-| `lib/rules.ts`, `tests/rules.test.ts` | Risk and QA |
-| `lib/export.ts`, `scripts/seed.ts`, `scripts/export.ts` | Data and analytics |
-| `lib/config.ts` (fee and limit values) | Product lead approves every change |
+| `app/(frontend)/(wallet)`, `app/(frontend)/(site)`, `frontend/components/` | Front end |
+| `backend/lib/ledger.ts`, `backend/lib/auth.ts`, `app/(backend)/api/mock-mfs`, `backend/supabase/migrations` | Back end |
+| `backend/lib/rules.ts`, `backend/tests/rules.test.ts` | Risk and QA |
+| `backend/lib/export.ts`, `backend/scripts/seed.ts`, `backend/scripts/export.ts` | Data and analytics |
+| `backend/lib/config.ts` (fee and limit values) | Product lead approves every change |

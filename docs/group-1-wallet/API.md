@@ -49,7 +49,7 @@ The server refuses to post if `status` is not `approved` or `amount` differs fro
 | `GET /api/v1/balance` | `{ balance_tk, source: "ledger" }` |
 | `GET /api/v1/quote?type=send&amount=500` | `{ amount, fee, total }` |
 | `GET /api/v1/history` | last 100 rows: id, type, amount, fee, status, rule, time, direction |
-| `GET /api/v1/fees` | fee table and rule thresholds from `lib/config.ts` |
+| `GET /api/v1/fees` | fee table and rule thresholds from `backend/lib/config.ts` |
 
 Payments are never accepted through JSON: the four screens keep the fee visible before the PIN.
 
