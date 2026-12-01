@@ -85,9 +85,17 @@ export function orderStatus(status: string | null | undefined): string {
   return ORDER_STATUS[status] ?? humanize(status);
 }
 
-/** "out_for_delivery" → "Out for delivery". */
+// Short forms that stay in capitals when a code is turned into words.
+const ACRONYMS: Record<string, string> = { mfs: "MFS", cod: "COD", kyc: "KYC", otp: "OTP", pin: "PIN", qr: "QR", nid: "NID" };
+
+/** "out_for_delivery" → "Out for delivery", "mfs_clearing" → "MFS clearing". */
 export function humanize(s: string): string {
-  const words = s.replace(/[_-]+/g, " ").trim();
+  const words = s
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => ACRONYMS[w.toLowerCase()] ?? w)
+    .join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

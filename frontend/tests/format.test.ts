@@ -30,7 +30,9 @@ describe("screen formatting", () => {
     expect(txnType("merchant_pay")).toBe("Pay a shop");
     expect(txnType("something_new")).toBe("Something new");
     expect(orderStatus("out_for_delivery")).toBe("Out for delivery");
-    expect(humanize("cod_fee")).toBe("Cod fee");
+    expect(humanize("cod_fee")).toBe("COD fee");
+    expect(humanize("mfs_clearing")).toBe("MFS clearing");
+    expect(humanize("kyc_viewed")).toBe("KYC viewed");
   });
 
   it("formats ids and initials", () => {

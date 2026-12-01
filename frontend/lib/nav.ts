@@ -47,3 +47,16 @@ export const SELLER_NAV: NavItem[] = [
   { href: "/seller/listings", label: "Listings" },
   { href: "/seller/profile", label: "Profile" },
 ];
+
+export const OPS_NAV: NavItem[] = [
+  { href: "/ops", label: "Overview", exact: true },
+  { href: "/ops/holds", label: "Holds" },
+  { href: "/ops/transactions", label: "Transactions" },
+  { href: "/ops/orders", label: "Orders" },
+  { href: "/ops/audit", label: "Audit log" },
+  { href: "/ops/kyc", label: "KYC" },
+  { href: "/ops/people", label: "People" },
+  { href: "/ops/money", label: "Float and settlement" },
+  { href: "/ops/reconciliation", label: "Reconciliation" },
+  { href: "/ops/export", label: "Export" },
+];
