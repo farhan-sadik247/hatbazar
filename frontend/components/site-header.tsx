@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { UserMenu } from "./user-menu";
+import { HeaderNav } from "./header-nav";
+import { MobileMenu } from "./mobile-menu";
 
-// Shared top bar. Groups add their nav links here once their pages exist (core review needed).
+// Shared top bar: wordmark, test-money pill, then links by role and the account (1024px and up)
+// or a Menu button that opens the same in a sheet (below 1024px).
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-5 px-5">
+    <header className="sticky top-0 z-10 border-b border-line bg-surface print:hidden">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:gap-5">
         <Link
           href="/"
           aria-label="Hatbazar home"
@@ -16,11 +20,14 @@ export function SiteHeader() {
           >
             হাটবাজার
           </span>
-          <span className="text-[0.95rem] font-semibold text-ink-2">Hatbazar</span>
+          <span className="hidden text-[0.95rem] font-semibold text-ink-2 sm:inline">Hatbazar</span>
         </Link>
-        <span className="rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
+        <span className="whitespace-nowrap rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
           Test money
         </span>
+        <HeaderNav />
+        <UserMenu />
+        <MobileMenu />
       </div>
     </header>
   );

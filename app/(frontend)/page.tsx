@@ -10,24 +10,28 @@ const PRODUCTS: { group: string; name: string; text: string; route: string; href
     name: "HatPay",
     text: "Send money to any wallet, cash in and cash out at a Hatbazar Point agent. Fee and total before the PIN.",
     route: "/wallet",
+    href: "/wallet",
   },
   {
     group: "Group 2, merchant QR",
     name: "HatPay QR",
     text: "A tea stall shows its QR, customers scan and pay, and the day's takings settle every evening.",
     route: "/merchant",
+    href: "/merchant",
   },
   {
     group: "Group 3, online shop",
     name: "Store",
     text: "Hatbazar's own pantry and home goods. Pay by MFS or cash on delivery; paid only after the server checks.",
     route: "/store",
+    href: "/store",
   },
   {
     group: "Group 4, marketplace with escrow",
     name: "Bazar",
     text: "Weavers, mango growers and cane makers sell here. The buyer's money waits in escrow until delivery.",
     route: "/bazar",
+    href: "/bazar",
   },
 ];
 
