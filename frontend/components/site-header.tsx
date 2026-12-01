@@ -1,31 +1,19 @@
-import Link from "next/link";
+import { HeaderBrand } from "./header-brand";
 import { UserMenu } from "./user-menu";
 import { HeaderNav } from "./header-nav";
 import { MobileMenu } from "./mobile-menu";
+import { ThemeToggle } from "./theme-toggle";
 
-// Shared top bar: wordmark, test-money pill, then links by role and the account (1024px and up)
-// or a Menu button that opens the same in a sheet (below 1024px).
+// Shared top bar: wordmark (HatPay on the wallet pages, Hatbazar elsewhere), links by role, then on
+// the right the light / dark switch and the account menu (1024px and up) or a Menu button that
+// opens the same in a sheet (below 1024px). "Test money" is said on the landing page and in the footer.
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:gap-5">
-        <Link
-          href="/"
-          aria-label="Hatbazar home"
-          className="flex items-baseline gap-2 text-ink no-underline"
-        >
-          <span
-            lang="bn"
-            className="relative stretch-narrow text-[1.6rem] font-bold leading-none after:absolute after:inset-x-0 after:-bottom-[5px] after:h-1 after:rounded-sm after:bg-haldi"
-          >
-            হাটবাজার
-          </span>
-          <span className="hidden text-[0.95rem] font-semibold text-ink-2 sm:inline">Hatbazar</span>
-        </Link>
-        <span className="whitespace-nowrap rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
-          Test money
-        </span>
+        <HeaderBrand />
         <HeaderNav />
+        <ThemeToggle className="ml-auto" />
         <UserMenu />
         <MobileMenu />
       </div>

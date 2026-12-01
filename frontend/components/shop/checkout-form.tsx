@@ -82,7 +82,7 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
           <fieldset>
             <legend className="mb-2 text-[15px] font-semibold">How to pay</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <MethodChoice on={method === "mfs"} onPick={() => setMethod("mfs")} icon={<Smartphone size={20} strokeWidth={1.75} />} title="Pay now by MFS" note={store === "market" ? "On Test MFS. Held in escrow until you confirm delivery." : "On Test MFS. Paid only after the server checks it."} />
+              <MethodChoice on={method === "mfs"} onPick={() => setMethod("mfs")} icon={<Smartphone size={20} strokeWidth={1.75} />} title="Pay now on Test MFS" note={store === "market" ? "A stand-in for an outside mobile wallet, not your HatPay balance. Held in escrow until you confirm delivery." : "A stand-in for an outside mobile wallet, not your HatPay balance. Paid only after the server checks it."} />
               <MethodChoice on={method === "cod"} onPick={() => setMethod("cod")} icon={<Banknote size={20} strokeWidth={1.75} />} title="Cash on delivery" note="Pay the courier. A small charge applies." />
             </div>
           </fieldset>

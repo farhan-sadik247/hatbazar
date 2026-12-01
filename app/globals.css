@@ -9,7 +9,7 @@
 @theme {
   --color-ink: #15172e;
   --color-ink-2: #464a63;
-  --color-ink-3: #6b6f86;
+  --color-ink-3: #62667d;
   --color-paper: #f1f2f6;
   --color-surface: #ffffff;
   --color-line: #d9dbe4;
@@ -30,10 +30,64 @@
   --color-hold: #8a5a00;
   --color-hold-wash: #fcefd2;
 
+  /* Fills behind white text (primary buttons, the balance band, dark chips). In light mode they
+     equal neel / neel-deep / ink; in dark mode they stay deep while neel and ink turn light. */
+  --color-neel-fill: #2b3baa;
+  --color-neel-fill-deep: #1b2675;
+  --color-ink-fill: #15172e;
+
   --font-sans: var(--font-anek), "Noto Sans Bengali", system-ui, sans-serif;
 
   --radius-field: 12px;
   --radius-card: 20px;
+}
+
+/* Dark mode: the `dark` class on <html> (set before paint by the script in app/layout.tsx, from
+   the header switch or the system setting). Same tokens, dark values; every pair checked for
+   WCAG AA contrast (text on its background ≥ 4.5:1). Haldi stays the same in both. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  color-scheme: dark;
+  --color-ink: #eceef8;
+  --color-ink-2: #b9bdd4;
+  --color-ink-3: #9095b2;
+  --color-paper: #0e1022;
+  --color-surface: #181b33;
+  --color-line: #2e3253;
+  --color-line-soft: #23263f;
+
+  --color-neel: #9eaaff;
+  --color-neel-deep: #cdd3ff;
+  --color-neel-wash: #252b5a;
+
+  --color-haldi-deep: #f5c94c;
+  --color-haldi-wash: #3a2e0c;
+
+  --color-leaf: #5fd09a;
+  --color-leaf-wash: #12301f;
+  --color-chili: #ff9180;
+  --color-chili-wash: #3b1813;
+  --color-hold: #f2b552;
+  --color-hold-wash: #33250c;
+
+  --color-neel-fill: #3543bd;
+  --color-neel-fill-deep: #2a379f;
+  --color-ink-fill: #2b2f56;
+}
+
+/* Things that must stay light in dark mode: a QR code scans as dark ink on white, and it is
+   printed. Put `theme-light` on the box and it keeps the light tokens inside. */
+.theme-light {
+  color-scheme: light;
+  --color-ink: #15172e;
+  --color-ink-2: #464a63;
+  --color-ink-3: #62667d;
+  --color-paper: #f1f2f6;
+  --color-surface: #ffffff;
+  --color-line: #d9dbe4;
+  --color-line-soft: #e8e9ef;
+  --color-neel: #2b3baa;
 }
 
 /* Width of Anek Bangla: narrow for headings and money, semi for ids. */

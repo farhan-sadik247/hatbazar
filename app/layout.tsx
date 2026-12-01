@@ -5,6 +5,7 @@ import { SiteFooter } from "@/frontend/components/site-footer";
 import { SessionProvider } from "@/frontend/lib/session";
 import { BottomNav } from "@/frontend/components/bottom-nav";
 import { PwaSetup } from "@/frontend/components/pwa-setup";
+import { THEME_SCRIPT } from "@/frontend/lib/theme";
 import "./globals.css";
 
 // One family for Bangla and Latin. The wdth axis gives the condensed headings and money.
@@ -34,11 +35,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${anek.variable} h-full antialiased`}>
+    // suppressHydrationWarning: THEME_SCRIPT may add the `dark` class before React hydrates.
+    <html lang="en" className={`${anek.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"
-          className="absolute -left-[9999px] top-2 z-10 rounded-lg bg-ink px-4 py-2 text-white focus:left-2"
+          className="absolute -left-[9999px] top-2 z-10 rounded-lg bg-ink-fill px-4 py-2 text-white focus:left-2"
         >
           Skip to content
         </a>

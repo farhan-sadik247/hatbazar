@@ -158,7 +158,7 @@ export function QrScanner({ onScan, onClose }: { onScan: (qr: ShopQr) => void; o
 
   return (
     <section aria-label="Scan the shop's QR" className="grid gap-3">
-      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-card bg-ink">
+      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-card bg-ink-fill">
         <video ref={videoRef} muted playsInline aria-hidden className="h-full w-full object-cover" />
         {/* Corner marks: where to hold the QR. */}
         <div aria-hidden className="pointer-events-none absolute inset-[14%]">

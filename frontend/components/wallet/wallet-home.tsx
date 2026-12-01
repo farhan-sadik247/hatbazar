@@ -35,9 +35,9 @@ export function WalletHome() {
       <p className="text-sm text-ink-3">Good to see you, {firstName}.</p>
 
       {/* The balance band: neel, with the haldi ring (DESIGN.md: haldi marks the one thing to look at). */}
-      <section aria-label="Balance" className="relative overflow-hidden rounded-card bg-neel px-5 py-[18px] text-white sm:px-6 sm:py-6">
+      <section aria-label="Balance" className="relative overflow-hidden rounded-card bg-neel-fill px-5 py-[18px] text-white sm:px-6 sm:py-6">
         <span aria-hidden className="pointer-events-none absolute -right-9 -top-9 size-[130px] rounded-full border-[18px] border-haldi" />
-        <p className="relative text-[13px] text-[#c9cff3]">Balance</p>
+        <p className="relative text-[13px] text-[#c9cff3]">HatPay balance</p>
         <div className="relative">
           {balance.data ? (
             <Money amount={balance.data.balance} className="text-[54px] text-white [&_small]:text-[#c9cff3]" />

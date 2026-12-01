@@ -45,7 +45,7 @@ export function OrdersList() {
                       Order {o.order_id} <span className="font-normal text-ink-3">· {o.store_name}</span>
                     </p>
                     <p className="text-[13px] text-ink-3">
-                      {dateTime(o.placed_at)} · {o.method === "mfs" ? "MFS" : "Cash on delivery"} · {o.city}
+                      {dateTime(o.placed_at)} · {o.method === "mfs" ? "Test MFS" : "Cash on delivery"} · {o.city}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

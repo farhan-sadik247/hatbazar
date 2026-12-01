@@ -35,7 +35,7 @@ export function QrCardView() {
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="print:m-0">
-          <div className="rounded-card border-2 border-ink bg-white p-6 text-center text-ink">
+          <div className="theme-light rounded-card border-2 border-ink bg-white p-6 text-center text-ink">
             <p lang="bn" className="stretch-narrow text-2xl font-bold">
               হাটবাজার
             </p>
