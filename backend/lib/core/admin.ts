@@ -3,10 +3,14 @@ import { db } from "./db";
 
 const MAIN_ACCOUNT: Record<string, string> = { customer: "W-", agent: "A-", merchant: "MU-", seller: "S-" };
 
-/** Users with the balance of their main ledger account (read from the ledger, never stored). */
-export async function listUsers(role?: string) {
-  let q = db().from("users").select("wallet_id, name, role, city, tier, created_at").order("role").order("wallet_id");
+/**
+ * Users with the balance of their main ledger account (read from the ledger, never stored).
+ * Super admin rows are left out unless the viewer is a super admin (their number is private).
+ */
+export async function listUsers(role: string | undefined, viewerIsSuper: boolean) {
+  let q = db().from("users").select("wallet_id, name, role, city, tier, super_admin, created_at").order("role").order("wallet_id");
   if (role) q = q.eq("role", role);
+  if (!viewerIsSuper) q = q.eq("super_admin", false);
   const { data: users, error } = await q;
   if (error) throw new Error(error.message);
 
@@ -19,7 +23,9 @@ export async function listUsers(role?: string) {
   }
   return users.map((u) => {
     const account = MAIN_ACCOUNT[u.role] ? MAIN_ACCOUNT[u.role] + u.wallet_id : null;
-    return { ...u, account, balance: account ? (balances.get(account) ?? 0) : null };
+    // The flag itself is only shown to a super admin (everyone else never gets such a row).
+    const { super_admin, ...rest } = u;
+    return { ...rest, ...(viewerIsSuper ? { super_admin } : {}), account, balance: account ? (balances.get(account) ?? 0) : null };
   });
 }
 

@@ -132,8 +132,10 @@ type KycCheck = { user_id: string; match_result: string; sanction_clear: boolean
  * clear, when). Never the NID or its fingerprint; only the masked id stored on the user.
  * Opening it writes a `kyc_viewed` audit line, because it is the one screen that reads the vault.
  */
-export async function kycList(f: OpsKycQuery, actor: string) {
+export async function kycList(f: OpsKycQuery, actor: string, viewerIsSuper: boolean) {
   let uq = db().from("users").select("id, wallet_id, name, role, city, tier, masked_id, created_at").order("role").order("wallet_id");
+  // The super admin's number is private: only a super admin sees super admin rows.
+  if (!viewerIsSuper) uq = uq.eq("super_admin", false);
   if (f.role) uq = uq.eq("role", f.role);
   if (f.tier) uq = uq.eq("tier", f.tier);
   if (f.wallet) uq = uq.eq("wallet_id", f.wallet);

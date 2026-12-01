@@ -12,7 +12,8 @@
     "seed": "tsx backend/scripts/seed/index.ts",
     "export": "tsx backend/scripts/export.ts",
     "db:push": "supabase --workdir backend db push --remote",
-    "seed:basics": "tsx backend/scripts/seed/basics.ts"
+    "seed:basics": "tsx backend/scripts/seed/basics.ts",
+    "superadmin": "tsx backend/scripts/superadmin.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
