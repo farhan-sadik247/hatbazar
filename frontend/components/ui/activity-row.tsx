@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, Ban, Hourglass } from "lucide-react";
+import { ArrowDownLeft, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Ban, Hourglass, QrCode, Send } from "lucide-react";
 import { cn } from "@/frontend/lib/cn";
 import { dateTime, signedTk, tk, txnType } from "@/frontend/lib/format";
 import { RuleName, TxnStatusBadge } from "./badge";
@@ -45,7 +45,22 @@ export function ActivityRow({ row, href }: { row: HistoryRow; href?: string }) {
   const failed = row.status === "failed";
   // Store / Bazar payments go through Test MFS or cash on delivery, not this wallet (effect 0).
   const outside = !held && !failed && row.effect_on_balance === 0;
-  const Icon = held ? Hourglass : failed ? Ban : row.direction === "in" ? ArrowDownLeft : ArrowUpRight;
+  // Icons as in the design (W3): cash-in ↓ into a tray, send ✈, pay a shop QR, cash-out ↑ out of a tray.
+  const Icon = held
+    ? Hourglass
+    : failed
+      ? Ban
+      : row.type === "cash_in"
+        ? ArrowDownToLine
+        : row.type === "cash_out"
+          ? ArrowUpFromLine
+          : row.type === "send" && row.direction === "out"
+            ? Send
+            : row.type === "merchant_pay"
+              ? QrCode
+              : row.direction === "in"
+                ? ArrowDownLeft
+                : ArrowUpRight;
   const link = href ?? `/txn/${row.txn_id}`;
 
   return (
@@ -80,7 +95,7 @@ export function ActivityRow({ row, href }: { row: HistoryRow; href?: string }) {
         </span>
         {(held || failed) && <TxnStatusBadge status={row.status} />}
         {outside && <span className="block text-[11px] text-ink-3">Wallet unchanged</span>}
-        {!held && !failed && !outside && row.fee > 0 && row.direction === "out" && <span className="block text-[11px] text-ink-3">fee {tk(row.fee)}</span>}
+        {!held && !failed && !outside && row.fee > 0 && row.direction === "out" && <span className="block text-[11px] text-ink-3">incl. fee {tk(row.fee)}</span>}
       </div>
     </li>
   );

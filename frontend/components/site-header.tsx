@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { UserMenu } from "./user-menu";
+import { HeaderNav } from "./header-nav";
+import { MobileMenu } from "./mobile-menu";
 
-// Shared top bar: wordmark, test-money pill, and who is signed in (client side, from /api/v1/me).
+// Shared top bar: wordmark, test-money pill, then links by role and the account (1024px and up)
+// or a Menu button that opens the same in a sheet (below 1024px).
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface print:hidden">
@@ -22,7 +25,9 @@ export function SiteHeader() {
         <span className="whitespace-nowrap rounded-full bg-haldi-wash px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">
           Test money
         </span>
+        <HeaderNav />
         <UserMenu />
+        <MobileMenu />
       </div>
     </header>
   );

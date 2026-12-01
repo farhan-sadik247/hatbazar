@@ -74,6 +74,17 @@
   ::selection {
     background: var(--color-haldi-wash);
   }
+  /* Browser autofill (saved wallet id / PIN) paints the input light blue inside our white field
+     box. Keep the field white with ink text: an inset shadow covers the autofill background. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--color-surface) inset;
+    box-shadow: 0 0 0 1000px var(--color-surface) inset;
+    -webkit-text-fill-color: var(--color-ink);
+    caret-color: var(--color-ink);
+    transition: background-color 9999s ease-out 0s;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

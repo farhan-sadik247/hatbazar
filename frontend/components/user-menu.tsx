@@ -8,7 +8,10 @@ import { accountLabel, homeFor, useSession } from "@/frontend/lib/session";
 import { initials } from "@/frontend/lib/format";
 import { buttonClass } from "@/frontend/components/ui/button";
 
-/** Right side of the header: who is signed in and a way out, or a sign-in link. */
+/**
+ * Right side of the header: who is signed in and a way out (1024px and up; below that they live in
+ * the Menu sheet), or a sign-in link at every size.
+ */
 export function UserMenu() {
   const { me, status, signOut } = useSession();
   const router = useRouter();
@@ -16,16 +19,18 @@ export function UserMenu() {
 
   if (status === "loading") return <span className="ml-auto h-9 w-28 animate-pulse rounded-full bg-line-soft" aria-hidden />;
 
+
   if (!me) {
     return (
-      <Link href="/login" className={buttonClass("primary", "sm", "ml-auto whitespace-nowrap text-white")}>
+      // Below 640px the Menu sheet carries Sign in (the header has no room for both).
+      <Link href="/login" className={buttonClass("primary", "sm", "ml-auto whitespace-nowrap text-white max-sm:hidden")}>
         Sign in
       </Link>
     );
   }
 
   return (
-    <div className="ml-auto flex items-center gap-2">
+    <div className="ml-auto hidden items-center gap-2 lg:flex">
       <Link href={homeFor(me.role)} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-ink no-underline hover:bg-paper">
         <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-neel-wash stretch-narrow text-lg font-bold text-neel">
           {initials(me.name)}

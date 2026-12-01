@@ -59,4 +59,5 @@ export const OPS_NAV: NavItem[] = [
   { href: "/ops/money", label: "Float and settlement" },
   { href: "/ops/reconciliation", label: "Reconciliation" },
   { href: "/ops/export", label: "Export" },
+  { href: "/ops/dashboard", label: "Dashboard" },
 ];

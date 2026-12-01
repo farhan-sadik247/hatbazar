@@ -3,6 +3,7 @@ import { Anek_Bangla } from "next/font/google";
 import { SiteHeader } from "@/frontend/components/site-header";
 import { SiteFooter } from "@/frontend/components/site-footer";
 import { SessionProvider } from "@/frontend/lib/session";
+import { BottomNav } from "@/frontend/components/bottom-nav";
 import "./globals.css";
 
 // One family for Bangla and Latin. The wdth axis gives the condensed headings and money.
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <BottomNav />
         </SessionProvider>
       </body>
     </html>

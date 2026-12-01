@@ -6,7 +6,7 @@ import { WALLET_NAV } from "@/frontend/lib/nav";
 export default function WalletLayout({ children }: LayoutProps<"/">) {
   return (
     <RequireRole roles={["customer"]}>
-      <SectionNav items={WALLET_NAV} label="Wallet" />
+      <SectionNav items={WALLET_NAV} label="Wallet" hideOnPhone />
       {children}
     </RequireRole>
   );

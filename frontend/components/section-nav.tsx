@@ -11,21 +11,22 @@ import type { NavItem } from "@/frontend/lib/nav";
  * It reads the URL, so it sits in its own Suspense: layouts can use it on dynamic routes
  * (/store/p/[id]) without blocking prerendering. The fallback is the same tabs, none marked.
  */
-export function SectionNav({ items, label }: { items: NavItem[]; label: string }) {
+/** `hideOnPhone`: the customer pages use the bottom tab bar on phones instead (BottomNav). */
+export function SectionNav({ items, label, hideOnPhone }: { items: NavItem[]; label: string; hideOnPhone?: boolean }) {
   return (
-    <Suspense fallback={<Tabs items={items} label={label} path={null} />}>
-      <CurrentTabs items={items} label={label} />
+    <Suspense fallback={<Tabs items={items} label={label} path={null} hideOnPhone={hideOnPhone} />}>
+      <CurrentTabs items={items} label={label} hideOnPhone={hideOnPhone} />
     </Suspense>
   );
 }
 
-function CurrentTabs({ items, label }: { items: NavItem[]; label: string }) {
-  return <Tabs items={items} label={label} path={usePathname()} />;
+function CurrentTabs({ items, label, hideOnPhone }: { items: NavItem[]; label: string; hideOnPhone?: boolean }) {
+  return <Tabs items={items} label={label} path={usePathname()} hideOnPhone={hideOnPhone} />;
 }
 
-function Tabs({ items, label, path }: { items: NavItem[]; label: string; path: string | null }) {
+function Tabs({ items, label, path, hideOnPhone }: { items: NavItem[]; label: string; path: string | null; hideOnPhone?: boolean }) {
   return (
-    <nav aria-label={label} className="-mx-5 mb-6 overflow-x-auto px-5 print:hidden">
+    <nav aria-label={label} className={cn("-mx-5 mb-6 overflow-x-auto px-5 print:hidden", hideOnPhone && "hidden md:block")}>
       <ul className="flex min-w-max gap-1 border-b border-line">
         {items.map((i) => {
           const on = path !== null && (i.exact ? path === i.href : path === i.href || path.startsWith(i.href + "/"));
