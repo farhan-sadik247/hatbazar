@@ -37,6 +37,9 @@ export type TxnDetail = {
   audit: { at: string; actor: string | null; action: string; rule: string | null; detail: string | null }[];
 };
 
+/** Wallet payments: their page says HatPay. Store / Bazar payments keep their own words. */
+const HATPAY_TYPES = new Set(["send", "cash_in", "cash_out", "merchant_pay"]);
+
 const DONE_WORD: Record<string, string> = {
   send: "Sent",
   merchant_pay: "Paid",
@@ -69,7 +72,7 @@ export function TxnView() {
     <div>
       <PageHeader
         back={{ href: me.role === "customer" ? "/wallet" : homeFor(me.role), label: me.role === "customer" ? "Wallet home" : "Back" }}
-        kicker={txnType(t.type)}
+        kicker={HATPAY_TYPES.has(t.type) ? `HatPay · ${txnType(t.type)}` : t.type === "settlement" ? `HatPay QR · ${txnType(t.type)}` : txnType(t.type)}
         title={result ? (t.status === "success" ? (DONE_WORD[t.type] ?? "Done") : t.status === "held" ? "Held for review" : "Not sent") : "Transaction"}
         actions={
           t.status === "held" ? (

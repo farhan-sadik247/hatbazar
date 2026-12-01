@@ -74,7 +74,7 @@ export function AppInstall() {
         <Panel>
           <p className="font-semibold">Open this page on your phone</p>
           <p className="mt-1 text-sm text-ink-2">Scan with the phone&apos;s camera, then follow the steps for your phone.</p>
-          <div className="mx-auto mt-4 aspect-square w-full max-w-56 rounded-field border border-line bg-white p-2">
+          <div className="mx-auto mt-4 aspect-square w-full max-w-56 theme-light rounded-field border border-line bg-white p-2">
             {qr ? (
               // eslint-disable-next-line @next/next/no-img-element -- an inline SVG data URI made on this page
               <img src={qr} alt={`QR code for ${link}`} className="size-full" />

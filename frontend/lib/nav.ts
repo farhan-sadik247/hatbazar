@@ -41,6 +41,13 @@ export const BAZAR_NAV: NavItem[] = [
   { href: "/orders", label: "My orders" },
 ];
 
+/** /orders is shared by the Store and the Bazar: its tabs lead back to both. */
+export const ORDERS_NAV: NavItem[] = [
+  { href: "/store", label: "Store", exact: true },
+  { href: "/bazar", label: "Bazar", exact: true },
+  { href: "/orders", label: "My orders" },
+];
+
 export const SELLER_NAV: NavItem[] = [
   { href: "/seller", label: "Desk", exact: true },
   { href: "/seller/orders", label: "Orders" },

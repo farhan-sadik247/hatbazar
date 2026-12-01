@@ -17,10 +17,12 @@ import { ErrorNotice, Notice } from "@/frontend/components/ui/notice";
 import { Skeleton } from "@/frontend/components/ui/loading";
 import { useAddToBag } from "./use-add-to-bag";
 import { BagButton } from "./bag-button";
+import { ShopGuide } from "./shop-guide";
 
-const COPY: Record<ShopStore, { kicker: string; title: string; lead: string }> = {
-  shop: { kicker: "Group 3 · Hatbazar Store", title: "Store", lead: "Hatbazar's own pantry and home goods. Pay by MFS or cash on delivery; an order is paid only after the server checks the payment." },
-  market: { kicker: "Group 4 · Hatbazar Bazar", title: "Bazar", lead: "Weavers, growers and makers sell here. Your money waits in escrow until you confirm delivery." },
+// What each shop is for is said once, in the guide under the title (ShopGuide).
+const COPY: Record<ShopStore, { kicker: string; title: string }> = {
+  shop: { kicker: "Group 3 · Hatbazar Store", title: "Store" },
+  market: { kicker: "Group 4 · Hatbazar Bazar", title: "Bazar" },
 };
 
 export function CatalogueView({ store }: { store: ShopStore }) {
@@ -43,9 +45,9 @@ export function CatalogueView({ store }: { store: ShopStore }) {
       <PageHeader
         kicker={copy.kicker}
         title={copy.title}
-        lead={copy.lead}
         actions={<BagButton store={store} />}
       />
+      <ShopGuide current={store} />
 
       <form onSubmit={search} role="search" className="mb-4 flex max-w-xl gap-2">
         <label className="flex h-12 flex-1 items-center gap-2 rounded-field border-[1.5px] border-line bg-surface px-3.5 focus-within:border-neel">

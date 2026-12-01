@@ -42,7 +42,7 @@ export function Panel({ title, actions, children, className, flush }: { title?: 
 /** Label, big number, one-line note. `dark` for the number that matters most on the page. */
 export function StatCard({ label, value, note, dark }: { label: ReactNode; value: ReactNode; note?: ReactNode; dark?: boolean }) {
   return (
-    <div className={cn("rounded-[18px] border p-5", dark ? "border-ink bg-ink text-white" : "border-line bg-surface")}>
+    <div className={cn("rounded-[18px] border p-5", dark ? "border-ink-fill bg-ink-fill text-white" : "border-line bg-surface")}>
       <p className={cn("text-sm font-medium", dark ? "text-[#c9cff3]" : "text-ink-3")}>{label}</p>
       <div className="mt-1 stretch-narrow text-4xl font-bold leading-none">{value}</div>
       {note && <p className={cn("mt-2 text-[13px]", dark ? "text-[#c9cff3]" : "text-ink-3")}>{note}</p>}
@@ -85,7 +85,7 @@ export function Chip({ on, children, ...rest }: { on?: boolean; children: ReactN
     <button
       type="button"
       aria-pressed={on}
-      className={cn("inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-sm font-medium", on ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink-2 hover:bg-paper")}
+      className={cn("inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-sm font-medium", on ? "border-ink-fill bg-ink-fill text-white dark:border-neel-fill dark:bg-neel-fill" : "border-line bg-surface text-ink-2 hover:bg-paper")}
       {...rest}
     >
       {children}

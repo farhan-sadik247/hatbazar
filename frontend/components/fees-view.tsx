@@ -32,7 +32,7 @@ type Fees = {
   };
 };
 
-const TH = "border-b border-line bg-[#fafbfd] px-3 py-2.5 text-left text-[12.5px] font-semibold whitespace-nowrap text-ink-3";
+const TH = "border-b border-line bg-paper/50 px-3 py-2.5 text-left text-[12.5px] font-semibold whitespace-nowrap text-ink-3";
 const TD = "border-b border-line-soft px-3 py-2.5 align-top";
 
 export function FeesView() {

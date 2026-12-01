@@ -23,7 +23,7 @@ import { TextArea } from "@/frontend/components/ui/field";
 import { ErrorNotice, Notice } from "@/frontend/components/ui/notice";
 import { Loading } from "@/frontend/components/ui/loading";
 
-const TH = "border-b border-line bg-[#fafbfd] px-3 py-2.5 text-left text-[12.5px] font-semibold whitespace-nowrap text-ink-3";
+const TH = "border-b border-line bg-paper/50 px-3 py-2.5 text-left text-[12.5px] font-semibold whitespace-nowrap text-ink-3";
 const TD = "border-b border-line-soft px-3 py-2.5 align-top";
 
 export function OrderView() {
@@ -100,7 +100,7 @@ export function OrderView() {
     <div>
       <PageHeader
         back={{ href: isBuyer ? "/orders" : me.role === "seller" ? "/seller/orders" : "/ops/orders", label: isBuyer ? "My orders" : "Orders" }}
-        kicker={`${o.store_name} · ${o.method === "mfs" ? "MFS" : "Cash on delivery"}`}
+        kicker={`${o.store_name} · ${o.method === "mfs" ? "Test MFS" : "Cash on delivery"}`}
         title={`Order ${o.order_id}`}
         actions={<OrderStatusBadge status={o.status} />}
       />

@@ -45,9 +45,9 @@ function MenuSheet() {
         type="button"
         onClick={() => ref.current?.showModal()}
         aria-haspopup="dialog"
-        // Signed in: the account lives in this sheet, so Menu sits at the right edge. Signed out: below
-        // 640px Menu is alone on the right; from 640px it follows the header's Sign in button.
-        className={cn(buttonClass("quiet", "sm"), "lg:hidden", me ? "ml-auto" : "ml-auto sm:ml-0")}
+        // Sits at the right edge after the theme switch (which takes the free space) and, from 640px
+        // when signed out, after the header's Sign in button.
+        className={cn(buttonClass("quiet", "sm"), "lg:hidden")}
       >
         <Menu aria-hidden size={18} strokeWidth={1.75} />
         Menu

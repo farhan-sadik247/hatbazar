@@ -9,7 +9,7 @@ type Size = "md" | "sm";
 const BASE =
   "inline-flex items-center justify-center gap-2 rounded-field font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-55";
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-neel text-white hover:bg-neel-deep",
+  primary: "bg-neel-fill text-white hover:bg-neel-fill-deep",
   quiet: "border border-line bg-surface text-ink hover:bg-paper",
   danger: "border border-line bg-surface text-chili hover:bg-chili-wash",
 };

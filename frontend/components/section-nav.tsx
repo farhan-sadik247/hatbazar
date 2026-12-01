@@ -40,7 +40,7 @@ function Tabs({ items, label, path, hideOnPhone }: { items: NavItem[]; label: st
                 {i.label}
                 {i.badge !== undefined && (
                   <>
-                    <span aria-hidden className="stretch-semi ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neel px-1.5 text-xs font-bold text-white">
+                    <span aria-hidden className="stretch-semi ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neel-fill px-1.5 text-xs font-bold text-white">
                       {i.badge}
                     </span>
                     <span className="sr-only">({i.badge})</span>

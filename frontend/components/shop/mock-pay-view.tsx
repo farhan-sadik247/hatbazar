@@ -69,7 +69,7 @@ export function MockPayView() {
   return (
     <div className="mx-auto max-w-md">
       <div className="overflow-hidden rounded-card border border-line bg-surface">
-        <div className="bg-neel-deep px-5 py-4 text-white">
+        <div className="bg-neel-fill-deep px-5 py-4 text-white">
           <p className="stretch-narrow text-2xl font-bold">Test MFS</p>
           <p className="text-[13px] text-[#c9cff3]">Mock MFS service, test money. Not part of Hatbazar.</p>
         </div>
@@ -113,7 +113,7 @@ export function MockPayView() {
               </fieldset>
 
               <ErrorNotice error={error && error.code !== "mock_pay_wrong_pin" ? error : null} />
-              <Button type="submit" pending={pending} disabled={msisdn.length !== 11 || pin.length < 4} className="bg-neel-deep">
+              <Button type="submit" pending={pending} disabled={msisdn.length !== 11 || pin.length < 4} className="bg-neel-fill-deep">
                 {mode === "decline" ? "Decline" : `Pay ${tk(p.amount)}`}
               </Button>
               {order && (

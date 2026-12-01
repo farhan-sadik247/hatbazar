@@ -28,7 +28,7 @@ export function LedgerSlip({ txnId, type, status, occurredAt, channel, city, lin
   return (
     <figure className={cn("relative max-w-md motion-safe:animate-[slip-in_600ms_ease-out]", className)} aria-label={`Ledger slip ${txnId}`}>
       <div className="rounded-t-xl bg-surface">
-        <div className="flex items-baseline justify-between rounded-t-xl bg-ink px-4 py-[11px] text-[13px] text-white">
+        <div className="flex items-baseline justify-between rounded-t-xl bg-ink-fill px-4 py-[11px] text-[13px] text-white">
           <span lang="bn" className="stretch-narrow text-base font-bold">
             খতিয়ান
           </span>
@@ -80,7 +80,7 @@ export function LedgerSlip({ txnId, type, status, occurredAt, channel, city, lin
         <div
           className={cn(
             "absolute right-2.5 top-[38px] flex size-[78px] -rotate-[14deg] items-center justify-center rounded-full border-[3px] text-center leading-[1.05]",
-            held ? "border-[#d39b2a] bg-[rgba(252,239,210,.7)] text-hold" : "border-haldi bg-[rgba(253,242,208,.6)] text-haldi-deep",
+            held ? "border-[#d39b2a] bg-hold-wash/85 text-hold" : "border-haldi bg-haldi-wash/85 text-haldi-deep",
           )}
         >
           <span aria-hidden className={cn("absolute inset-1 rounded-full border", held ? "border-[#d39b2a]" : "border-haldi")} />
