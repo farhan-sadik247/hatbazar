@@ -100,6 +100,19 @@ export function PaymentFlow({ type, initialTo = "", initialAmount = "", back }: 
   const [info, setInfo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  // Next 16 keeps this page's state when the person comes back to it: after a payment is done,
+  // leave the flow ready for a new one (details step, nothing pending).
+  function startOver() {
+    setStep("details");
+    setQuote(null);
+    setPin("");
+    setTo(initialTo);
+    setAmount(initialAmount.replace(/\D/g, ""));
+    setError(null);
+    setInfo(null);
+    setPending(false);
+  }
+
   function backToDetails(message?: string) {
     setStep("details");
     setQuote(null);
@@ -131,6 +144,7 @@ export function PaymentFlow({ type, initialTo = "", initialAmount = "", back }: 
     setError(null);
     try {
       const { data } = await api<ConfirmAnswer>("/api/v1/payments/confirm", { body: { quote_id: quote.quote_id, pin } });
+      startOver();
       router.push(`/txn/${data.txn_id}?result=1`);
     } catch (err) {
       const f = asFailure(err);
@@ -139,6 +153,7 @@ export function PaymentFlow({ type, initialTo = "", initialAmount = "", back }: 
       // A refusal is recorded with a transaction id: show it on the result page like any outcome.
       const refused = f.body as Partial<ConfirmAnswer> | null;
       if (f.status === 422 && refused?.txn_id) {
+        startOver();
         router.push(`/txn/${refused.txn_id}?result=1`);
         return;
       }

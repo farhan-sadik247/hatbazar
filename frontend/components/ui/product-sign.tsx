@@ -2,11 +2,13 @@ import { cn } from "@/frontend/lib/cn";
 
 /** A steady hue per product, so the same item always gets the same board colour. */
 function hueFor(seed: string | number): number {
-  const s = String(seed);
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  const str = String(seed);
+  let n = 0;
+  for (let i = 0; i < str.length; i++) n = (n * 31 + str.charCodeAt(i)) >>> 0;
+  // Golden-angle steps spread neighbouring ids (1, 2, 3 …) far apart on the colour wheel.
+  let h = Math.round((n * 137.508) % 360);
   // Keep clear of the live providers' pink (≈330) and orange (≈30) bands (DESIGN.md §2).
-  if (h > 310 || h < 45) h = (h + 120) % 360;
+  if (h > 305 || h < 50) h = (h + 120) % 360;
   return h;
 }
 

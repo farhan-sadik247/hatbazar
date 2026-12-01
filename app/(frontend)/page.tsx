@@ -24,6 +24,7 @@ const PRODUCTS: { group: string; name: string; text: string; route: string; href
     name: "Store",
     text: "Hatbazar's own pantry and home goods. Pay by MFS or cash on delivery; paid only after the server checks.",
     route: "/store",
+    href: "/store",
   },
   {
     group: "Group 4, marketplace with escrow",

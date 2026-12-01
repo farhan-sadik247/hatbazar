@@ -1,7 +1,8 @@
 // Section tabs for each desk. Plain data (no "use client"), so server layouts can import it
 // and pass it to the client <SectionNav>.
 
-export type NavItem = { href: string; label: string; exact?: boolean };
+/** `badge`: a count shown on the tab (e.g. items in the bag). */
+export type NavItem = { href: string; label: string; exact?: boolean; badge?: number };
 
 export const WALLET_NAV: NavItem[] = [
   { href: "/wallet", label: "Home", exact: true },
@@ -24,4 +25,11 @@ export const MERCHANT_NAV: NavItem[] = [
   { href: "/merchant/settle", label: "Settle now" },
   { href: "/merchant/history", label: "History" },
   { href: "/merchant/profile", label: "Profile" },
+];
+
+export const STORE_NAV: NavItem[] = [
+  { href: "/store", label: "Store", exact: true },
+  { href: "/store/bag", label: "Bag" },
+  { href: "/store/checkout", label: "Checkout" },
+  { href: "/orders", label: "My orders" },
 ];

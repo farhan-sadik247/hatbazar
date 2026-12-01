@@ -42,6 +42,12 @@ export function SettleFlow() {
     setError(null);
     try {
       const { data } = await api<Settled>("/api/v1/merchant/settle", { body: { amount: p.amount, pin } });
+      // The page keeps its state if the shop comes back: leave it at a fresh preview.
+      setStep("preview");
+      setPin("");
+      setAsking(false);
+      setPending(false);
+      preview.reload();
       router.push(`/txn/${data.txn_id}?result=1`);
     } catch (err) {
       const f = asFailure(err);
