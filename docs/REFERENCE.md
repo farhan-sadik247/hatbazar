@@ -165,7 +165,9 @@ Also from the handout: the daily send limit refuses (not holds); the instructor 
 - COD delivered: debit `COD-CLR` total · credit `S-<seller>` (subtotal − commission) · `SYS-FEE` (commission + COD fee) · `MKT-DLV` delivery.
 - Refund before delivery: debit `ESCROW` · credit buyer. After delivery: debit `S-<seller>`, `SYS-FEE`, `MKT-DLV` · credit buyer.
 
-> **Difference to apply:** the prototype paid shop orders from the buyer's HatPay wallet (`W-`). This repo's Group 3/4 data model uses **`MFS-CLR`** (money collected by the outside MFS) as the debit side, so the shop works without a HatPay wallet. Use `MFS-CLR`; both accounts already exist.
+> **Difference to apply:** the prototype paid shop orders from the buyer's HatPay wallet (`W-`). This repo's Group 3/4 data model uses **`MFS-CLR`** (money collected by the outside MFS) as the debit side for **MFS** orders, so the shop works without a HatPay wallet. Use `MFS-CLR`; both accounts already exist.
+>
+> **Since 2026-12-02 (`docs/PLAN.md` D10):** the buyer may also choose **`method: hatpay`**, which debits their own `W-<wallet>` as the prototype did, after their HatPay PIN; its refund credits the wallet back. MFS and COD orders still use `MFS-CLR` / `COD-CLR` as above. See `docs/API.md` step 9b.
 
 ### 2.4 Order states and who moves them
 
