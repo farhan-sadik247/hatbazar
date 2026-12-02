@@ -1,5 +1,6 @@
 // Groups 3 + 4 fraud-rule thresholds, in ONE place. DECIDED, docs/PLAN.md decision D6 (shops), 2026-11-30.
-// The database functions place_order() and capture_payment() apply them (g3_shop_rules.sql);
+// The database functions place_order(), capture_payment() and pay_order_hatpay() apply them
+// (g3_shop_rules.sql, g3_hatpay_checkout.sql);
 // this file only supplies the numbers.
 
 export const SHOP_LIMITS = {
@@ -26,8 +27,8 @@ export const SHOP_RULES = [
   {
     name: "checkout_velocity",
     action: "hold",
-    applies_to: ["checkout (MFS)"],
-    condition: `More than ${SHOP_LIMITS.checkout_velocity.max_attempts} payment attempts by one buyer in ${SHOP_LIMITS.checkout_velocity.window_minutes} minutes: the next checkout is held.`,
+    applies_to: ["checkout (MFS)", "checkout (HatPay)"],
+    condition: `More than ${SHOP_LIMITS.checkout_velocity.max_attempts} payment attempts by one buyer in ${SHOP_LIMITS.checkout_velocity.window_minutes} minutes (Test MFS payments and HatPay checkouts together): the next checkout is held.`,
   },
   {
     name: "high_cod",

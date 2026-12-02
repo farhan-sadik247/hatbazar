@@ -1,5 +1,5 @@
-// Placing an order and capturing its payment through the database functions place_order() and
-// capture_payment() (g3_checkout.sql). Takes the Supabase client as a parameter (no "server-only"),
+// Placing an order and paying for it through the database functions place_order(),
+// capture_payment() (g3_checkout.sql) and pay_order_hatpay() (g3_hatpay_checkout.sql). Takes the Supabase client as a parameter (no "server-only"),
 // so the API and the seed scripts share exactly the same code.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { newTxnId } from "../core/ids";
@@ -70,6 +70,29 @@ export async function capturePaymentDb(
       p_buyer: c.buyerId,
       p_payment: c.paymentId,
       p_txn: { id: newTxnId(), channel: c.channel, ...(c.at ? { created_at: c.at } : {}) },
+      p_rules: SHOP_RULES_DB,
+    });
+    if (!error) return data as CaptureResult;
+    if (error.code === "23505" && error.message.includes("transactions_pkey")) continue; // id taken
+    throw new Error(error.message);
+  }
+  throw new Error("Could not find a free transaction id after 3 tries.");
+}
+
+/**
+ * Pays a hatpay order from the buyer's own wallet (pay_order_hatpay(), g3_hatpay_checkout.sql).
+ * The caller must have checked the buyer's PIN first. Throws Error with the database message
+ * ('not_hatpay:mfs', 'order_state:paid', 'no_wallet', …).
+ */
+export async function payOrderHatpayDb(
+  client: SupabaseClient,
+  c: { orderId: number; buyerId: string; channel: "app" | "web"; device?: string | null; at?: string },
+): Promise<CaptureResult> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await client.rpc("pay_order_hatpay", {
+      p_order: c.orderId,
+      p_buyer: c.buyerId,
+      p_txn: { id: newTxnId(), channel: c.channel, device: c.device ?? null, ...(c.at ? { created_at: c.at } : {}) },
       p_rules: SHOP_RULES_DB,
     });
     if (!error) return data as CaptureResult;

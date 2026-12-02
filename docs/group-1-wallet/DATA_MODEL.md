@@ -72,6 +72,8 @@ A balance is `SUM(credit) - SUM(debit)`. There is no balance column.
 
 **Held payment:** no ledger lines. The entries are stored in `transactions.pending`; release posts them through `post_transaction()` with the same transaction id; reject posts nothing.
 
+**Store and Bazar checkout paid from the wallet (Groups 3 + 4, `docs/PLAN.md` D10).** A customer may also pay a Store or Bazar order from `W-`: a `checkout` transaction (`product_line` `shop` or `market`, `method` `hatpay`) debits `W-<buyer>` the order total and credits `SHOP-REV` + `SHOP-DLV` or `ESCROW`; its refund credits `W-<buyer>` back. These are posted by Groups 3 + 4's `pay_order_hatpay()` and `refund_order()`, not by `wallet_payment()`. They take the same per-wallet lock, so the balance is never spent twice, and the PIN is checked with the same limits. They appear in the customer's `GET /api/v1/history`. The wallet rules (`velocity`, `amount_spike`) do not count them.
+
 ## Status values
 
 | Status | Meaning | Ledger |

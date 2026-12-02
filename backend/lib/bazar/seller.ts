@@ -16,7 +16,7 @@ type Me = { userId: string; walletId: string; role: string };
 type OrderRow = {
   id: number;
   status: string;
-  method: "mfs" | "cod";
+  method: "mfs" | "cod" | "hatpay";
   subtotal: number;
   delivery: number;
   cod_fee: number;
@@ -45,7 +45,7 @@ export async function sellerDesk(me: Me) {
 
   const open = (s: string) => ["paid", "packed", "out_for_delivery"].includes(s);
   const codOpen = (s: string) => ["placed", "packed", "out_for_delivery"].includes(s);
-  const inEscrow = orders.filter((o) => o.method === "mfs" && open(o.status));
+  const inEscrow = orders.filter((o) => o.method !== "cod" && open(o.status)); // MFS or HatPay: paid, waiting in escrow
   const codDue = orders.filter((o) => o.method === "cod" && codOpen(o.status));
   const count = (...s: string[]) => orders.filter((o) => s.includes(o.status)).length;
 

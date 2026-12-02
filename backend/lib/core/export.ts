@@ -31,7 +31,7 @@ export const DICTIONARY: [string, string, string, string, string][] = [
   ["product_line", "text", "wallet (Group 1), merchant (Group 2), shop (Group 3), market (Group 4)", "no", "Filter each group's dashboard"],
   ["city", "text", "Dhaka, Chattogram, Sylhet, Khulna, Rajshahi, Barishal, Rangpur, Mymensingh", "no", "Split by city (the customer's city)"],
   ["channel", "text", "app, web, agent, qr", "no", "Split by channel"],
-  ["method", "text", "mfs, cod", "no", "Success rate by method"],
+  ["method", "text", "mfs, cod, hatpay (hatpay: a Store or Bazar checkout paid from the buyer's HatPay wallet)", "no", "Success rate by method"],
   ["txn_type", "text", "send, cash_in, cash_out, merchant_pay (Groups 1-2); settlement (Group 2); checkout, cod_collected, escrow_release, refund (Groups 3-4)", "no", "Funnel and product mix"],
   ["amount_tk", "integer", ">= 1, whole taka", "no", "Volume"],
   ["fee_tk", "integer", ">= 0; negative only on a refund", "no", "Fee revenue = sum of fee_tk where status = success"],

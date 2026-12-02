@@ -87,6 +87,7 @@ Each row needs an owner and a date. Move it to *Decided* once settled, and updat
 | D6 (wallet) | Wallet rules: `velocity` holds the 6th payment attempt in 10 minutes; `cashout_after_cashin` holds a cash-out above Tk 5,000 on the day of a Tk 10,000+ cash-in from a new device; `amount_spike` holds Tk 5,000+ that is over 3× the wallet's 7-day average (3+ payments) (`backend/lib/wallet/rules.ts`) | 2026-11-30 |
 | D9 | Agent commission: 0.4% of each cash-out, paid by Hatbazar to the agent (unit economics; not posted in the prototype ledger) | 2026-11-30 |
 | D6 (shops) | Shop rules: `high_cod` holds a COD order above Tk 5,000; `checkout_velocity` holds the checkout after 5 payment attempts in 10 minutes; `amount_mismatch` refuses (`backend/lib/shop/rules.ts`) | 2026-11-30 |
+| D10 | Store and Bazar checkout also take the buyer's own HatPay wallet (`method: hatpay`), confirmed with the HatPay PIN, free to the buyer. Debits `W-<buyer>` instead of `MFS-CLR`; refunds go back to the wallet. `checkout_velocity` counts Test MFS and HatPay attempts together; the wallet's own rules do not see shop checkouts (known gap). Reverses the earlier "shop works without a HatPay wallet" note in `REFERENCE.md` for this method only; MFS and COD are unchanged (`g3_hatpay_checkout.sql`) | 2026-12-02 |
 
 ## 7. Working rhythm
 
