@@ -47,7 +47,7 @@ export function orderError(m: string, orderId: number): never {
   const cancel = /cannot_cancel:(\w+):(\w+)/.exec(m);
   if (cancel) {
     const [, status, method] = cancel;
-    const paid = method === "mfs" && !["pending_payment", "refunded", "cancelled"].includes(status);
+    const paid = method !== "cod" && !["pending_payment", "refunded", "cancelled"].includes(status); // MFS or HatPay
     const codMoving = method === "cod" && ["packed", "out_for_delivery"].includes(status);
     throw new ApiError(
       409,

@@ -9,21 +9,21 @@ Two briefs in one file because the codebase is shared. Each group lifts its own 
 ### The user
 **Tasnim, 26, an accounts officer in Dhanmondi, Dhaka.** She buys pantry staples online after work. She will pay by mobile wallet when she trusts the shop, and chooses cash on delivery when she does not.
 
-**The job:** order everyday goods in a few taps, see the full price including delivery before paying, and pay either by MFS or in cash at the door.
+**The job:** order everyday goods in a few taps, see the full price including delivery before paying, and pay by MFS, from her HatPay wallet, or in cash at the door.
 
 ### The product
 | Must-have | What happens |
 |---|---|
 | Catalogue | Search and open a product; price and delivery fee are data, not text in a button |
 | Cart | Change quantity; total recomputed on the server |
-| Checkout | MFS or cash on delivery; items, delivery fee, COD charge and total shown before paying |
-| Pay | Mock MFS page returns a payment id; server checks id **and** amount before the order becomes paid |
+| Checkout | MFS, HatPay wallet or cash on delivery; items, delivery fee, COD charge and total shown before paying (HatPay: also the balance before and after) |
+| Pay | Mock MFS page returns a payment id; server checks id **and** amount before the order becomes paid. HatPay: the buyer's PIN, then the total comes straight from their wallet (decided 2026-12-02, see `../PLAN.md` D10) |
 | States | Paid → Packed → Out for delivery → Delivered, in that order (COD: Placed → … → Delivered) |
 | Refund | Reversing ledger entry, audit line, new status `refunded` |
 | Admin | Ops desk opens any order: status, amount, method, transaction id, audit trail |
 
 ### Licence partner
-**The MFS provider the checkout calls** (to collect wallet payments for the shop), and **a licensed payment system operator (PSO)** if the shop also takes cards. The prototype calls only our mock.
+**The MFS provider the checkout calls** (to collect wallet payments for the shop), and **a licensed payment system operator (PSO)** if the shop also takes cards. The prototype calls only our mock. Paying from HatPay needs no outside partner beyond HatPay's own e-money licence, since the money moves between accounts Hatbazar already keeps.
 
 ### Fees (decided, D4, 2026-11-30)
 | Item | Value | Shown |
@@ -32,6 +32,7 @@ Two briefs in one file because the codebase is shared. Each group lifts its own 
 | Delivery, other cities | Tk 120 | Checkout |
 | Cash-on-delivery handling | Tk 20 | Checkout, when COD is chosen |
 | MFS payment | Free to the shopper | Checkout |
+| HatPay wallet payment | Free to the shopper | Checkout |
 
 ### Unit economics
 | Line | Tk |
@@ -56,7 +57,7 @@ One line: *A Tk 1,330 Dhaka order earns Tk 239 margin plus Tk 60 delivery; after
 **The job:** the buyer pays without the risk of never receiving the saree; the seller ships without the risk of never being paid. Escrow does both.
 
 ### The product
-Everything in Part A (catalogue, cart, checkout with MFS and COD, server-validated pay, states, refund, admin), plus:
+Everything in Part A (catalogue, cart, checkout with MFS, HatPay or COD, server-validated pay, states, refund, admin), plus:
 
 | Must-have | What happens |
 |---|---|

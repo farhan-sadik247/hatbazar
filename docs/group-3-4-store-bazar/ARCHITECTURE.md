@@ -52,6 +52,25 @@ S4 order page ◀── "Payment checked by the server. Order 50213 is paid."
 
 "The thank-you page is not proof": the browser only carries the payment reference back; the server asks the mock service for the amount itself.
 
+## Paid from the HatPay wallet instead (part 7)
+
+```
+S2 checkout ──items, method=hatpay, city──▶ placeOrder()
+     server prices the bag; wallet balance < total → 422 insufficient_balance, nothing ordered
+     order row: status pending_payment; audit order_placed
+HatPay confirm screen ◀── GET /orders/:id/hatpay: pay to, total, fee 0, balance before and after
+HatPay PIN screen ──PIN──▶ POST /orders/:id/hatpay
+     server checks the PIN (sign-in wrong-PIN limits)
+     pay_order_hatpay(), under the wallet's per-payer lock; audit checkout_attempt
+     checkout_velocity fires  → held with pending entries, order held, audit hold_placed
+     not enough balance       → transaction failed, order stays pending_payment, audit checkout_refused
+     otherwise                → debit W-<buyer>, credit SHOP-REV + SHOP-DLV or ESCROW; order paid;
+                                audit checkout_posted + order_paid
+S4 order page ◀── "Paid from your HatPay wallet. Order 50213 is paid."
+```
+
+No Test MFS and no `payments` row: the money never leaves Hatbazar's own ledger. Delivery, escrow release, cancel and refund follow the MFS path; a refund credits the wallet instead of `MFS-CLR`.
+
 ## Code ownership
 
 | Path | Owner |

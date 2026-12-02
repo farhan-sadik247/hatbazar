@@ -21,16 +21,32 @@ Thresholds decided (D6, 2026-11-30). Same rules for Store and Bazar; the `produc
 | Rule | Condition | Action | Audit line |
 |---|---|---|---|
 | `amount_mismatch` | The payment service returns an amount different from the order total | **Refuse.** `checkout` row `failed`; order stays `pending_payment`; nothing posts | `payment_rejected`, rule `amount_mismatch` |
-| `checkout_velocity` | 5 or more payment attempts by one account in 10 minutes → the next is held | **Hold.** Order `held`; entries stored; buyer not charged | `hold_placed`, rule `checkout_velocity` |
+| `checkout_velocity` | 5 or more payment attempts by one account in 10 minutes → the next is held. Test MFS payments and HatPay wallet checkouts are counted together, so switching method does not reset the count | **Hold.** Order `held`; entries stored; buyer not charged (for HatPay, the wallet is debited only if the ops desk releases it) | `hold_placed`, rule `checkout_velocity` |
 | `high_cod` | A cash-on-delivery order total above Tk 5,000 | **Hold** until the ops desk releases it | `hold_placed`, rule `high_cod` |
 
 **Who may release a `high_cod` hold:** only the ops desk (`admin`). Sellers and shoppers cannot. Release → `placed`; reject → `cancelled` and stock returned.
 
 Also enforced (not counted as one of the three rules, but tested): the order is paid only on the server; escrow releases only on `delivered`; a seller cannot mark their own order delivered.
 
+### Paying from the HatPay wallet (part 7)
+
+A HatPay order is paid from the buyer's own `W-` account, never from anyone else's, and only through `pay_order_hatpay()`:
+
+| Control | How |
+|---|---|
+| Confirm before PIN (hard rule 9) | The checkout shows goods, delivery, the total, the fee (free) and the balance before and after; the PIN is a separate step (`POST /api/v1/orders/:id/hatpay`) |
+| PIN | The buyer's HatPay PIN, checked by the server with the same wrong-PIN limits as sign-in (per device, per wallet, in total). A wrong PIN records nothing and moves nothing |
+| Not enough balance | **Refuse.** Placing the order is refused up front (`422`, nothing reserved); at payment, a `checkout` row `failed`, nothing posts, the order keeps waiting. Audit `checkout_refused` |
+| One payment at a time | The same per-wallet lock as Group 1's `wallet_payment()`, so a shop checkout and a send cannot both spend the same taka |
+| Paid once | Only a `pending_payment` HatPay order can be paid; a second attempt is refused (`409`) |
+| Refund | Back to the same wallet (credit `W-<buyer>`), never through the MFS |
+| Reconciliation | `payments_match` checks each paid HatPay order's checkout debited exactly the total from the buyer's own wallet |
+
+Known gap (decided to leave for now): Group 1's wallet rules (`velocity`, `amount_spike`) count wallet payments only and do not see shop checkouts, so a large HatPay checkout is not checked against the wallet's usual spending. `checkout_velocity` still limits how often one buyer can try.
+
 ## 3. Audit log
 
-Insert-only (database triggers). Events: `order_created`, `payment_started`, `payment_returned`, `payment_validated`, `payment_failed`, `payment_rejected`, `order_paid`, `order_placed_cod`, `hold_placed`, `hold_released`, `hold_rejected`, `order_packed`, `order_out_for_delivery`, `order_delivered`, `cod_collected`, `escrow_released`, `order_refunded`, `order_cancelled`, `listing_added`, `export_written`, plus the login events.
+Insert-only (database triggers). Events: `order_created`, `payment_started`, `payment_returned`, `payment_validated`, `payment_failed`, `payment_rejected`, `checkout_attempt`, `checkout_posted`, `checkout_refused` (HatPay), `order_paid`, `order_placed_cod`, `hold_placed`, `hold_released`, `hold_rejected`, `order_packed`, `order_out_for_delivery`, `order_delivered`, `cod_collected`, `escrow_released`, `order_refunded`, `order_cancelled`, `listing_added`, `export_written`, plus the login events.
 
 Sample lines for the PDF:
 
@@ -78,3 +94,8 @@ Reproduce: buy a cane armchair (Tk 6,500) cash on delivery.
 | T9 | Skip a state (paid → delivered) | Refused |
 | T10 | Refund a Store MFS order | Reversal posts, status `refunded`, audit line |
 | T11 | Tamper the total in the checkout form | Ignored: server recomputes from the DB |
+| T12 | Pay a Store order from the HatPay wallet | `W-<buyer>` −total, `SHOP-REV` / `SHOP-DLV` credited, `MFS-CLR` unchanged, order `paid` |
+| T13 | HatPay with less balance than the total | Placing refused (`422`); at payment `failed`, nothing posts, order still `pending_payment` |
+| T14 | Five HatPay attempts, then a sixth (or an MFS capture) | Held, `checkout_velocity`; wallet unchanged until released |
+| T15 | Refund a HatPay order | Money back to `W-<buyer>`, not `MFS-CLR`; stock returned |
+| T16 | Pay an MFS or COD order through the HatPay route | Refused (`409 not_hatpay`) |
