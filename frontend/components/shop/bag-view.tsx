@@ -76,9 +76,9 @@ export function BagView({ store }: { store: ShopStore }) {
           <Panel flush>
             <ul>
               {bag.lines.map((l) => (
-                <li key={l.product_id} className="flex flex-wrap items-center gap-4 border-b border-line-soft px-5 py-4 last:border-b-0">
+                <li key={l.product_id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 border-b border-line-soft px-5 py-4 last:border-b-0 sm:flex sm:items-center sm:gap-4">
                   <ProductSign bn={l.bn} seed={l.product_id} size="sm" />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 sm:flex-1">
                     <Link href={`${base}/p/${l.product_id}`} className="font-semibold text-ink no-underline hover:underline">
                       {l.name}
                     </Link>
@@ -92,6 +92,7 @@ export function BagView({ store }: { store: ShopStore }) {
                       </p>
                     )}
                   </div>
+                  <div className="col-start-2 flex items-center justify-between gap-4 sm:contents">
                   <div className="flex items-center rounded-field border border-line" role="group" aria-label={`Quantity of ${l.name}`}>
                     <button type="button" className="flex size-10 items-center justify-center disabled:opacity-40" disabled={busy !== null} onClick={() => void setQty(l.product_id, l.qty - 1)} aria-label={l.qty === 1 ? `Remove ${l.name}` : "One less"}>
                       {l.qty === 1 ? <Trash2 aria-hidden size={16} strokeWidth={1.75} /> : <Minus aria-hidden size={16} strokeWidth={1.75} />}
@@ -101,7 +102,8 @@ export function BagView({ store }: { store: ShopStore }) {
                       <Plus aria-hidden size={16} strokeWidth={1.75} />
                     </button>
                   </div>
-                  <span className="stretch-semi w-24 text-right font-semibold">{tk(l.line_total)}</span>
+                  <span className="stretch-semi whitespace-nowrap text-right font-semibold sm:w-24">{tk(l.line_total)}</span>
+                  </div>
                 </li>
               ))}
             </ul>

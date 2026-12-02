@@ -77,7 +77,7 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
     <div>
       <PageHeader back={{ href: `${base}/bag`, label: "Back to the bag" }} kicker={c?.store_name} title="Checkout" lead={c?.seller ? `From ${c.seller.name}.` : undefined} />
       <ErrorNotice error={preview.error} className="mb-4" />
-      <form onSubmit={place} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <form onSubmit={place} noValidate className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="grid gap-5">
           <fieldset>
             <legend className="mb-2 text-[15px] font-semibold">How to pay</legend>
@@ -95,11 +95,11 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
           <Panel title="Your order">
             <ul className="grid gap-1.5 text-sm">
               {c?.lines.map((l) => (
-                <li key={l.product_id} className="flex justify-between gap-3">
-                  <span>
-                    {l.name} × {l.qty}
+                <li key={l.product_id} className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 wrap-break-word">
+                    {l.name} <span className="whitespace-nowrap text-ink-3">× {l.qty}</span>
                   </span>
-                  <span className="stretch-semi font-semibold">{tk(l.line_total)}</span>
+                  <span className="stretch-semi shrink-0 whitespace-nowrap font-semibold">{tk(l.line_total)}</span>
                 </li>
               ))}
             </ul>
@@ -128,10 +128,10 @@ function MethodChoice({ on, onPick, icon, title, note }: { on: boolean; onPick: 
   return (
     <label className={cn("flex cursor-pointer gap-3 rounded-field border-[1.5px] bg-surface p-4", on ? "border-neel bg-neel-wash" : "border-line")}>
       <input type="radio" name="method" checked={on} onChange={onPick} className="sr-only" />
-      <span aria-hidden className={cn("mt-0.5", on ? "text-neel" : "text-ink-3")}>
+      <span aria-hidden className={cn("mt-0.5 shrink-0", on ? "text-neel" : "text-ink-3")}>
         {icon}
       </span>
-      <span>
+      <span className="min-w-0">
         <span className="block font-semibold">{title}</span>
         <span className="block text-[13px] text-ink-2">{note}</span>
       </span>
