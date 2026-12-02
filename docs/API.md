@@ -373,11 +373,11 @@ Customers only. **The server prices every order from the database**; the client 
 
 | Method and path | Body | Returns |
 |---|---|---|
-| `GET /api/v1/checkout?store=shop&method=mfs&city=Dhaka` | — | The bag priced before ordering: `{ lines, subtotal, delivery, cod_fee, total, can_place, problems }`. `city` defaults to your own city, `method` to `mfs` |
-| `POST /api/v1/orders` | `{ "store": "shop", "method": "mfs", "city": "Dhaka", "address": "House 12, Road 3, Mirpur 10" }` | `201 { order, payment, next }`. One database step (`place_order()`): prices the order, **reserves the stock**, copies the items, empties that bag. **MFS** → `pending_payment` and a Test MFS `payment` for the total. **COD** → `placed`, no payment (the money posts when the courier collects, part 3). `422 bag_empty` · `422 not_enough_stock` / `not_on_sale` (the bag changed since you looked) |
+| `GET /api/v1/checkout?store=shop&method=mfs&city=Dhaka` | — | The bag priced before ordering: `{ lines, subtotal, delivery, cod_fee, total, wallet, can_place, problems }`. `method` is `mfs`, `hatpay` or `cod` (default `mfs`); `city` defaults to your own city. For `hatpay`, `wallet` is `{ pay_from, balance, balance_after, enough_balance }` from the ledger, and too little balance is listed in `problems`; otherwise `wallet` is `null` |
+| `POST /api/v1/orders` | `{ "store": "shop", "method": "mfs", "city": "Dhaka", "address": "House 12, Road 3, Mirpur 10" }` | `201 { order, payment, next }`. One database step (`place_order()`): prices the order, **reserves the stock**, copies the items, empties that bag. **MFS** → `pending_payment` and a Test MFS `payment` for the total. **HatPay** → `pending_payment` and `hatpay` (what to confirm with the PIN, step 9b); `422 insufficient_balance` and nothing is ordered if the wallet holds less than the total. **COD** → `placed`, no payment (the money posts when the courier collects, part 3). `422 bag_empty` · `422 not_enough_stock` / `not_on_sale` (the bag changed since you looked) |
 | `GET /api/v1/orders?store=shop` | — | Your orders, newest first |
 | `GET /api/v1/orders/:id` | — | `{ order fields, items, history, payments, transactions }`. The buyer, the order's seller or the ops desk; anyone else `404` |
-| `POST /api/v1/orders/:id/pay` | — | `201`: a new Test MFS payment for an order still `pending_payment` (after a decline or a short payment). `409` otherwise |
+| `POST /api/v1/orders/:id/pay` | — | `201`: a new Test MFS payment for an MFS order still `pending_payment` (after a decline or a short payment). A HatPay order `409 pay_with_hatpay`; `409` otherwise |
 | `POST /api/v1/orders/:id/capture` | `{ "payment_id": "PAY7KX2A" }` | **The only way an MFS order becomes paid.** The server looks the payment up itself (`capture_payment()`) and records a `checkout` transaction. `200` paid: the ledger posts and the order is `paid`. `422 payment_declined` or `422 amount_mismatch` (approved ≠ order total): a failed checkout row, nothing posted, the order still waits, pay again. `409 payment_used` (each payment counts once) · `409 payment_not_decided` · `409 order_not_payable` |
 
 ### Test MFS (the mock MFS provider)
@@ -391,9 +391,23 @@ It keeps its own `payments` table, as an outside provider would. Driven from Pos
 
 **Postings** when a payment is captured: Store: debit `MFS-CLR` total · credit `SHOP-REV` goods · credit `SHOP-DLV` delivery. Bazar: debit `MFS-CLR` total · credit `ESCROW` total (the seller gets nothing until delivery). The `checkout` row has `product_line` `shop` or `market`, the delivery in `delivery`, the payment id in `provider_ref`, and the order number; the export's `order_status` column now shows the order's current status. Audit: `order_placed`, then `payment_validated` + `order_paid`, or `payment_failed` / `payment_rejected` (rule `amount_mismatch`).
 
+## Step 9b: pay from the HatPay wallet (Groups 3 + 4, part 7)
+
+The third way to pay, next to Test MFS and cash on delivery: the buyer's **own HatPay wallet** (`W-<wallet>`), confirmed with their **HatPay PIN**. Free to the buyer; no Test MFS, no `payments` row, `MFS-CLR` untouched. Two screens, as for every wallet payment (hard rule 9): the checkout shows the fee and total, then the PIN step.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `POST /api/v1/orders` | `{ "store": "shop", "method": "hatpay", "city": "Dhaka", "address": "House 12, Road 3, Mirpur 10" }` | `201 { order, payment: null, hatpay: { order_id, store, pay_to, amount, fee: 0, pay_from, balance, balance_after, enough_balance, confirm_on, then_pay }, next }`. The order is `pending_payment`, stock reserved, bag emptied. `422 insufficient_balance` (nothing ordered) if the wallet holds less than the total |
+| `GET /api/v1/orders/:id/hatpay` | — | The confirm screen: `{ order_id, store, pay_to, amount, fee, pay_from, balance, balance_after, enough_balance, status, payable }`. Nothing moves. Not your order `404`; not a HatPay order `409 not_hatpay` |
+| `POST /api/v1/orders/:id/hatpay` | `{ "pin": "1234" }` | **The only way a HatPay order becomes paid** (`pay_order_hatpay()`). The PIN is checked first, under the same wrong-PIN limits as sign-in: `401 wrong_pin` (nothing recorded), `429 too_many_attempts`. Then, in one database step under the wallet's per-payer lock: `200` paid (`{ status, txn_id, order_status: "paid", amount, balance }`); `202` held (`checkout_velocity`, nothing taken yet); `422 insufficient_balance` (a failed checkout row, nothing taken, the order still waits: add money and pay again, or cancel). `409 order_not_payable` if it is not waiting for payment |
+
+**Postings** when it is paid: Store: debit `W-<buyer>` total · credit `SHOP-REV` goods · credit `SHOP-DLV` delivery. Bazar: debit `W-<buyer>` total · credit `ESCROW` total (the seller is paid on delivery, exactly as for MFS). The `checkout` row has `method: hatpay`, the device, and no `provider_ref`. Audit: `order_placed`, then `checkout_attempt` followed by `checkout_posted` + `order_paid`, `checkout_refused` (not enough balance) or `hold_placed` (rule `checkout_velocity`). The payment shows in the buyer's `GET /api/v1/history` with its effect on the balance; a refund shows as money in.
+
+Delivery, cancel and refund work as for MFS orders (step 10); a refund goes back to the wallet instead of through the MFS. The wallet's own rules (`velocity`, `amount_spike`, step 4) count wallet payments only and do not see shop checkouts; the shop's `checkout_velocity` counts HatPay attempts and Test MFS payments together (step 12).
+
 ## Step 10: order states, delivery, cancel and refund (Groups 3 + 4, part 3)
 
-An order moves one step at a time: **`paid` (MFS) or `placed` (COD) → `packed` → `out_for_delivery` → `delivered`**, plus `cancelled` and `refunded`. Each move writes an `order_events` line and an `order_<status>` audit line. The rules live in the database (`advance_order()`, `cancel_order()`, `refund_order()`, `g3_order_states.sql`).
+An order moves one step at a time: **`paid` (MFS or HatPay) or `placed` (COD) → `packed` → `out_for_delivery` → `delivered`**, plus `cancelled` and `refunded`. Each move writes an `order_events` line and an `order_<status>` audit line. The rules live in the database (`advance_order()`, `cancel_order()`, `refund_order()`, `g3_order_states.sql`).
 
 | Move | Store (Group 3) | Bazar (Group 4) |
 |---|---|---|
@@ -407,21 +421,21 @@ An order moves one step at a time: **`paid` (MFS) or `placed` (COD) → `packed`
 | `POST /api/v1/orders/:id/advance` | `{ "to": "packed" }` (`packed`, `out_for_delivery`, `delivered`) | ops desk; Bazar seller (own order, not delivered) | `{ order_id, status, txn_id, order }`. `409 bad_move` names the next step; seller → delivered `403`; another seller's or a Store order `404` |
 | `POST /api/v1/orders/:id/received` | — | the buyer, Bazar order out for delivery | Delivered; escrow goes to the seller. Store order `409 not_bazar` |
 | `POST /api/v1/orders/:id/cancel` | `{ "reason": "…" }` (optional) | buyer, ops desk | Only while **no money has moved**; the stock goes back. A paid order `409 cannot_cancel` ("the ops desk refunds it instead") |
-| `POST /api/v1/orders/:id/refund` | `{ "reason": "damaged in transit" }` (required) | ops desk | Once money has moved (MFS paid or later, COD delivered). Posts the reverse, the money goes back through the MFS, the stock goes back. A COD order not yet delivered `409` ("cancel it instead") |
+| `POST /api/v1/orders/:id/refund` | `{ "reason": "damaged in transit" }` (required) | ops desk | Once money has moved (MFS or HatPay paid or later, COD delivered). Posts the reverse, the money goes back through the MFS (to the buyer's wallet for a HatPay order), the stock goes back. A COD order not yet delivered `409` ("cancel it instead") |
 | `GET /api/v1/ops/orders?store=shop&status=paid&method=cod` | — | ops desk | Every order, newest first, with buyer and seller, paged (`limit`, `offset`) |
 
 **Postings on delivery** (`txn_type` in the export):
 
 | Order | `txn_type` | Debit | Credit | `fee_tk` |
 |---|---|---|---|---|
-| Store, MFS | — (already posted at checkout) | | | |
+| Store, MFS or HatPay | — (already posted at checkout) | | | |
 | Store, COD | `cod_collected` | `COD-CLR` total | `SHOP-REV` goods, `SHOP-DLV` delivery, `SYS-FEE` COD charge | COD charge |
-| Bazar, MFS | `escrow_release` | `ESCROW` total | `S-<seller>` goods − commission, `SYS-FEE` commission, `MKT-DLV` delivery | commission |
+| Bazar, MFS or HatPay | `escrow_release` | `ESCROW` total | `S-<seller>` goods − commission, `SYS-FEE` commission, `MKT-DLV` delivery | commission |
 | Bazar, COD | `cod_collected` | `COD-CLR` total | `S-<seller>` goods − commission, `SYS-FEE` commission + COD charge, `MKT-DLV` delivery | commission + COD charge |
 
-**Refund** (`txn_type: refund`, credit `MFS-CLR` total; `fee_tk` = minus the fee earned on the order): Store: debit `SHOP-REV`, `SHOP-DLV`, `SYS-FEE` (COD charge). Bazar before delivery: debit `ESCROW` (the seller never had it). Bazar after delivery: debit `S-<seller>`, `SYS-FEE`, `MKT-DLV`.
+**Refund** (`txn_type: refund`, credit `MFS-CLR` total, or `W-<buyer>` total for a HatPay order; `fee_tk` = minus the fee earned on the order): Store: debit `SHOP-REV`, `SHOP-DLV`, `SYS-FEE` (COD charge). Bazar before delivery: debit `ESCROW` (the seller never had it). Bazar after delivery: debit `S-<seller>`, `SYS-FEE`, `MKT-DLV`.
 
-**Reconciliation** that now holds: the `ESCROW` balance equals the total of Bazar MFS orders that are paid, packed or out for delivery (tested).
+**Reconciliation** that now holds: the `ESCROW` balance equals the total of Bazar MFS and HatPay orders that are paid, packed or out for delivery (tested).
 
 ## Step 11: seller desk and listings (Group 4, part 4)
 
@@ -443,12 +457,12 @@ Thresholds live in `backend/lib/shop/rules.ts` (decision D6); the database appli
 | Rule | Applies to | Condition | Action | Where you see it |
 |---|---|---|---|---|
 | `amount_mismatch` | MFS checkout | The payment service approved a different amount from the order total | **Refuse**: failed checkout row, nothing taken, pay again (since step 9) | capture `422` |
-| `checkout_velocity` | MFS checkout | The buyer made **5 or more other payment attempts** (Test MFS payments created) in the **10 minutes** before this one | **Hold**: a held `checkout` row with its entries stored; the order is `held` | capture `202`, `rule: "checkout_velocity"` |
+| `checkout_velocity` | MFS and HatPay checkout | The buyer made **5 or more other payment attempts** (Test MFS payments created and HatPay checkout attempts, counted together) in the **10 minutes** before this one | **Hold**: a held `checkout` row with its entries stored; the order is `held` | capture or `POST /api/v1/orders/:id/hatpay` `202`, `rule: "checkout_velocity"` |
 | `high_cod` | cash-on-delivery order | Order total **above Tk 5,000** | **Hold**: the order is `held` (stock reserved) and a held `checkout` row (method `cod`, no ledger entries: the cash posts at delivery) | `POST /api/v1/orders` `202` |
 
 Each hold writes `hold_placed` with the rule. **The ops desk reviews shop holds on the same holds desk as wallet holds** (`GET /api/v1/ops/holds`, which now shows `order_id`):
 
-- `POST /api/v1/ops/holds/:txn_id/release` → `checkout_velocity`: the stored entries post and the order is `paid`. `high_cod`: nothing posts (no money yet) and the order is `placed`; the row's status becomes `success`, its rule kept.
+- `POST /api/v1/ops/holds/:txn_id/release` → `checkout_velocity`: the stored entries post and the order is `paid` (for HatPay, the wallet is debited only now; if it no longer holds enough, the release is refused with `409 cannot_release`). `high_cod`: nothing posts (no money yet) and the order is `placed`; the row's status becomes `success`, its rule kept.
 - `POST /api/v1/ops/holds/:txn_id/reject` → the row is `failed`, nothing posts, the order is `cancelled` and its stock goes back.
 
 A held order cannot move, be cancelled by the buyer or be refunded; the ops desk decides it on the holds desk. In the export, a `high_cod` row is the only `checkout` row with `method: cod`; it carries no money (count COD money from `cod_collected`).
@@ -461,11 +475,11 @@ A held order cannot move, be cancelled by the buyer or be refunded; the ops desk
 |---|---|
 | `trial_balance` | Total debits = total credits |
 | `fee_income` | `SYS-FEE` = sum of `fee_tk` on successful transactions (refunds count negative), so the dashboard's fee revenue is the ledger's |
-| `mfs_clearing` | `MFS-CLR` = refunds paid back − MFS checkouts collected |
-| `payments_match` | Every paid MFS order has exactly one successful checkout for its total, the order points at it, and its Test MFS payment was approved for exactly that total and captured once; never-paid orders have none ("payments match orders") |
-| `escrow` | `ESCROW` = totals of Bazar MFS orders paid, packed or out for delivery |
+| `mfs_clearing` | `MFS-CLR` = refunds paid back through the MFS − MFS checkouts collected (HatPay orders never touch it) |
+| `payments_match` | Every paid MFS or HatPay order has exactly one successful checkout for its total and the order points at it; for MFS its Test MFS payment was approved for exactly that total and captured once, for HatPay the checkout debited exactly that total from the buyer's own wallet; never-paid orders have none ("payments match orders") |
+| `escrow` | `ESCROW` = totals of Bazar MFS and HatPay orders paid, packed or out for delivery |
 | `seller_payable` | Each `S-<seller>` = goods − commission of their delivered orders |
-| `store_revenue` | `SHOP-REV` / `SHOP-DLV` = goods / delivery of Store orders sold (MFS paid or later, COD delivered) |
+| `store_revenue` | `SHOP-REV` / `SHOP-DLV` = goods / delivery of Store orders sold (MFS or HatPay paid or later, COD delivered) |
 | `bazar_delivery` | `MKT-DLV` = delivery of delivered Bazar orders |
 | `cod_clearing` | `COD-CLR` = − totals of COD orders the courier collected |
 | `merchant_takings` | Each `MU-<shop>` = its successful shop payments − its settlements |

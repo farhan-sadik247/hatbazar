@@ -34,6 +34,11 @@ function title(r: HistoryRow): string {
       return `Settled ${tk(r.amount)} of takings`;
     case "cash_in":
       return r.direction === "in" ? `Cash-in at ${who ?? "an agent"}` : `Cash-in to ${who ?? "a customer"}`;
+    case "checkout":
+      // A Store or Bazar order; paid from this wallet only when HatPay was chosen at checkout.
+      return r.direction === "out" ? `Shop order${who ? `, ${who}` : ", Hatbazar Store"}` : txnType(r.type);
+    case "refund":
+      return r.direction === "in" ? "Shop order refunded" : txnType(r.type);
     default:
       return who ? `${txnType(r.type)}, ${who}` : txnType(r.type);
   }
@@ -43,7 +48,8 @@ function title(r: HistoryRow): string {
 export function ActivityRow({ row, href }: { row: HistoryRow; href?: string }) {
   const held = row.status === "held";
   const failed = row.status === "failed";
-  // Store / Bazar payments go through Test MFS or cash on delivery, not this wallet (effect 0).
+  // Store / Bazar orders paid on Test MFS or cash on delivery do not touch this wallet (effect 0);
+  // a HatPay checkout or its refund does.
   const outside = !held && !failed && row.effect_on_balance === 0;
   // Icons as in the design (W3): cash-in ↓ into a tray, send ✈, pay a shop QR, cash-out ↑ out of a tray.
   const Icon = held

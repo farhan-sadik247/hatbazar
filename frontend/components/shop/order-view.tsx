@@ -2,7 +2,7 @@
 
 // S4 / B3: one order (GET /api/v1/orders/:id): status track, items, the charges the server
 // recorded, payments, ledger transactions and the history. What the buyer can do depends on the
-// state, and the server checks it again: pay (MFS waiting), cancel (no money moved yet),
+// state, and the server checks it again: pay (MFS or HatPay waiting), cancel (no money moved yet),
 // "I received it" (Bazar, out for delivery: releases escrow to the seller).
 
 import { useState } from "react";
@@ -12,11 +12,11 @@ import { useApi } from "@/frontend/lib/hooks";
 import { api, asFailure, type ApiFailure } from "@/frontend/lib/api";
 import { useMe } from "@/frontend/lib/session";
 import { dateTime, humanize, orderStatus, tk, txnType } from "@/frontend/lib/format";
-import { STORE_PATH, type OrderDetail } from "@/frontend/lib/shop-types";
+import { STORE_PATH, methodLabel, type OrderDetail } from "@/frontend/lib/shop-types";
 import { StatusTrack } from "@/frontend/components/ui/status-track";
 import { FeeBox, type FeeLine } from "@/frontend/components/ui/fee-box";
 import { PageHeader, Panel, TableWrap } from "@/frontend/components/ui/layout";
-import { Button } from "@/frontend/components/ui/button";
+import { Button, LinkButton } from "@/frontend/components/ui/button";
 import { OrderStatusBadge, RuleName, TxnStatusBadge } from "@/frontend/components/ui/badge";
 import { ConfirmDialog } from "@/frontend/components/ui/confirm";
 import { TextArea } from "@/frontend/components/ui/field";
@@ -52,6 +52,7 @@ export function OrderView() {
 
   const isBuyer = me.role === "customer";
   const waitingPayment = o.method === "mfs" && o.status === "pending_payment";
+  const waitingHatpay = o.method === "hatpay" && o.status === "pending_payment";
   const openPayment = o.payments.find((p) => p.status === "created");
   const canCancel = isBuyer && (o.status === "pending_payment" || (o.method === "cod" && o.status === "placed"));
   const canReceive = isBuyer && o.store === "market" && o.status === "out_for_delivery";
@@ -100,7 +101,7 @@ export function OrderView() {
     <div>
       <PageHeader
         back={{ href: isBuyer ? "/orders" : me.role === "seller" ? "/seller/orders" : "/ops/orders", label: isBuyer ? "My orders" : "Orders" }}
-        kicker={`${o.store_name} · ${o.method === "mfs" ? "Test MFS" : "Cash on delivery"}`}
+        kicker={`${o.store_name} · ${methodLabel(o.method)}`}
         title={`Order ${o.order_id}`}
         actions={<OrderStatusBadge status={o.status} />}
       />
@@ -112,12 +113,25 @@ export function OrderView() {
       )}
       {(placed === "held" || o.status === "held") && (
         <Notice tone="hold" title="Held for review" className="mb-5 max-w-2xl">
-          A large cash-on-delivery order waits for the ops desk (rule <RuleName>high_cod</RuleName>). Nothing is charged.
+          {o.method === "cod" ? (
+            <>
+              A large cash-on-delivery order waits for the ops desk (rule <RuleName>high_cod</RuleName>). Nothing is charged.
+            </>
+          ) : (
+            <>
+              Several payment attempts close together, so the ops desk checks the payment first (rule <RuleName>checkout_velocity</RuleName>). Nothing is taken until it is released.
+            </>
+          )}
         </Notice>
       )}
       {waitingPayment && (
         <Notice tone="info" title="Waiting for payment" className="mb-5 max-w-2xl">
           Pay {tk(o.total)} on Test MFS. The order is paid only after the server checks the payment.
+        </Notice>
+      )}
+      {waitingHatpay && (
+        <Notice tone="info" title="Waiting for payment" className="mb-5 max-w-2xl">
+          Pay {tk(o.total)} from your HatPay wallet. You see the total and your balance first, then confirm with your PIN.
         </Notice>
       )}
       {done && (
@@ -127,13 +141,14 @@ export function OrderView() {
       )}
       <ErrorNotice error={actionError} className="mb-5 max-w-2xl" />
 
-      {(waitingPayment || canCancel || canReceive) && (
+      {(waitingPayment || waitingHatpay || canCancel || canReceive) && (
         <div className="mb-6 flex flex-wrap gap-2">
           {waitingPayment && isBuyer && (
             <Button onClick={() => void payNow()} pending={busy === "pay"}>
               {openPayment ? `Pay ${tk(o.total)} now` : `Pay ${tk(o.total)} again`}
             </Button>
           )}
+          {waitingHatpay && isBuyer && <LinkButton href={`/orders/${o.order_id}/hatpay`}>Pay {tk(o.total)} from HatPay</LinkButton>}
           {canReceive && <Button onClick={() => setAsk("received")}>I received it</Button>}
           {canCancel && (
             <Button variant="danger" onClick={() => setAsk("cancel")}>

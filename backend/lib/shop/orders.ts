@@ -3,12 +3,15 @@
 //   place    → place_order(): order created, stock reserved, bag emptied;
 //              MFS: a Test MFS payment is created for the total
 //   capture  → capture_payment(): the server checks the payment itself; only then is the order paid
+//   hatpay   → the buyer's HatPay PIN, then pay_order_hatpay(): the total comes straight from the
+//              buyer's own wallet (no Test MFS); only then is the order paid
 import "server-only";
+import { checkPin } from "../core/auth";
 import { db } from "../core/db";
 import { ApiError } from "../core/errors";
 import { viewBags } from "./bag";
 import { STORE_NAMES } from "./catalogue";
-import { capturePaymentDb, placeOrderDb, type OrderRow } from "./checkout";
+import { capturePaymentDb, payOrderHatpayDb, placeOrderDb, type OrderRow } from "./checkout";
 import { priceOrder, type PayMethod, type ShopStore } from "./fees";
 import { createPayment, decidePayment, MOCK_PAY_TEST, type PaymentRow, type PayMode } from "./mock-pay";
 
@@ -18,6 +21,35 @@ async function myCity(me: Me): Promise<string> {
   const { data, error } = await db().from("users").select("city").eq("id", me.userId).single();
   if (error) throw new Error(error.message);
   return data.city;
+}
+
+/** The buyer's HatPay wallet balance, read from the ledger. */
+async function walletBalance(me: Me): Promise<{ account: string; balance: number }> {
+  const account = `W-${me.walletId}`;
+  const { data, error } = await db().from("balances").select("balance").eq("code", account).maybeSingle();
+  if (error) throw new Error(error.message);
+  return { account, balance: Number(data?.balance ?? 0) };
+}
+
+/** What paying `total` from the wallet does to it. Server-side numbers only (the screen just shows them). */
+function walletAfter(w: { account: string; balance: number }, total: number) {
+  return { pay_from: w.account, balance: w.balance, balance_after: w.balance - total, enough_balance: w.balance - total >= 0 };
+}
+
+const PAYEE: Record<ShopStore, string> = { shop: "Hatbazar Store", market: "Hatbazar Bazar (escrow)" };
+
+/** How to pay a hatpay order: the confirm screen, then the PIN. */
+function hatpayInstructions(o: OrderRow, w: { account: string; balance: number }) {
+  return {
+    order_id: o.id,
+    store: o.store,
+    pay_to: PAYEE[o.store],
+    amount: o.total,
+    fee: 0,
+    ...walletAfter(w, o.total),
+    confirm_on: `/api/v1/orders/${o.id}/hatpay`,
+    then_pay: { method: "POST", path: `/api/v1/orders/${o.id}/hatpay`, body: { pin: "your HatPay PIN" } },
+  };
 }
 
 /** How to pay a payment on Test MFS (the mock provider), for Postman and the docs. */
@@ -39,6 +71,10 @@ export async function checkoutPreview(me: Me, store: ShopStore, method: PayMetho
   const price = priceOrder(store, method, deliverTo, bag.subtotal);
   const problems = bag.lines.filter((l) => l.problem).map((l) => `${l.name}: ${l.problem}`);
   if (!bag.lines.length) problems.push(`Your ${STORE_NAMES[store]} bag is empty.`);
+  const wallet = method === "hatpay" ? walletAfter(await walletBalance(me), price.total) : null;
+  if (wallet && !wallet.enough_balance && bag.lines.length) {
+    problems.push(`Not enough in your HatPay wallet: balance Tk ${wallet.balance}, total Tk ${price.total}. Add money or choose another way to pay.`);
+  }
   return {
     store,
     store_name: STORE_NAMES[store],
@@ -50,6 +86,7 @@ export async function checkoutPreview(me: Me, store: ShopStore, method: PayMetho
     delivery: price.delivery,
     cod_fee: price.cod_fee,
     total: price.total,
+    wallet, // hatpay only: balance before and after, from the ledger
     can_place: problems.length === 0,
     problems,
   };
@@ -68,13 +105,24 @@ function placeError(message: string, store: ShopStore): never {
   throw new Error(message);
 }
 
-/** POST /api/v1/orders: places the order from the bag. MFS orders also get a Test MFS payment. */
+/** POST /api/v1/orders: places the order from the bag. MFS orders also get a Test MFS payment;
+ *  HatPay orders get the confirm details (pay with the PIN at POST /api/v1/orders/:id/hatpay). */
 export async function placeOrder(
   me: Me,
   body: { store: ShopStore; method: PayMethod; city?: string; address: string },
   channel: "app" | "web",
 ) {
   const city = body.city ?? (await myCity(me));
+  if (body.method === "hatpay") {
+    // Do not reserve stock for an order the wallet cannot pay. pay_order_hatpay() checks the
+    // balance again, under the wallet lock, when the buyer confirms.
+    const bag = (await viewBags(me, body.store))[body.store]!;
+    const { total } = priceOrder(body.store, "hatpay", city, bag.subtotal);
+    const w = await walletBalance(me);
+    if (bag.lines.length && w.balance < total) {
+      throw new ApiError(422, "insufficient_balance", `Not enough in your HatPay wallet: balance Tk ${w.balance}, total Tk ${total}. Nothing was ordered.`);
+    }
+  }
   let order: OrderRow;
   try {
     order = await placeOrderDb(db(), { buyerId: me.userId, store: body.store, method: body.method, city, address: body.address, channel });
@@ -82,13 +130,17 @@ export async function placeOrder(
     placeError(err instanceof Error ? err.message : String(err), body.store);
   }
   const payment = order.method === "mfs" ? await createPayment(db(), order) : null;
+  const hatpay = order.method === "hatpay" ? hatpayInstructions(order, await walletBalance(me)) : null;
   return {
     order: publicOrder(order),
     payment: payment ? payInstructions(payment) : null,
+    hatpay,
     next:
       order.method === "mfs"
         ? "Pay on Test MFS, then capture: the order is paid only after the server checks the payment."
-        : order.status === "held"
+        : order.method === "hatpay"
+          ? "Confirm with your HatPay PIN: the total is taken from your wallet only then."
+          : order.status === "held"
           ? "Held for review (high_cod): a large cash-on-delivery order waits for the ops desk. Nothing is charged."
           : "Cash on delivery: pay the courier when it arrives.",
   };
@@ -117,6 +169,9 @@ export async function payAgain(me: Me, orderId: number) {
   const { data: o, error } = await db().from("orders").select("*").eq("id", orderId).eq("buyer_id", me.userId).maybeSingle<OrderRow>();
   if (error) throw new Error(error.message);
   if (!o) throw new ApiError(404, "order_not_found", `No order ${orderId} for this account.`);
+  if (o.method === "hatpay" && o.status === "pending_payment") {
+    throw new ApiError(409, "pay_with_hatpay", `Order ${orderId} is paid from your HatPay wallet: confirm with your PIN at POST /api/v1/orders/${orderId}/hatpay.`);
+  }
   if (o.method !== "mfs" || o.status !== "pending_payment") {
     throw new ApiError(409, "order_not_payable", `Order ${orderId} is ${o.status.replace(/_/g, " ")}; there is nothing to pay.`);
   }
@@ -138,6 +193,54 @@ export async function capture(me: Me, orderId: number, paymentId: string, channe
     if (state) throw new ApiError(409, "order_not_payable", `Order ${orderId} is ${state[1].replace(/_/g, " ")}; it is not waiting for payment.`);
     throw err;
   }
+}
+
+// ---------- HatPay wallet (pay from the buyer's own balance) ----------
+
+async function myHatpayOrder(me: Me, orderId: number): Promise<OrderRow> {
+  const { data: o, error } = await db().from("orders").select("*").eq("id", orderId).eq("buyer_id", me.userId).maybeSingle<OrderRow>();
+  if (error) throw new Error(error.message);
+  if (!o) throw new ApiError(404, "order_not_found", `No order ${orderId} for this account.`);
+  if (o.method !== "hatpay") {
+    throw new ApiError(409, "not_hatpay", `Order ${orderId} is ${o.method === "mfs" ? "paid on Test MFS" : "cash on delivery"}, not from your HatPay wallet.`);
+  }
+  return o;
+}
+
+/** GET /api/v1/orders/:id/hatpay — what the confirm screen shows before the PIN: payee, total, balance before and after. */
+export async function hatpayConfirm(me: Me, orderId: number) {
+  const o = await myHatpayOrder(me, orderId);
+  return { ...hatpayInstructions(o, await walletBalance(me)), status: o.status, payable: o.status === "pending_payment" };
+}
+
+/** POST /api/v1/orders/:id/hatpay { pin } — the buyer's PIN, then the total comes from their wallet. */
+export async function hatpayPay(me: Me, orderId: number, pin: string, device: string, channel: "app" | "web") {
+  const o = await myHatpayOrder(me, orderId);
+  if (o.status !== "pending_payment") {
+    throw new ApiError(409, "order_not_payable", `Order ${orderId} is ${o.status.replace(/_/g, " ")}; it is not waiting for payment.`);
+  }
+  // The PIN, under the same wrong-PIN limits as sign-in and wallet payments.
+  try {
+    await checkPin(me.walletId, pin, device, "payment");
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "wrong_pin") {
+      throw new ApiError(401, "wrong_pin", "That PIN is not right. Nothing was taken.", { pin: "That PIN is not right." });
+    }
+    throw err;
+  }
+  let r;
+  try {
+    r = await payOrderHatpayDb(db(), { orderId, buyerId: me.userId, channel, device });
+  } catch (err) {
+    const m = err instanceof Error ? err.message : String(err);
+    if (m.includes("order_not_found")) throw new ApiError(404, "order_not_found", `No order ${orderId} for this account.`);
+    if (m.includes("no_wallet")) throw new ApiError(403, "no_wallet", "Only a customer's HatPay wallet can pay for an order.");
+    if (m.includes("not_hatpay")) throw new ApiError(409, "not_hatpay", `Order ${orderId} is not paid from the HatPay wallet.`);
+    const state = /order_state:(\w+)/.exec(m);
+    if (state) throw new ApiError(409, "order_not_payable", `Order ${orderId} is ${state[1].replace(/_/g, " ")}; it is not waiting for payment.`);
+    throw err;
+  }
+  return { ...r, amount: o.total, balance: (await walletBalance(me)).balance };
 }
 
 // ---------- Test MFS (the mock provider's side) ----------

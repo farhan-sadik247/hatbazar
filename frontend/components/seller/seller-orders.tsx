@@ -22,7 +22,7 @@ type SellerOrder = {
   order_id: number;
   status: string;
   your_next_step: string | null;
-  method: "mfs" | "cod";
+  method: "mfs" | "cod" | "hatpay";
   buyer: string | null;
   deliver_to: { city: string; address: string };
   items: { product_id: number; name: string; price: number; qty: number }[];
@@ -44,8 +44,15 @@ const FILTERS = [
   { key: "pending_payment", label: "Waiting for payment" },
 ] as const;
 
-// Bazar MFS money sits in escrow while the order is paid, packed or out for delivery.
+// Bazar MFS or HatPay money sits in escrow while the order is paid, packed or out for delivery.
 const ESCROW_HELD = new Set(["paid", "packed", "out_for_delivery"]);
+
+function paidLabel(method: string, status: string): string {
+  if (method === "cod") return "Cash on delivery";
+  const via = method === "hatpay" ? "HatPay" : "MFS";
+  if (status === "pending_payment") return `${via}, not paid yet`;
+  return ESCROW_HELD.has(status) ? `Paid by ${via}, in escrow` : `Paid by ${via}`;
+}
 
 const NEXT_LABEL: Record<string, { label: string; icon: typeof Truck }> = {
   packed: { label: "Mark packed", icon: PackageCheck },
@@ -109,7 +116,7 @@ export function SellerOrders() {
                         Order {o.order_id}
                       </Link>
                       <p className="text-[13px] text-ink-3">
-                        {dateTime(o.placed_at)} · {o.buyer ?? "A buyer"} · {o.method === "cod" ? "Cash on delivery" : ESCROW_HELD.has(o.status) ? "Paid by MFS, in escrow" : o.status === "pending_payment" ? "MFS, not paid yet" : "Paid by MFS"}
+                        {dateTime(o.placed_at)} · {o.buyer ?? "A buyer"} · {paidLabel(o.method, o.status)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

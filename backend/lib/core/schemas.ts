@@ -139,7 +139,9 @@ export type CatalogueQuery = z.infer<typeof catalogueQuery>;
 
 // ---------- Groups 3 + 4: checkout, orders, Test MFS ----------
 
-const methodEnum = z.enum(["mfs", "cod"], { error: "method is mfs (pay now on Test MFS) or cod (cash on delivery)." });
+const methodEnum = z.enum(["mfs", "cod", "hatpay"], {
+  error: "method is mfs (pay now on Test MFS), hatpay (pay now from your HatPay wallet) or cod (cash on delivery).",
+});
 const cityEnum = z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." });
 
 export const checkoutQuery = z.strictObject(
@@ -247,6 +249,9 @@ export const opsOrdersQuery = z.strictObject(
   { error: "Unknown filter." },
 );
 
+/** POST /api/v1/orders/:id/hatpay — the buyer's own HatPay PIN. */
+export const hatpayPayBody = z.object({ pin });
+
 export const ordersQuery = z.strictObject(
   {
     store: storeEnum.optional(),
@@ -282,7 +287,7 @@ export const opsTransactionsQuery = z
       rule: word("rule").optional(),
       city: z.enum(CITIES, { error: "Choose one of: " + CITIES.join(", ") + "." }).optional(),
       channel: z.enum(["app", "web", "agent", "qr"], { error: "channel is app, web, agent or qr." }).optional(),
-      method: z.enum(["mfs", "cod"], { error: "method is mfs or cod." }).optional(),
+      method: z.enum(["mfs", "cod", "hatpay"], { error: "method is mfs, cod or hatpay." }).optional(),
       wallet: walletId.optional(),
       from: day.optional(),
       to: day.optional(),

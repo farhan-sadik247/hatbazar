@@ -2,18 +2,19 @@
 
 // S2: checkout. The server prices the bag for the chosen method and city
 // (GET /api/v1/checkout): delivery, any cash-on-delivery charge and the total. Placing the order
-// (POST /api/v1/orders) reserves the stock and empties the bag; MFS then goes to Test MFS.
+// (POST /api/v1/orders) reserves the stock and empties the bag; MFS then goes to Test MFS,
+// HatPay to the confirm and PIN screens (/orders/:id/hatpay), COD to the order.
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, Smartphone } from "lucide-react";
+import { Banknote, Smartphone, Wallet } from "lucide-react";
 import { useApi } from "@/frontend/lib/hooks";
 import { api, asFailure, type ApiFailure } from "@/frontend/lib/api";
 import { useMe } from "@/frontend/lib/session";
 import { tk } from "@/frontend/lib/format";
 import { CITIES } from "@/frontend/lib/constants";
 import { notifyBagChanged } from "@/frontend/lib/bag";
-import { STORE_PATH, type Checkout, type PlaceResult, type ShopStore } from "@/frontend/lib/shop-types";
+import { STORE_PATH, type Checkout, type PayMethod, type PlaceResult, type ShopStore } from "@/frontend/lib/shop-types";
 import { FeeBox, type FeeLine } from "@/frontend/components/ui/fee-box";
 import { SelectField, TextArea } from "@/frontend/components/ui/field";
 import { Button, LinkButton } from "@/frontend/components/ui/button";
@@ -26,7 +27,7 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
   const me = useMe();
   const router = useRouter();
   const base = STORE_PATH[store];
-  const [method, setMethod] = useState<"mfs" | "cod">("mfs");
+  const [method, setMethod] = useState<PayMethod>("mfs");
   const [city, setCity] = useState(me.city);
   const [address, setAddress] = useState("");
   const [pending, setPending] = useState(false);
@@ -45,6 +46,7 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
       preview.reload();
       notifyBagChanged(store);
       if (data.payment) router.push(`/mock-pay/${data.payment.payment_id}?order=${data.order.order_id}`);
+      else if (data.hatpay) router.push(`/orders/${data.order.order_id}/hatpay`);
       else router.push(`/orders/${data.order.order_id}?placed=${status === 202 || data.order.status === "held" ? "held" : "1"}`);
     } catch (err) {
       setError(asFailure(err));
@@ -81,7 +83,14 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
         <div className="grid gap-5">
           <fieldset>
             <legend className="mb-2 text-[15px] font-semibold">How to pay</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3">
+              <MethodChoice
+                on={method === "hatpay"}
+                onPick={() => setMethod("hatpay")}
+                icon={<Wallet size={20} strokeWidth={1.75} />}
+                title="Pay from my HatPay wallet"
+                note={store === "market" ? "From your own balance, confirmed with your PIN. No fee. Held in escrow until you confirm delivery." : "From your own balance, confirmed with your PIN. No fee."}
+              />
               <MethodChoice on={method === "mfs"} onPick={() => setMethod("mfs")} icon={<Smartphone size={20} strokeWidth={1.75} />} title="Pay now on Test MFS" note={store === "market" ? "A stand-in for an outside mobile wallet, not your HatPay balance. Held in escrow until you confirm delivery." : "A stand-in for an outside mobile wallet, not your HatPay balance. Paid only after the server checks it."} />
               <MethodChoice on={method === "cod"} onPick={() => setMethod("cod")} icon={<Banknote size={20} strokeWidth={1.75} />} title="Cash on delivery" note="Pay the courier. A small charge applies." />
             </div>
@@ -104,7 +113,28 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
               ))}
             </ul>
           </Panel>
-          {c && <FeeBox lines={lines} total={c.total} footer={method === "mfs" ? "You pay this on Test MFS next." : "You pay this to the courier."} className={cn(preview.loading && "opacity-60")} />}
+          {c && (
+            <FeeBox
+              lines={lines}
+              total={c.total}
+              footer={
+                c.method === "hatpay" && c.wallet ? (
+                  <span className="grid gap-1">
+                    <span className="flex flex-wrap justify-between gap-2">
+                      <span>HatPay balance {tk(c.wallet.balance)}</span>
+                      <span className={cn("font-semibold", c.wallet.enough_balance ? "text-ink" : "text-chili")}>After {tk(c.wallet.balance_after)}</span>
+                    </span>
+                    <span>You confirm with your HatPay PIN next.</span>
+                  </span>
+                ) : method === "mfs" ? (
+                  "You pay this on Test MFS next."
+                ) : (
+                  "You pay this to the courier."
+                )
+              }
+              className={cn(preview.loading && "opacity-60")}
+            />
+          )}
           {c && c.problems.length > 0 && (
             <Notice tone="error" title="Fix these first">
               <ul className="list-disc pl-4">
@@ -115,7 +145,13 @@ export function CheckoutForm({ store }: { store: ShopStore }) {
             </Notice>
           )}
           <Button type="submit" pending={pending} disabled={!c?.can_place || preview.loading || address.trim().length < 10}>
-            {c ? (method === "mfs" ? `Place order and pay ${tk(c.total)}` : `Place order, pay ${tk(c.total)} on delivery`) : "Place order"}
+            {c
+              ? method === "mfs"
+                ? `Place order and pay ${tk(c.total)}`
+                : method === "hatpay"
+                  ? `Place order, pay ${tk(c.total)} from HatPay`
+                  : `Place order, pay ${tk(c.total)} on delivery`
+              : "Place order"}
           </Button>
           {address.trim().length > 0 && address.trim().length < 10 && <p className="text-[13px] text-ink-3">The address needs at least 10 characters.</p>}
         </div>

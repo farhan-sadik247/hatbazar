@@ -143,14 +143,15 @@ A merchant can never release a hold on its own takings.
 |---|---|---|
 | Catalogue | `GET catalogue`, `GET catalogue/:id` | Public. Search in English or Bangla, categories, stock notes ("Only 3 left", "Sold out") |
 | Bag | `GET`/`POST`/`DELETE bag`, `PATCH bag/:product_id` | One Store bag per shopper; stock and a 20-per-line cap checked in the database |
-| Checkout preview | `GET checkout?store=shop&method=mfs&city=` | The server prices the order: goods + delivery (Tk 60 Dhaka, Tk 120 elsewhere) + Tk 20 COD charge (D4) |
-| Place the order | `POST orders` | One database step: price from the database, **reserve stock**, copy the items, empty the bag. MFS → `pending_payment` with a Test MFS payment; COD → `placed` |
+| Checkout preview | `GET checkout?store=shop&method=mfs&city=` | The server prices the order: goods + delivery (Tk 60 Dhaka, Tk 120 elsewhere) + Tk 20 COD charge (D4). `method` is `mfs`, `hatpay` or `cod`; for `hatpay` it also shows the wallet balance before and after |
+| Place the order | `POST orders` | One database step: price from the database, **reserve stock**, copy the items, empty the bag. MFS → `pending_payment` with a Test MFS payment; HatPay → `pending_payment` (refused if the wallet holds less than the total); COD → `placed` |
 | Test MFS (mock MFS) | `GET`/`POST /api/mock-mfs/payments/:id(/pay)` | The provider's page as an API. Test switch: `normal`, `short` (Tk 100 less), `decline` |
-| Capture | `POST orders/:id/capture` | **The only way an order becomes paid** (rule 3). Declined or short → a failed checkout row, nothing taken, pay again (`POST orders/:id/pay`) |
+| Capture | `POST orders/:id/capture` | **The only way an MFS order becomes paid** (rule 3). Declined or short → a failed checkout row, nothing taken, pay again (`POST orders/:id/pay`) |
+| Pay from HatPay | `GET`/`POST orders/:id/hatpay` | The confirm screen, then the buyer's HatPay PIN. **The only way a HatPay order becomes paid**: the total comes straight from the buyer's own wallet in one database step (D10). Not enough balance → a failed checkout row, nothing taken |
 | Orders | `GET orders`, `GET orders/:id` | My orders; one order with items, history, payments and every checkout attempt |
 | Delivery | `POST orders/:id/advance` | The ops desk moves Store orders: packed → out for delivery → delivered. COD cash posts on delivery |
 | Cancel | `POST orders/:id/cancel` | Only while no money has moved; stock comes back |
-| Refund | `POST orders/:id/refund` | Ops desk, with a reason; posts the reverse, money back through the MFS, stock back |
+| Refund | `POST orders/:id/refund` | Ops desk, with a reason; posts the reverse, money back through the MFS (HatPay orders: back to the wallet), stock back |
 
 ### 4.6 Group 4: Hatbazar Bazar
 
@@ -345,7 +346,7 @@ Per-person accounts are created with the user (by role). A balance is never stor
 |---|---|---|
 | `products` | Store items (`store = shop`, no seller) and Bazar listings (`store = market`, with seller) | `id`, `store`, `seller_id`, `name`, `bn` (Bangla word), `blurb`, `category`, `price`, `unit`, `stock`, `active` |
 | `cart_items` | Bag lines | `user_id`, `product_id`, `qty` (1-20) |
-| `orders` | One order (numbers from 50001) | `id`, `store`, `buyer_id`, `seller_id`, `subtotal`, `delivery`, `cod_fee`, `commission`, `total` (= subtotal + delivery + cod_fee, enforced), `method` (mfs/cod), `status`, `city`, `address`, `channel`, `txn_id` (the successful checkout) |
+| `orders` | One order (numbers from 50001) | `id`, `store`, `buyer_id`, `seller_id`, `subtotal`, `delivery`, `cod_fee`, `commission`, `total` (= subtotal + delivery + cod_fee, enforced), `method` (mfs/cod/hatpay), `status`, `city`, `address`, `channel`, `txn_id` (the successful checkout) |
 | `order_items` | What was bought at what price (a copy) | `order_id`, `product_id`, `name`, `price`, `qty` |
 | `order_events` | Every status change | `order_id`, `at`, `status`, `actor`, `note` |
 | `payments` | Test MFS, the mock provider's own table | `id` (`PAY…`), `order_id`, `payer_id`, `amount`, `merchant` (SHOP/ESCROW), `status` (created/authorized/declined), `approved_amount`, `mode`, `decided_at`, `captured_at` |
@@ -380,10 +381,12 @@ Per-person accounts are created with the user (by role). A balance is never stor
 | `settlement` | Shop settles its takings | `MU-shop` amount | `MS-shop` amount − fee, `SYS-FEE` fee | 1% |
 | `checkout` (Store, MFS) | Payment captured | `MFS-CLR` total | `SHOP-REV` goods, `SHOP-DLV` delivery | 0 |
 | `checkout` (Bazar, MFS) | Payment captured | `MFS-CLR` total | `ESCROW` total | 0 |
+| `checkout` (Store, HatPay) | Buyer confirms with the PIN | `W-buyer` total | `SHOP-REV` goods, `SHOP-DLV` delivery | 0 |
+| `checkout` (Bazar, HatPay) | Buyer confirms with the PIN | `W-buyer` total | `ESCROW` total | 0 |
 | `cod_collected` (Store) | COD order delivered | `COD-CLR` total | `SHOP-REV`, `SHOP-DLV`, `SYS-FEE` COD charge | COD charge |
-| `escrow_release` | Bazar MFS order delivered | `ESCROW` total | `S-seller` goods − commission, `SYS-FEE` commission, `MKT-DLV` delivery | commission |
+| `escrow_release` | Bazar MFS or HatPay order delivered | `ESCROW` total | `S-seller` goods − commission, `SYS-FEE` commission, `MKT-DLV` delivery | commission |
 | `cod_collected` (Bazar) | Bazar COD order delivered | `COD-CLR` total | `S-seller` goods − commission, `SYS-FEE` commission + COD charge, `MKT-DLV` delivery | commission + COD charge |
-| `refund` | Ops desk refunds an order | the accounts credited before (`SHOP-REV`, `SHOP-DLV`, `SYS-FEE`; or `ESCROW`; or `S-seller`, `SYS-FEE`, `MKT-DLV`) | `MFS-CLR` total (back through the MFS) | minus the fee earned |
+| `refund` | Ops desk refunds an order | the accounts credited before (`SHOP-REV`, `SHOP-DLV`, `SYS-FEE`; or `ESCROW`; or `S-seller`, `SYS-FEE`, `MKT-DLV`) | `MFS-CLR` total (back through the MFS); `W-buyer` total for a HatPay order | minus the fee earned |
 
 Refused and held rows post nothing (held rows keep their lines in `pending`). A `high_cod` hold is a `checkout` row with method `cod` and no ledger lines.
 
@@ -446,7 +449,7 @@ Cancel and refund both return the stock. Cancel is possible only while no money 
 | `product_line` | `wallet`, `merchant`, `shop`, `market`: each group filters on this |
 | `city` | The customer's or delivery city |
 | `channel` | `app`, `web`, `agent`, `qr` |
-| `method` | `mfs` or `cod` |
+| `method` | `mfs`, `cod` or `hatpay` (a Store or Bazar checkout paid from the buyer's HatPay wallet) |
 | `txn_type` | §8.4 |
 | `amount_tk` | Amount, whole taka |
 | `fee_tk` | Fee earned (negative only on a refund) |
@@ -469,9 +472,9 @@ Dashboard formulas: transactions = row count; success rate = `success` / all; fe
 |---|---|
 | `trial_balance` | Total debits = total credits |
 | `fee_income` | `SYS-FEE` = Σ `fee_tk` on successful transactions |
-| `mfs_clearing` | `MFS-CLR` = refunds paid back − MFS checkouts collected |
-| `payments_match` | Every paid MFS order has exactly one successful checkout for its total, linked to a payment approved for exactly that total and captured once; unpaid orders have none |
-| `escrow` | `ESCROW` = totals of Bazar MFS orders paid, packed or out for delivery |
+| `mfs_clearing` | `MFS-CLR` = refunds paid back through the MFS − MFS checkouts collected (HatPay orders never touch it) |
+| `payments_match` | Every paid MFS or HatPay order has exactly one successful checkout for its total; MFS: linked to a payment approved for exactly that total and captured once; HatPay: a debit of exactly that total on the buyer's own wallet; unpaid orders have none |
+| `escrow` | `ESCROW` = totals of Bazar MFS and HatPay orders paid, packed or out for delivery |
 | `seller_payable` | Each `S-<seller>` = goods − commission of their delivered orders |
 | `store_revenue` | `SHOP-REV` / `SHOP-DLV` = goods / delivery of Store orders sold |
 | `bazar_delivery` | `MKT-DLV` = delivery of delivered Bazar orders |
@@ -603,8 +606,9 @@ The backend is complete; screens are not built yet. This section is the contract
 | Bag | `GET /api/v1/bag?store=` | — | Two bags (Store, Bazar): lines, subtotal, a `problem` per line to fix, `ready_for_checkout` |
 | Change quantity / remove | `PATCH /api/v1/bag/:product_id` | `qty` (0 removes, up to 20) | The updated bag |
 | Empty bag | `DELETE /api/v1/bag?store=` | — | Empty bag |
-| Checkout | `GET /api/v1/checkout?store=&method=&city=` | `store` · `method` (`mfs` / `cod`) · `city` (defaults to the buyer's) | Lines, subtotal, **delivery**, **COD charge**, **total**, `can_place`, `problems` |
-| Place order | `POST /api/v1/orders` | `store` · `method` · `city` (optional) · `address` (10-200 characters) | `201` order (number, total); MFS → go to the payment page with `payment.payment_id`; COD → "pay the courier"; `202` held (`high_cod`) |
+| Checkout | `GET /api/v1/checkout?store=&method=&city=` | `store` · `method` (`mfs` / `hatpay` / `cod`) · `city` (defaults to the buyer's) | Lines, subtotal, **delivery**, **COD charge**, **total**, `wallet` (HatPay: balance before and after), `can_place`, `problems` |
+| Place order | `POST /api/v1/orders` | `store` · `method` · `city` (optional) · `address` (10-200 characters) | `201` order (number, total); MFS → go to the payment page with `payment.payment_id`; HatPay → the HatPay PIN screen; COD → "pay the courier"; `202` held (`high_cod`); `422 insufficient_balance` (HatPay, nothing ordered) |
+| Pay from HatPay | `GET /api/v1/orders/:id/hatpay`, then `POST` the same path | `pin` (the buyer's HatPay PIN, 4-5 digits) | First the confirm details (store, pay to, total, fee 0, balance before and after); then `200` paid · `202` held (`checkout_velocity`) · `422` not enough balance · `401` wrong PIN |
 | Payment page (Test MFS) | `GET /api/mock-mfs/payments/:id`, then `POST …/pay` | `msisdn` (test `01700000000`) · `pin` (test `1111`) · `mode` (test switch: `normal`, `short`, `decline`) | Amount and payee; then return to the order |
 | Return from payment | `POST /api/v1/orders/:id/capture` | `payment_id` | `200` paid · `202` held (`checkout_velocity`) · `422` declined or `amount_mismatch` → "Pay again" button |
 | Pay again | `POST /api/v1/orders/:id/pay` | — | A new payment → payment page |

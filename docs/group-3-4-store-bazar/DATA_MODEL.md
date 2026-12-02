@@ -39,7 +39,7 @@ create table orders (
   subtotal integer not null, delivery integer not null, cod_fee integer not null default 0,
   commission integer not null default 0,           -- Bazar only
   total integer not null,                          -- subtotal + delivery + cod_fee
-  method text not null check (method in ('mfs','cod')),
+  method text not null check (method in ('mfs','cod','hatpay')),   -- hatpay: from the buyer's HatPay wallet
   status text not null,                            -- see ORDER_STATES.md
   city text not null, address text not null, channel text not null,
   txn_id text references transactions(id),         -- the successful checkout
@@ -71,6 +71,7 @@ create table payments (
 | `S-<wallet_id>` | `seller_payable` | What Hatbazar owes each Bazar seller | no |
 | `MKT-DLV` | `delivery_income` | Bazar delivery income | no |
 | `SYS-FEE` | `fee_income` | COD handling + Bazar commission | no |
+| `W-<wallet_id>` | `customer_wallet` | The buyer's HatPay wallet (Group 1's account), debited by a HatPay checkout and credited by its refund | no |
 
 ## Postings
 
@@ -86,6 +87,17 @@ create table payments (
 **Store COD order**, posted when the courier collects at delivery (goods 1,330 + delivery 60 + COD 20 = 1,410): debit `COD-CLR` 1,410 · credit `SHOP-REV` 1,330, `SHOP-DLV` 60, `SYS-FEE` 20.
 
 **Store refund (MFS order):** debit `SHOP-REV` 3,100, `SHOP-DLV` 80 · credit `MFS-CLR` 3,180 (money goes back through the MFS). Refund row has `fee_tk` = −(checkout fee).
+
+**Store order paid from the HatPay wallet** (same order, buyer `01711000001`, `method = hatpay`, no MFS):
+
+| Account | Debit | Credit |
+|---|---|---|
+| Buyer's wallet `W-01711000001` | 3,180 | |
+| Store sales `SHOP-REV` | | 3,100 |
+| Store delivery `SHOP-DLV` | | 80 |
+| **Total** | **3,180** | **3,180** |
+
+**Store refund (HatPay order):** debit `SHOP-REV` 3,100, `SHOP-DLV` 80 · credit `W-01711000001` 3,180 (straight back to the wallet).
 
 ### Bazar (Group 4), order 50236: saree Tk 4,800, commission 5% = Tk 240, delivery Tk 60, total Tk 4,860
 
@@ -107,22 +119,24 @@ create table payments (
 | Bazar delivery `MKT-DLV` | | 60 |
 | **Total** | **4,860** | **4,860** |
 
-**Refund before delivery:** debit `ESCROW` 4,860 · credit `MFS-CLR` 4,860. Seller receives nothing.
-**Refund after delivery:** debit `S-seller` 4,560, `SYS-FEE` 240, `MKT-DLV` 60 · credit `MFS-CLR` 4,860.
+**Paid from the HatPay wallet instead:** debit `W-<buyer>` 4,860 · credit `ESCROW` 4,860. Release on delivery is the same as above.
+
+**Refund before delivery:** debit `ESCROW` 4,860 · credit `MFS-CLR` 4,860 (HatPay order: credit `W-<buyer>`). Seller receives nothing.
+**Refund after delivery:** debit `S-seller` 4,560, `SYS-FEE` 240, `MKT-DLV` 60 · credit `MFS-CLR` 4,860 (HatPay order: credit `W-<buyer>`).
 **Bazar COD delivered:** debit `COD-CLR` total · credit `S-seller` (subtotal − commission), `SYS-FEE` (commission + COD fee), `MKT-DLV` delivery.
 
 ## Transaction types
 
 | `txn_type` | When | Ledger |
 |---|---|---|
-| `checkout` | Each payment attempt (MFS) or COD order placement | MFS success: posts; COD: none yet |
+| `checkout` | Each payment attempt (MFS or HatPay) or a held COD order | MFS or HatPay success: posts; held: entries stored; failed or COD: none |
 | `cod_collected` | COD order delivered | Posts |
-| `escrow_release` | Bazar MFS order delivered | Posts |
-| `refund` | Admin refunds | Posts reversal |
+| `escrow_release` | Bazar MFS or HatPay order delivered | Posts |
+| `refund` | Admin refunds | Posts reversal (back through `MFS-CLR`, or to `W-<buyer>` for a HatPay order) |
 
 ## Reconciliation (PDF pages 3–5)
 
 1. Trial balance: total debits = total credits.
-2. **Payments match orders:** every order with status paid/packed/out/delivered (MFS) has exactly one successful `checkout` whose amount = `orders.total`, and a `payments` row with `approved_amount = total`.
-3. **Escrow:** `ESCROW` balance = sum of `total` over Bazar MFS orders in paid/packed/out_for_delivery.
+2. **Payments match orders:** every order with status paid/packed/out/delivered (MFS or HatPay) has exactly one successful `checkout` whose amount = `orders.total`; for MFS, a `payments` row with `approved_amount = total`; for HatPay, a debit of exactly `total` on the buyer's own `W-` account.
+3. **Escrow:** `ESCROW` balance = sum of `total` over Bazar MFS and HatPay orders in paid/packed/out_for_delivery.
 4. **Seller payable:** `S-` balance = sum over delivered Bazar orders of (subtotal − commission), minus refunds after delivery.

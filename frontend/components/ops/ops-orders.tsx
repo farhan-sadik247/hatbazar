@@ -26,7 +26,7 @@ const STATUSES = ["pending_payment", "held", "placed", "paid", "packed", "out_fo
 const DEFS: FilterDef[] = [
   { key: "store", label: "Shop", kind: "select", options: [{ value: "shop", label: "Store" }, { value: "market", label: "Bazar" }] },
   { key: "status", label: "Status", kind: "select", options: STATUSES.map((s) => ({ value: s, label: orderStatus(s) })) },
-  { key: "method", label: "Method", kind: "select", options: [{ value: "mfs", label: "MFS" }, { value: "cod", label: "Cash on delivery" }] },
+  { key: "method", label: "Method", kind: "select", options: [{ value: "mfs", label: "MFS" }, { value: "hatpay", label: "HatPay wallet" }, { value: "cod", label: "Cash on delivery" }] },
 ];
 
 const NEXT: Record<string, string> = { paid: "packed", placed: "packed", packed: "out_for_delivery", out_for_delivery: "delivered" };
@@ -58,7 +58,7 @@ export function OpsOrders() {
         setDone(`Order ${o.order_id} is cancelled; the stock went back.`);
       } else {
         await api(`/api/v1/orders/${o.order_id}/refund`, { body: { reason: reason.trim() } });
-        setDone(`Order ${o.order_id} is refunded; the money went back through the MFS and the stock went back.`);
+        setDone(`Order ${o.order_id} is refunded; the money went back ${o.method === "hatpay" ? "to the buyer's HatPay wallet" : "through the MFS"} and the stock went back.`);
       }
       reload();
     } catch (err) {
@@ -71,7 +71,7 @@ export function OpsOrders() {
   }
 
   const canCancel = (o: Row) => o.status === "pending_payment" || (o.method === "cod" && ["placed", "packed", "out_for_delivery"].includes(o.status));
-  const canRefund = (o: Row) => (o.method === "mfs" && ["paid", "packed", "out_for_delivery", "delivered"].includes(o.status)) || (o.method === "cod" && o.status === "delivered");
+  const canRefund = (o: Row) => (o.method !== "cod" && ["paid", "packed", "out_for_delivery", "delivered"].includes(o.status)) || (o.method === "cod" && o.status === "delivered");
 
   return (
     <div>
@@ -219,7 +219,7 @@ export function OpsOrders() {
         }}
         onCancel={() => setAsk(null)}
       >
-        <p>The reverse posts and the money goes back to the buyer through the MFS; the stock goes back. This cannot be undone.</p>
+        <p>The reverse posts and the money goes back to the buyer {ask?.order.method === "hatpay" ? "in their HatPay wallet" : "through the MFS"}; the stock goes back. This cannot be undone.</p>
         <TextArea className="mt-3" label="Reason (required)" hint="5 to 200 characters, e.g. damaged in transit" value={reason} onChange={(e) => setReason(e.target.value.slice(0, 200))} maxLength={200} />
       </ConfirmDialog>
     </div>

@@ -12,7 +12,9 @@ export const GET = handle(async (req: NextRequest) => {
 });
 
 // POST /api/v1/orders { store, method, city?, address } — place the order from that bag.
-// The server prices it from the database. 201 with the order (and, for MFS, the Test MFS payment).
+// The server prices it from the database. 201 with the order (and, for MFS, the Test MFS payment;
+// for HatPay, what to confirm with the PIN at /api/v1/orders/:id/hatpay). 422 insufficient_balance
+// if a HatPay order is more than the wallet holds (nothing is ordered).
 export const POST = handle(async (req: NextRequest) => {
   const me = await requireRole("customer");
   const body = await readJson(req, placeOrderBody);

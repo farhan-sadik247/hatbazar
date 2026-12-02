@@ -14,7 +14,7 @@ export type TxnInput = {
   delivery?: number;
   channel: "app" | "web" | "agent" | "qr";
   city: string;
-  method?: "mfs" | "cod";
+  method?: "mfs" | "cod" | "hatpay";
   status: "success" | "failed" | "held";
   rule_name?: string | null;
   reason?: string | null;
