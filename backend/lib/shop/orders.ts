@@ -42,6 +42,7 @@ const PAYEE: Record<ShopStore, string> = { shop: "Hatbazar Store", market: "Hatb
 function hatpayInstructions(o: OrderRow, w: { account: string; balance: number }) {
   return {
     order_id: o.id,
+    store: o.store,
     pay_to: PAYEE[o.store],
     amount: o.total,
     fee: 0,
