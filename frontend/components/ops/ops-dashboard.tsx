@@ -111,7 +111,7 @@ export function OpsDashboard() {
     const days = groupBy(rows, (r) => r.occurred_at.slice(0, 10), (r) => (r.status === "success" ? r.amount : 0)).sort((a, b) => a[0].localeCompare(b[0]));
     const methods = groupBy(rows, (r) => r.method).map(([m, n]) => {
       const ok = rows.filter((r) => r.method === m && r.status === "success").length;
-      return { label: m === "cod" ? "Cash on delivery" : m === "mfs" ? "MFS" : humanize(m), rate: n ? ok / n : 0, ok, n };
+      return { label: m === "cod" ? "Cash on delivery" : m === "mfs" ? "MFS" : m === "hatpay" ? "HatPay wallet" : humanize(m), rate: n ? ok / n : 0, ok, n };
     });
     return {
       rows,

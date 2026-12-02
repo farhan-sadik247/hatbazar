@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/frontend/lib/hooks";
 import { dateTime, tk } from "@/frontend/lib/format";
-import type { Order, ShopStore } from "@/frontend/lib/shop-types";
+import { methodLabel, type Order, type ShopStore } from "@/frontend/lib/shop-types";
 import { Chip, EmptyState, PageHeader, Panel } from "@/frontend/components/ui/layout";
 import { LinkButton } from "@/frontend/components/ui/button";
 import { Badge, OrderStatusBadge } from "@/frontend/components/ui/badge";
@@ -45,7 +45,7 @@ export function OrdersList() {
                       Order {o.order_id} <span className="font-normal text-ink-3">· {o.store_name}</span>
                     </p>
                     <p className="text-[13px] text-ink-3">
-                      {dateTime(o.placed_at)} · {o.method === "mfs" ? "Test MFS" : "Cash on delivery"} · {o.city}
+                      {dateTime(o.placed_at)} · {methodLabel(o.method)} · {o.city}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

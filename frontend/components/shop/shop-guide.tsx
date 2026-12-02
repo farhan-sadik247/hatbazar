@@ -16,7 +16,7 @@ const SHOPS: { store: ShopStore; href: string; name: string; who: string; how: s
     href: "/store",
     name: "Store",
     who: "Hatbazar's own shop. Hatbazar sells and delivers pantry and home goods.",
-    how: "Pay on Test MFS or cash on delivery. Paid once the server checks the payment.",
+    how: "Pay from your HatPay wallet, on Test MFS, or cash on delivery. Paid once the server checks the payment.",
     icon: Store,
   },
   {

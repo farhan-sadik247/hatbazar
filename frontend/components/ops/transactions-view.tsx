@@ -45,7 +45,7 @@ const DEFS: FilterDef[] = [
   { key: "rule", label: "Rule", kind: "text", placeholder: "velocity" },
   { key: "city", label: "City", kind: "select", options: CITIES.map((c) => ({ value: c, label: c })) },
   { key: "channel", label: "Channel", kind: "select", options: opt(["app", "web", "agent", "qr"]) },
-  { key: "method", label: "Method", kind: "select", options: [{ value: "mfs", label: "MFS" }, { value: "cod", label: "Cash on delivery" }] },
+  { key: "method", label: "Method", kind: "select", options: [{ value: "mfs", label: "MFS" }, { value: "hatpay", label: "HatPay wallet" }, { value: "cod", label: "Cash on delivery" }] },
   { key: "wallet", label: "Wallet id", kind: "text", placeholder: "01711000001" },
   { key: "from", label: "From day", kind: "date" },
   { key: "to", label: "To day", kind: "date" },
