@@ -14,13 +14,13 @@ export function FeeBox({ lines, total, totalLabel = "Total", footer, className }
       <dl>
         {lines.map((l, i) => (
           <div key={i} className="flex justify-between gap-4 border-b border-line-soft px-[18px] py-[13px]">
-            <dt>{l.label}</dt>
-            <dd className="stretch-semi font-semibold">{l.fee ? feeText(l.amount) : tk(l.amount)}</dd>
+            <dt className="min-w-0">{l.label}</dt>
+            <dd className="stretch-semi shrink-0 whitespace-nowrap font-semibold">{l.fee ? feeText(l.amount) : tk(l.amount)}</dd>
           </div>
         ))}
         <div className="flex justify-between gap-4 bg-haldi-wash px-[18px] py-[13px] text-xl font-bold stretch-semi">
-          <dt>{totalLabel}</dt>
-          <dd>{tk(total)}</dd>
+          <dt className="min-w-0">{totalLabel}</dt>
+          <dd className="shrink-0 whitespace-nowrap">{tk(total)}</dd>
         </div>
       </dl>
       {footer && <div className="border-t border-line-soft px-[18px] py-3 text-sm text-ink-2">{footer}</div>}
