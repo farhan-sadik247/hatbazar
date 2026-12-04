@@ -62,7 +62,7 @@ const BOOKS: Row[] = [
     who: "Nothing here is real",
     text: "No real customer, NID or payment company. Fees, limits and rules are set on the server.",
     icon: FlaskConical,
-    link: { href: "/api/v1/fees", label: "Every fee and limit (JSON)" },
+    link: { href: "/fees", label: "Every fee and limit" },
   },
 ];
 
