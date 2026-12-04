@@ -149,7 +149,8 @@ function PinStep({ quote, pin, setPin, pending, error, onAsk, onBack }: { quote:
         <p className="text-lg">
           Settle {tk(quote.amount)}: fee {tk(quote.fee)}, {tk(quote.net)} to your settled balance.
         </p>
-        {tooMany ? <Notice tone="error">Too many wrong PINs, wait 15 minutes.</Notice> : <ErrorNotice error={error} />}
+        {/* A PIN error goes under the field only; anything else at the top. */}
+        {tooMany ? <Notice tone="error">Too many wrong PINs, wait 15 minutes.</Notice> : <ErrorNotice error={error?.fields.pin ? null : error} />}
         <PinField label="Your PIN" value={pin} onChange={setPin} autoFocus error={error?.fields.pin} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" pending={pending} disabled={!pin || tooMany}>
