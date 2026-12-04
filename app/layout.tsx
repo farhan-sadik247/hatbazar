@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Anek_Bangla } from "next/font/google";
 import { SiteHeader } from "@/frontend/components/site-header";
 import { SiteFooter } from "@/frontend/components/site-footer";
+import { SessionProvider } from "@/frontend/lib/session";
+import { BottomNav } from "@/frontend/components/bottom-nav";
+import { PwaSetup } from "@/frontend/components/pwa-setup";
 import { THEME_SCRIPT } from "@/frontend/lib/theme";
 import "./globals.css";
 
@@ -21,6 +24,9 @@ export const metadata: Metadata = {
   description:
     "Hatbazar is a fictional wallet, merchant QR, online store and escrow marketplace built for ITS 501. Test money only.",
   applicationName: "Hatbazar",
+  // Home-screen app on iPhone (Android reads app/manifest.ts).
+  appleWebApp: { capable: true, title: "Hatbazar", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -41,11 +47,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16 pt-8">
-          {children}
-        </main>
-        <SiteFooter />
+        <SessionProvider>
+          <PwaSetup />
+          <SiteHeader />
+          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16 pt-8">
+            {children}
+          </main>
+          <SiteFooter />
+          <BottomNav />
+        </SessionProvider>
       </body>
     </html>
   );
