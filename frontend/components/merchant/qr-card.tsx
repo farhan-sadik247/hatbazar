@@ -23,7 +23,8 @@ export function QrCard() {
   const { data, error, loading } = useApi<MerchantQr>("/api/v1/merchant/qr", { amount });
 
   const fieldError = error?.fields.amount;
-  const draftAmount = draft ? Number(draft) : null;
+  // Empty or zero ("0", "00") means an open-amount QR, never a Tk 0 card.
+  const draftAmount = Number(draft) > 0 ? Number(draft) : null;
 
   return (
     <div>

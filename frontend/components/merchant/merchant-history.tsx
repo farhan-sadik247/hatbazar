@@ -16,11 +16,11 @@ const STEP = 50;
 const MAX = 200;
 
 // Chips only filter rows already loaded; nothing is fetched or counted here.
-const FILTERS: { label: string; keep: (r: HistoryRow) => boolean }[] = [
-  { label: "All", keep: () => true },
-  { label: "Payments", keep: (r) => r.type === "merchant_pay" },
-  { label: "Settlements", keep: (r) => r.type === "settlement" },
-  { label: "Held", keep: (r) => r.status === "held" },
+const FILTERS: { label: string; empty: string; keep: (r: HistoryRow) => boolean }[] = [
+  { label: "All", empty: "No payments yet.", keep: () => true },
+  { label: "Payments", empty: "No payments in", keep: (r) => r.type === "merchant_pay" },
+  { label: "Settlements", empty: "No settlements in", keep: (r) => r.type === "settlement" },
+  { label: "Held", empty: "No held payments in", keep: (r) => r.status === "held" },
 ];
 
 export function MerchantHistory() {
@@ -45,8 +45,11 @@ export function MerchantHistory() {
 
       {!data && loading && <Loading label="Reading your history" />}
       {data &&
-        (rows.length === 0 ? (
-          <EmptyState title="No payments yet." />
+        (data.rows.length === 0 ? (
+          <EmptyState title="No payments yet.">Show your QR to a customer.</EmptyState>
+        ) : rows.length === 0 ? (
+          // The shop has rows, just none that this chip keeps.
+          <EmptyState title={`${FILTERS[filter].empty} your last ${data.rows.length} rows.`} />
         ) : (
           <Panel>
             <ul>
