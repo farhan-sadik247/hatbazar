@@ -101,16 +101,16 @@ Icons: **Lucide** (`lucide-react`), stroke 1.75, sizes 18 / 20 / 24. Never emoji
 | Id | Screen | Group | Route (suggested) |
 |---|---|---|---|
 | W1 | Sign in (PIN step) | 1, 2 | `/login` |
-| W2 | One-time code | 1, 2 | `/login/code` |
+| W2 | One-time code | 1, 2 | `/login` (second step, same page) |
 | W3 | Wallet home | 1, 2 | `/wallet` |
 | W4 | Send: details | 1, 2 | `/pay/send` |
-| W5 | Send: fee and total | 1, 2 | `/pay/send/confirm` |
-| W6 | Send: PIN | 1, 2 | `/pay/send/pin` |
+| W5 | Send: fee and total | 1, 2 | `/pay/send` (step 2) |
+| W6 | Send: PIN | 1, 2 | `/pay/send` (step 3) |
 | W7 | Result + ledger slip | 1, 2 | `/txn/[id]?result=1` |
 | W8 | History | 1, 2 | `/wallet/history` |
 | W9 | Held result | 1, 2 | `/txn/[id]?result=1` |
-| Q1 | Pay a shop: scan or type | 1, 2 | `/pay/merchant` |
-| Q2 | Pay a shop: confirm | 1, 2 | `/pay/merchant/confirm` |
+| Q1 | Pay a shop: scan or type | 1 | `/pay/merchant`; a shop's QR opens `/pay?to=M-…&amount=…` |
+| Q2 | Pay a shop: confirm | 1 | `/pay/merchant` (step 2) |
 | Q3 | Merchant takings + QR | 2 | `/merchant` |
 | Q4 | Settlement | 2 | `/merchant/settle` |
 | S1 | Store catalogue | 3 | `/store` |

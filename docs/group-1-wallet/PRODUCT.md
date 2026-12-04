@@ -37,9 +37,9 @@ Out of scope: cards, bank transfer, bill pay, loans, real SMS.
 | Layer | Built or called |
 |---|---|
 | Website + installable wallet | Built: Next.js (TypeScript, Tailwind) |
-| Server, rules, fees | Built: Next.js Server Actions in `backend/lib/` |
+| Server, rules, fees | Built: a JSON API (Next.js Route Handlers under `/api/v1`), logic in `backend/lib/wallet/` |
 | Database | Built: Supabase Postgres; double-entry ledger, append-only audit log, separate `kyc` schema (the KYC vault) |
-| Payment service | Called: our own mock MFS API (`/api/mock-mfs/transfer`), returns a reference and the amount |
+| Payment service | Called: our own mock MFS service (`backend/lib/core/mock-mfs.ts`), returns a reference and the amount, which must equal the quote |
 | Export and dashboard | CSV → Google Sheets → Looker Studio |
 
 ## Licence partner

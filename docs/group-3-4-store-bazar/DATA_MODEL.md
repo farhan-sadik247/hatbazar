@@ -13,7 +13,8 @@ Owner: back end (G3) with the seller-side developer (G4). Core tables (`users`, 
 ## Commerce tables
 
 ```sql
-create table delivery_zones (city text primary key, fee integer not null);   -- Dhaka 60, others 120
+-- Delivery fees are not a table: backend/lib/shop/fees.ts (Dhaka Tk 60, elsewhere Tk 120, COD charge Tk 20).
+-- Full definitions: backend/supabase/migrations/*_g3_*.sql and *_g4_*.sql.
 
 create table products (
   id serial primary key,
@@ -21,10 +22,11 @@ create table products (
   seller_id uuid references users(id),            -- null for the Store
   name text not null, bn text not null,           -- bn: Bangla word for the stall-sign tile
   blurb text not null, category text not null,
-  price integer not null check (price > 0), unit text not null,
-  stock integer not null check (stock >= 0), hue integer not null,
+  price integer not null check (price > 0 and price <= 1000000), unit text not null,
+  stock integer not null check (stock >= 0),
+  active boolean not null default true,           -- false = taken down by the seller (kept for old orders)
   created_at timestamptz not null default now()
-);
+);                                                -- the tile colour is worked out on screen from the id
 
 create table cart_items (
   user_id uuid references users(id), product_id int references products(id),

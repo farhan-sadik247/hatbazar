@@ -33,9 +33,9 @@ Hatbazar (হাটবাজার). Product name: HatPay QR. Design per `../DES
 | Layer | Built or called |
 |---|---|
 | Website, installable wallet, merchant counter screen | Built: Next.js |
-| Server, rules, fees, settlement | Built: Next.js Server Actions + a nightly settlement route (also a button) |
+| Server, rules, fees, settlement | Built: a JSON API (Next.js Route Handlers under `/api/v1/merchant`), logic in `backend/lib/merchant/`, plus the 21:30 settlement job (`/api/cron/settle`, Vercel Cron) and a "Settle now" button |
 | Database | Built: Supabase Postgres, double-entry ledger, append-only audit log, `kyc` schema (the KYC vault) |
-| Payment service | Called: our mock MFS API (`/api/mock-mfs/transfer`) |
+| Payment service | Called: our mock MFS service (`backend/lib/core/mock-mfs.ts`), the same one Group 1's payments use |
 | Export and dashboard | CSV → Google Sheets → Looker Studio |
 
 ## Licence partner

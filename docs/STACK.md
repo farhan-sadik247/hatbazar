@@ -8,7 +8,7 @@ All four groups build **one website in one repository**, on the same stack and t
 |---|---|---|
 | Website + installable wallet | **Next.js** (App Router) + **TypeScript** | One codebase serves the laptop website and the phone wallet |
 | Styling | **Tailwind CSS** with the tokens in `DESIGN.md`; **Lucide** icons; **Anek Bangla** via `next/font` | Consistent look across groups |
-| Server logic | Next.js **Server Actions** and **Route Handlers**, files under `backend/lib/` marked `import 'server-only'` | "Screens display, the server decides" |
+| Server logic | A JSON API: Next.js **Route Handlers** under `app/(backend)/api/v1/` (thin), logic in `backend/lib/` marked `import 'server-only'`. Screens call it with `api()` from `frontend/lib/api.ts`; there are no Server Actions | "Screens display, the server decides" |
 | Database | **Supabase Postgres, cloud only** (free tier; no Docker needed). The Supabase CLI is used only to link the project and push migrations | Real transactions, triggers, functions |
 | Money posting | One Postgres function, `post_transaction()` | Debits = credits and no-negative enforced in one place |
 | Sessions | **iron-session** (encrypted httpOnly cookie) | Simple, no third-party auth needed |
@@ -17,7 +17,7 @@ All four groups build **one website in one repository**, on the same stack and t
 | QR | `qrcode` to draw; typing the code is the fallback to scanning | |
 | Installable | `app/manifest.ts` + a small `public/sw.js` | "Add to Home screen" gives the wallet app |
 | Tests | **Vitest** (rules, fees, ledger) + optional **Playwright** (login → send → result) | |
-| Scripts | `tsx backend/scripts/seed.ts`, `tsx backend/scripts/export.ts` | Seed and export use the same `backend/lib/` code |
+| Scripts | `npm run seed` (`backend/scripts/seed/index.ts`), `npm run export` (`backend/scripts/export.ts`) | Seed and export use the same `backend/lib/` code |
 | Hosting | **Vercel** + **Supabase** free tiers | Enough for a class demo |
 
 Payment service: each group writes its **own mock MFS API** inside the app (`app/(backend)/api/mock-mfs/...`). No real bKash, Nagad or Rocket sandbox. Shop groups may later add the SSLCommerz sandbox, but the mock is the baseline.
@@ -101,7 +101,7 @@ Each group's dictionary describes the values its own rows use; each group's dash
 
 1. **PIN step** (`/login`): user enters wallet id and PIN. Server loads the user and compares `scrypt(pin, salt)` with the stored hash using `timingSafeEqual`. Wrong → generic error "The wallet id or PIN is not right", audit `login_pin_failed`.
 2. **Code issued** only after a correct PIN: a random 6-digit code; store `sha256(user_id + ':' + code)` with `expires_at = now() + 3 minutes`, `tries = 0`. Audit `login_pin_ok`.
-3. **Code screen** (`/login/code`): show the code inside the `MockSms` box ("Shown here because test money has no SMS"). The user types or pastes it.
+3. **Code step** (same page, `/login`): show the code inside the `MockSms` box ("Shown here because test money has no SMS"). The user types or pastes it.
 4. **Verify:** hash matches and not expired → **delete the code row**, start the session, record the device, audit `login_ok`. Wrong → `tries + 1`; on the 3rd wrong try or after expiry delete the row and send the user back to the PIN step. Audit `login_otp_failed`.
 5. **Session:** iron-session cookie `hb_session` (httpOnly, sameSite=lax, secure in production), lifetime 8 hours or until logout. The code is never reused as a session key.
 6. **Logout** destroys the session and writes `logout`.
@@ -109,7 +109,7 @@ Each group's dictionary describes the values its own rows use; each group's dash
 The code is passed to the code screen in the server response (or a short-lived server-side lookup), never in the URL and never in plain text in the database.
 
 ```ts
-// backend/lib/auth.ts (sketch)
+// backend/lib/core/auth.ts (sketch)
 import 'server-only';
 import { scryptSync, randomBytes, timingSafeEqual, randomInt, createHash } from 'crypto';
 
@@ -179,16 +179,18 @@ Mock e-KYC rule (same for all groups): NID must be 10, 13 or 17 digits; ending i
 
 ## 6. The path of one payment (all groups)
 
-1. **Details screen** posts the counterparty and amount to a Server Action.
-2. Server validates (zod), looks up the counterparty, computes `quote = { amount, fee, total }` from `backend/lib/config.ts`, stores a draft in the session.
-3. **Confirm screen** shows the `FeeBox` from the draft.
-4. **PIN screen**: server checks the PIN.
+1. **Details screen** sends the counterparty and amount to `POST /api/v1/payments/quote`.
+2. Server validates (zod), looks up the counterparty, computes `quote = { amount, fee, total, balance_after }` from the group's fee file (`backend/lib/wallet/fees.ts`), and saves the quote in the database for 5 minutes (`payment_quotes`).
+3. **Confirm screen** shows the `FeeBox` from the quote.
+4. **PIN screen** sends `quote_id` and the PIN to `POST /api/v1/payments/confirm`; the server checks the PIN and claims the quote once.
 5. Server writes audit `<type>_attempt`, then runs the group's rules in order:
    - refuse rule fires → transaction `failed` with `rule_name`, audit `<type>_refused`;
    - hold rule fires → transaction `held` with `rule_name` and `pending` entries, audit `hold_placed`;
 6. Calls the **mock MFS** and checks the returned amount equals the quote.
 7. Inserts the transaction row, calls `post_transaction()`. Insufficient balance → `failed`, audit `<type>_refused`.
-8. Audit `<type>_posted`, redirect to `/txn/[id]?result=1` showing the `LedgerSlip`.
+8. Audit `<type>_posted`. The API answers `201` (posted), `202` (held) or `422` (refused, recorded) with the `txn_id`; the screen goes to `/txn/[id]?result=1`, which shows the `LedgerSlip`.
+
+Steps 5–8 run inside one database function per product (`wallet_payment()` for HatPay) under a lock, so two payments at the same moment cannot both slip under a rule. Shop checkouts (Groups 3 + 4) use their own endpoints (`/api/v1/checkout`, `/api/v1/orders`); see `docs/API.md`.
 
 ## 7. Installable website (the "app")
 

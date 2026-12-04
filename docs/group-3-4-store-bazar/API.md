@@ -1,74 +1,121 @@
 # Server API: Store (G3) and Bazar (G4)
 
-Owner: back end (G3) and seller-side developer (G4). Login, register and session are as in `../STACK.md`.
+Owner: back end (G3) and seller-side developer (G4). All money logic runs on the server; the browser never calls Supabase. The backend is a JSON API under `/api/v1` (Route Handlers in `app/(backend)/api/v1/{catalogue,bag,checkout,orders,seller}/` and `app/(backend)/api/mock-mfs/`, logic in `backend/lib/shop/` and `backend/lib/bazar/`). There are no Server Actions.
 
-**Built so far (backend):** part 1, the catalogue and the bag ([`docs/API.md` step 8](../API.md)); part 2, checkout, orders and Test MFS ([step 9](../API.md)): `GET /api/v1/checkout`, `POST`/`GET /api/v1/orders`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/pay`, `POST /api/v1/orders/:id/capture` (capturePayment), `GET`/`POST /api/mock-mfs/payments/:id(/pay)`. `amount_mismatch` is enforced at capture. Part 3, order states ([step 10](../API.md)): `POST /api/v1/orders/:id/advance` (ops; Bazar seller up to out for delivery), `/received` (Bazar buyer, releases escrow), `/cancel`, `/refund` (ops), `GET /api/v1/ops/orders`; COD collection and escrow release post on delivery. Part 4, the seller desk ([step 11](../API.md)): `GET /api/v1/seller/desk`, `GET /api/v1/seller/orders`, `GET`/`POST /api/v1/seller/listings`, `PATCH`/`DELETE /api/v1/seller/listings/:id` (restock with `add_stock`). Part 5, the shop rules ([step 12](../API.md)): `high_cod` holds a COD order above Tk 5,000 at checkout, `checkout_velocity` holds the checkout after 5 payment attempts in 10 minutes; both are released or rejected on the ops holds desk, which moves the order. Seeding the 21-day shop history (part 6) follows. Part 7, pay from the HatPay wallet ([step 9b](../API.md)): `method: "hatpay"` on checkout and orders, `GET`/`POST /api/v1/orders/:id/hatpay` (the confirm screen, then the PIN); the total comes straight from the buyer's own wallet, no Test MFS. The tables below are the original plan, with part 7 added.
+Exact request and response bodies, every error and every posting: [`docs/API.md`](../API.md) steps 8 (catalogue and bag), 9 (checkout and Test MFS), 9b (pay from the HatPay wallet), 10 (order states), 11 (seller desk) and 12 (shop rules). Screen contract: [`docs/productisation.md` §15.4 and §15.5](../productisation.md). Postman: folders 8–12. Sign-in and register: [`../group-1-wallet/API.md`](../group-1-wallet/API.md).
 
-## Shopper actions
+Every shop endpoint takes or returns `store`: `"shop"` (Hatbazar Store, Group 3) or `"market"` (Bazar, Group 4). The same endpoints serve both shops.
 
-| Action / route | Input | Does | Output / errors |
-|---|---|---|---|
-| `GET /store`, `GET /bazar` | `q`, `c` (category) | Lists products from the DB | Page |
-| `addToBag` | product_id, qty | Checks stock; Bazar: refuses a second seller in the same bag | Flash; "Only 3 left", "Your Bazar bag holds items from …" |
-| `setQty` | product_id, qty (0 removes) | Updates the bag | Back to checkout |
-| `GET /[store]/checkout` | `method` (`mfs`, `hatpay`, `cod`), `city` | Server computes subtotal, delivery, COD fee, total; for `hatpay` also the wallet balance before and after | Checkout page |
-| `placeOrder` | method, city, address | Recomputes everything from the DB, creates order + items, reserves stock, clears bag. MFS: creates a payment and redirects to Test MFS. HatPay: refused (`insufficient_balance`, nothing ordered) if the wallet holds less than the total, otherwise `pending_payment`. COD: `high_cod` check, then `placed` or `held` | Redirect to `/mock-pay/[id]`, the HatPay PIN screen or `/orders/[id]` |
-| `GET /orders/return?payment=` | payment id | **capturePayment** (see below) | Redirect to the order with a message |
-| `payAgain` | order id | New payment for a `pending_payment` MFS order (a HatPay order gets `409 pay_with_hatpay`) | Redirect to Test MFS |
-| `GET /orders/[id]/hatpay` | order id | HatPay confirm screen: pay to, total, fee (free), wallet balance before and after. Nothing moves | Confirm screen, then the PIN screen |
-| `payHatpay` | order id, PIN | **payOrderHatpay** (see below) | Order page with a message |
-| `confirmDelivered` | order id | Bazar buyer only, when `out_for_delivery`; releases escrow | Order page |
+## Browse (public, no sign-in)
 
-### capturePayment (the only place an MFS order becomes paid)
-
-1. `lookup(payment_id)` from the mock service: `{ status, amount, order_id }`.
-2. Payment must belong to this buyer and this order, order must be `pending_payment`.
-3. `declined` → `checkout` row `failed` with reason; audit `payment_failed`.
-4. `amount ≠ order.total` → `failed`, rule `amount_mismatch`; audit `payment_rejected`.
-5. `checkout_velocity` fires → `held`, entries stored; order `held`; audit `hold_placed`.
-6. Otherwise `post_transaction()`; order `paid`; audit `payment_validated`, `order_paid`.
-
-### payOrderHatpay (the only place a HatPay order becomes paid)
-
-`POST /api/v1/orders/:id/hatpay { pin }` → `pay_order_hatpay()` (`g3_hatpay_checkout.sql`).
-
-1. The order must be the buyer's, `method = hatpay`, `pending_payment` (`404` / `409 not_hatpay` / `409 order_not_payable`).
-2. The PIN is checked first, with the same wrong-PIN limits as sign-in (`401 wrong_pin`, `429 too_many_attempts`). Nothing is recorded for a wrong PIN.
-3. Under the wallet's per-payer lock (the same lock as `wallet_payment()`), audit `checkout_attempt`, then:
-4. `checkout_velocity` fires (5 or more earlier attempts in 10 minutes, Test MFS payments and HatPay checkouts counted together) → `held`, entries stored, order `held`; audit `hold_placed`. `202`.
-5. The wallet would go below zero → `checkout` row `failed`, nothing posted, the order still waits; audit `checkout_refused`. `422 insufficient_balance`.
-6. Otherwise post `W-<buyer>` → `SHOP-REV` + `SHOP-DLV` (Store) or `ESCROW` (Bazar); order `paid`; audit `checkout_posted`, `order_paid`. `200`.
-
-## Seller actions (G4)
-
-| Action | Does |
+| Method and path | Returns |
 |---|---|
-| `GET /seller` | Held in escrow, COD due, released balance; own orders; own listings |
-| `addListing` | name, Bangla tile word, price, stock, category, unit, blurb; audit `listing_added` |
-| `advanceOrder` | Own order: `paid`/`placed` → `packed` → `out_for_delivery` (not `delivered`) |
+| `GET /api/v1/catalogue?store=shop&q=&category=&seller=&in_stock=1&limit=&offset=` | `{ total, limit, offset, categories, rows: [{ id, store, store_name, name, bn, blurb, category, price, unit, stock, stock_note, seller }] }`. `stock_note` is `"Sold out"`, `"Only 3 left"` or `null`. `seller` is `{ seller_code, name, city }` on Bazar items, `null` on Store items |
+| `GET /api/v1/catalogue/:id` | One product, same shape. `404 product_not_found` if missing or taken down |
 
-## Ops (admin) actions
+## The bag (customers only)
 
-| Action | Does |
-|---|---|
-| `advanceOrder` | Any order to its next state (Store orders are moved by ops) |
-| `refundOrder` | Reversal posting + `refunded`, or `cancelled` if no money moved. The money goes back the way it came: through the MFS (`MFS-CLR`) for MFS and COD orders, to the buyer's wallet (`W-<buyer>`) for HatPay orders |
-| `releaseHold` / `rejectHold` | `checkout_velocity` (MFS or HatPay): post stored entries → `paid`. `high_cod`: → `placed`. Reject → `cancelled`, stock returned |
-| `writeExport` | CSV + dictionary |
+Two bags per shopper, one per shop. A Bazar bag holds one seller's items. Up to 20 of one item.
 
-## Mock payment service: Test MFS
-
-Lives in `app/(backend)/api/mock-mfs/` and its own `payments` table. The shop server talks to it like an outside provider.
-
-| Call | Request | Response |
+| Method and path | Body | Returns |
 |---|---|---|
-| `POST /api/mock-mfs/payments` | `{ order_id, amount, merchant: "SHOP" \| "ESCROW" }` | `{ payment_id: "PAY7KX2A", pay_url: "/mock-pay/PAY7KX2A" }` |
-| Page `GET /mock-pay/[id]` | — | Amount, merchant, test MFS number + PIN fields, test switch |
-| `POST /mock-pay/[id]` | `msisdn`, `pin`, `mode` = `normal` \| `short` \| `decline` | Sets status; redirects the browser to `/orders/return?payment=PAY7KX2A` |
-| `GET /api/mock-mfs/payments/[id]` | — | `{ id, order_id, status: "authorized" \| "declined", amount, reason }` |
+| `GET /api/v1/bag?store=shop` | — | `{ shop: Bag }` (both bags without `store`). `Bag` = `{ store, store_name, seller, lines: [{ product_id, name, bn, unit, price, qty, line_total, stock_note, problem }], items, subtotal, ready_for_checkout }` |
+| `POST /api/v1/bag` | `{ product_id, qty }` (1–20, default 1; adds to the line) | `{ changed, <store>: Bag }`. `409 bag_other_seller` · `422 not_enough_stock` ("Only 3 left.") · `422 qty_limit` · `404 product_not_found` |
+| `PATCH /api/v1/bag/:product_id` | `{ qty }` (0 removes) | The updated bag; same errors |
+| `DELETE /api/v1/bag?store=market` | — | Empties that bag |
 
-Test switch meanings: `normal` approves the full amount; `short` approves Tk 100 less (to demonstrate `amount_mismatch`); `decline` declines. Test credentials: MFS number `01700000000`, PIN `1111`.
+## Checkout and orders (customers)
 
-## Public files
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/checkout?store=shop&method=mfs&city=Dhaka` | — | `{ store, store_name, seller, method, city, lines, subtotal, delivery, cod_fee, total, wallet, can_place, problems }`. `method`: `mfs`, `hatpay`, `cod`. For `hatpay`, `wallet` = `{ pay_from, balance, balance_after, enough_balance }`; otherwise `null`. Nothing moves |
+| `POST /api/v1/orders` | `{ store, method, city, address }` (address 10–200 characters) | `201 { order, payment, hatpay, next }`. **MFS**: `pending_payment`, `payment = { payment_id, amount, status }` → go to `/mock-pay/<payment_id>`. **HatPay**: `pending_payment`, `hatpay = { order_id, … }` → go to `/orders/<id>/hatpay`. **COD**: `placed`, no payment → go to `/orders/<id>`. `202` held (`high_cod`, COD above Tk 5,000). `422 insufficient_balance` (HatPay, nothing ordered) · `422 bag_empty` · `422 not_enough_stock` / `not_on_sale` · `422 validation` (`fields.address`) |
+| `GET /api/v1/orders?store=shop` | — | `{ count, rows: [order] }`, newest first. `order` = `{ order_id, store, store_name, status, method, subtotal, delivery, cod_fee, total, city, address, txn_id, placed_at }` |
+| `GET /api/v1/orders/:id` | — | `order` plus `items`, `history` (status timeline), `payments` (Test MFS attempts), `transactions` (ledger rows: checkout, refund, release). The buyer, the order's seller or the ops desk; anyone else `404` |
+| `POST /api/v1/orders/:id/pay` | — | A new Test MFS payment for an MFS order still `pending_payment`: `{ order, payment }` → go to `/mock-pay/<payment_id>`. HatPay order `409 pay_with_hatpay` |
+| `POST /api/v1/orders/:id/cancel` | `{ reason }` (optional, up to 200) | Only while no money has moved; stock goes back. Paid order `409 cannot_cancel` |
+| `POST /api/v1/orders/:id/received` | — | Bazar buyer, order `out_for_delivery`: delivered, escrow released to the seller. Store order `409 not_bazar` |
 
-`GET /export/transactions.csv`, `GET /export/data_dictionary.csv` (read-only, for Google Sheets).
+## Paying an MFS order: Test MFS, then capture
+
+| Method and path | Who | Body | Returns |
+|---|---|---|---|
+| `GET /api/mock-mfs/payments/:id` | the payer | — | `{ provider: "Test MFS", payment_id, pay_to, amount, status, approved_amount, test_switch, test_credentials }` |
+| `POST /api/mock-mfs/payments/:id/pay` | the payer | `{ msisdn: "01700000000", pin: "1111", mode }`, `mode` = `normal` (approve) · `short` (approve Tk 100 less) · `decline` | `{ provider, payment_id, status, amount, approved_amount, reason, return_to: { method: "POST", path: "/api/v1/orders/<order_id>/capture", body: { payment_id } } }`. Wrong test number or PIN `401 mock_pay_wrong_pin`; already decided `409 payment_already_decided` |
+| `POST /api/v1/orders/:id/capture` | the buyer | `{ payment_id }` | **The only way an MFS order becomes paid.** The server looks the payment up itself. `200` paid · `202` held (`checkout_velocity`) · `422 payment_declined` or `422 amount_mismatch` (nothing taken, pay again) · `409 payment_used` (each payment counts once) · `409 payment_not_decided` · `409 order_not_payable`. Body: `{ txn_id, status, rule, reason }` |
+
+The browser carries only the payment id back from Test MFS. The thank-you page is not proof: the server checks the amount.
+
+## Paying a HatPay order (the buyer's own wallet)
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/orders/:id/hatpay` | — | Confirm screen: `{ order_id, store, pay_to, amount, fee: 0, pay_from, balance, balance_after, enough_balance, status, payable }`. Nothing moves. `409 not_hatpay` |
+| `POST /api/v1/orders/:id/hatpay` | `{ pin }` (the buyer's HatPay PIN) | `200 { status: "success", txn_id, order_status: "paid", amount, balance }` · `202` held (`checkout_velocity`) · `422 insufficient_balance` (nothing taken, the order waits) · `401 wrong_pin` · `429 too_many_attempts` · `409 order_not_payable` |
+
+Two screens, as for every wallet payment: the confirm screen (total, fee, balance after), then the PIN.
+
+## Seller desk (Group 4, sellers only)
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/v1/seller/desk` | — | `{ seller_code, money: { owed_to_you, waiting_in_escrow: { orders, your_share, buyers_paid }, cod_to_collect: { orders, your_share }, note }, orders: { to_pack, to_send, out_for_delivery, delivered, refunded_or_cancelled, waiting_for_payment }, listings: { on_sale, sold_out, taken_down } }`. `owed_to_you` is the `S-<wallet>` ledger balance |
+| `GET /api/v1/seller/orders?status=paid` | — | `{ count, rows: [{ order_id, status, your_next_step, method, buyer, deliver_to: { city, address }, items, item_total, commission, your_share, buyer_paid, placed_at, updated_at }] }`. Own orders only |
+| `POST /api/v1/orders/:id/advance` | `{ to: "packed" }` or `{ to: "out_for_delivery" }` | The seller's own Bazar order, one step. `409 bad_move` names the next step; `→ delivered` is `403` for a seller |
+| `GET /api/v1/seller/listings` | — | `{ count, rows }`: all own listings, including taken down (`on_sale: false`) |
+| `POST /api/v1/seller/listings` | `{ name, bn, blurb, category, price, unit, stock }` | `201`, on sale at once. Rules below |
+| `PATCH /api/v1/seller/listings/:id` | any of `name`, `bn`, `blurb`, `category`, `price`, `unit`, `active`, `add_stock` | The listing plus `changed` (before → after). Stock changes only through `add_stock` (± whole number); below zero `422 stock_below_zero` |
+| `DELETE /api/v1/seller/listings/:id` | — | Taken down (`active: false`); put back with `PATCH { active: true }` |
+
+Listing rules (server, `backend/lib/core/schemas.ts`): `name` 3–80 characters · `bn` one Bangla word, 1–20 characters · `blurb` up to 200 (optional) · `category` letters and spaces, 2–30 (e.g. Textiles) · `price` whole taka 1 – 10,00,000 · `unit` 1–20 characters (each, 5 kg) · `stock` 0–10,000 · `add_stock` −10,000 to 10,000, not 0.
+
+## Ops desk (admin)
+
+| Method and path | Does |
+|---|---|
+| `GET /api/v1/ops/orders?store=&status=&method=&limit=&offset=` | Every order with buyer and seller |
+| `POST /api/v1/orders/:id/advance` | Any order to its next step (Store orders are moved only by the ops desk) |
+| `POST /api/v1/orders/:id/cancel` / `refund` | Cancel (no money moved) or refund (`reason` required, 5–200) |
+| `GET /api/v1/ops/holds`, `POST /api/v1/ops/holds/:txn_id/release` / `reject` | `checkout_velocity` release → `paid`; `high_cod` release → `placed`; reject → `cancelled`, stock back |
+
+## Shop rules (step 12; thresholds in `backend/lib/shop/rules.ts`)
+
+| Rule | Applies to | Result |
+|---|---|---|
+| `amount_mismatch` | MFS capture: approved amount ≠ order total | Refused, `422`, pay again |
+| `checkout_velocity` | MFS capture and HatPay payment: 5 or more other attempts in 10 minutes | Held, `202`, order `held` |
+| `high_cod` | COD order above Tk 5,000 | Held at `POST /orders`, `202`, order `held` |
+
+Charges (`backend/lib/shop/fees.ts`): delivery Tk 60 in Dhaka, Tk 120 elsewhere · COD charge Tk 20 · Bazar commission 5% of the item total (taken from the seller at release).
+
+## Screens that call these
+
+| Route | Group | Calls |
+|---|---|---|
+| `/store`, `/bazar` | G3, G4 | `GET /catalogue`, `GET /bag` (count), `POST /bag` |
+| `/store/p/[id]`, `/bazar/p/[id]` | G3, G4 | `GET /catalogue/:id`, `POST /bag` |
+| `/store/bag`, `/bazar/bag` | G3, G4 | `GET /bag?store=`, `PATCH /bag/:product_id`, `DELETE /bag?store=` |
+| `/store/checkout`, `/bazar/checkout` | G3, G4 | `GET /checkout`, `POST /orders` |
+| `/mock-pay/[id]` | shop core (G3) | `GET` and `POST /api/mock-mfs/payments/:id(/pay)` |
+| `/orders/return?order=&payment=` | shop core (G3) | `POST /orders/:id/capture`, `POST /orders/:id/pay` |
+| `/orders/[id]/hatpay` | shop core (G3) | `GET` and `POST /orders/:id/hatpay` |
+| `/orders` | shop core (G4) | `GET /orders?store=` |
+| `/orders/[id]` | shop core (G4) | `GET /orders/:id`, `POST /orders/:id/pay`, `/cancel`, `/received` |
+| `/seller` | G4 | `GET /seller/desk` |
+| `/seller/orders` | G4 | `GET /seller/orders?status=`, `POST /orders/:id/advance` |
+| `/seller/listings` | G4 | `GET`, `POST`, `PATCH`, `DELETE /seller/listings(/:id)` |
+| `/seller/profile` | G4 | `GET /me`, `GET /balance` |
+| `/ops/orders`, `/ops/holds` | core | ops endpoints above |
+
+## Code map
+
+| File | Role |
+|---|---|
+| `backend/lib/shop/catalogue.ts`, `bag.ts` | Catalogue and bag (step 8) |
+| `backend/lib/shop/checkout.ts`, `orders.ts`, `fees.ts` | Pricing, placing orders, capture, HatPay, Test MFS calls |
+| `backend/lib/shop/mock-pay.ts` | The Test MFS provider |
+| `backend/lib/shop/fulfilment.ts` | Advance, received, cancel, refund |
+| `backend/lib/shop/rules.ts` | Shop-rule thresholds (one place) |
+| `backend/lib/bazar/seller.ts` | Seller desk, seller orders, listings |
+| `backend/supabase/migrations/*_g3_*.sql`, `*_g4_*.sql` | `bag_set()`, `place_order()`, `capture_payment()`, `advance_order()`, `cancel_order()`, `refund_order()`, `restock_product()`, `pay_order_hatpay()` |
+| `backend/tests/shop/`, `backend/tests/bazar/` | Tests |
