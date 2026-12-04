@@ -32,7 +32,7 @@ Branches: `g1/<topic>` (e.g. `g1/send-money`). Uses the core (login, ledger, aud
 | [PRODUCT.md](PRODUCT.md) | Product brief (PDF pp. 1–2) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Screens, routes, one send layer by layer |
 | [DATA_MODEL.md](DATA_MODEL.md) | Accounts and postings (PDF pp. 3–5) |
-| [API.md](API.md) | Server actions and the mock MFS |
+| [API.md](API.md) | The JSON API the wallet and agent screens call |
 | [CONTROLS.md](CONTROLS.md) | Vault, three rules, audit, playbook (PDF pp. 6–8) |
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Export and dashboard |
 | [DEMO.md](DEMO.md) | Ten-minute demo and defence |

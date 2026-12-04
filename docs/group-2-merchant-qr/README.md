@@ -9,8 +9,8 @@ The brief asks both wallet groups to ship every personal-wallet must-have. On th
 | Area | Path |
 |---|---|
 | Pay a shop: the customer's quote and PIN | Built by Group 1 (`/api/v1/payments`, `type: "merchant_pay"`); Group 2 uses it as is |
-| Merchant counter: QR, takings, settlement | `app/(frontend)/merchant/` |
-| Merchant pay, settlement, the `merchants` table | `backend/lib/merchant/` |
+| Merchant counter screens: today, QR card, settle now, history, profile | `app/(frontend)/merchant/`, `frontend/components/merchant/` |
+| Today's takings, the QR, settlement | `backend/lib/merchant/`, `app/(backend)/api/v1/merchant/`, `app/(backend)/api/cron/settle` |
 | Migrations | `backend/supabase/migrations/*_g2_*.sql` |
 | Seed scenarios (daily settlements, velocity bursts at shops) | `backend/scripts/seed/merchant.ts` |
 | Tests | `backend/tests/merchant/` |
