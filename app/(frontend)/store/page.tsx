@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/frontend/components/ui/layout";
+import { CatalogueView } from "@/frontend/components/shop/catalogue-view";
 
-// Placeholder until the screen lands in its own Group 3 pull request.
+// Public, but the tiles depend on who is signed in (bag button), read in the browser.
 export const instant = false;
 export const metadata: Metadata = { title: "Store" };
 
-export default function Page() {
-  return <PageHeader kicker="Hatbazar Store" title="Store" lead="Coming soon" />;
+export default function StorePage() {
+  return <CatalogueView store="shop" />;
 }

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/frontend/components/ui/layout";
+import { Suspense } from "react";
+import { ProductView } from "@/frontend/components/shop/product-view";
+import { Loading } from "@/frontend/components/ui/loading";
 
-// Placeholder until the screen lands in its own Group 3 pull request.
-export const instant = false;
 export const metadata: Metadata = { title: "Product" };
 
-export default function Page() {
-  return <PageHeader kicker="Hatbazar Store" title="Product" lead="Coming soon" />;
+export default function StoreProductPage() {
+  return (
+    <Suspense fallback={<Loading label="Reading the product" />}>
+      <ProductView store="shop" />
+    </Suspense>
+  );
 }
