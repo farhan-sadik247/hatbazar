@@ -41,7 +41,7 @@ export function ListingsView() {
   const current = typeof editing === "number" ? rows.find((r) => r.id === editing) : undefined;
 
   return (
-    <div className="max-w-4xl">
+    <div className="g4-seller-page g4-listings-page">
       <PageHeader
         kicker="Bazar seller"
         title="Listings"
@@ -54,6 +54,13 @@ export function ListingsView() {
           ) : undefined
         }
       />
+      {data && (
+        <div className="g4-listing-summary">
+          <div><strong>{rows.length}</strong><span>Total listings</span></div>
+          <div><strong>{rows.filter((r) => r.on_sale).length}</strong><span>Currently on sale</span></div>
+          <div><strong>{rows.filter((r) => r.stock <= 0).length}</strong><span>Out of stock</span></div>
+        </div>
+      )}
       <ErrorNotice error={error} className="mb-4" />
       {notice && (
         <Notice tone="ok" className="mb-4">
@@ -111,7 +118,7 @@ function ListingRow({ listing: l, onEdit, onDone }: { listing: Listing; onEdit: 
   const stockNumber = /^-?\d+$/.test(stockBy) && Number(stockBy) !== 0;
 
   return (
-    <li className={`rounded-[18px] border border-line bg-surface p-4 ${l.on_sale ? "" : "opacity-75"}`}>
+    <li className={`g4-listing-card ${l.on_sale ? "" : "g4-listing-inactive"}`}>
       <div className="flex flex-wrap items-start gap-4">
         <ProductSign bn={l.bn} seed={l.id} size="sm" />
         <div className="min-w-0 flex-1">
@@ -209,7 +216,7 @@ function ListingForm({ listing, onCancel, onDone }: { listing?: Listing; onCance
 
   const f = error?.fields ?? {};
   return (
-    <Panel title={listing ? `Edit ${listing.name}` : "Add a listing"} className="mb-2">
+    <Panel title={listing ? `Edit ${listing.name}` : "Add a listing"} className="mb-2 g4-listing-form">
       <form onSubmit={save} noValidate className="grid gap-4">
         <ErrorNotice error={error} />
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">

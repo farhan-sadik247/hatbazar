@@ -84,9 +84,9 @@ export function SellerOrders() {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="g4-seller-page g4-orders-page">
       <PageHeader kicker="Bazar seller" title="Orders" lead="Pack an order, then hand it to the courier. The buyer confirms delivery, and only then is your share released from escrow." />
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Show">
+      <div className="g4-order-filters" role="group" aria-label="Filter orders">
         {FILTERS.map((f) => (
           <Chip key={f.label} on={status === f.key} onClick={() => setStatus(f.key)}>
             {f.label}
@@ -109,7 +109,7 @@ export function SellerOrders() {
             const failure = actionError?.id === o.order_id ? actionError.failure : null;
             return (
               <li key={o.order_id}>
-                <Panel>
+                <Panel className="g4-order-card">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <Link href={`/orders/${o.order_id}`} className="text-lg font-semibold text-ink no-underline hover:underline">
