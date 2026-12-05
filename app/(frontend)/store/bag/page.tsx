@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/frontend/components/ui/layout";
+import { Suspense } from "react";
+import { RequireRole } from "@/frontend/components/require-role";
+import { BagView } from "@/frontend/components/shop/bag-view";
+import { Loading } from "@/frontend/components/ui/loading";
 
-// Placeholder until the screen lands in its own Group 3 pull request.
+// Guarded on the client (RequireRole after GET /api/v1/me): nothing instant to validate on the server.
+// Suspense sits outside the guard so URL reads stream on the client.
 export const instant = false;
 export const metadata: Metadata = { title: "Bag" };
 
 export default function Page() {
-  return <PageHeader kicker="Hatbazar Store" title="Bag" lead="Coming soon" />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <RequireRole roles={["customer"]}>
+        <BagView store="shop" />
+      </RequireRole>
+    </Suspense>
+  );
 }
