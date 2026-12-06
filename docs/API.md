@@ -142,6 +142,35 @@ No body. Ends the session; safe to call when signed out. Audit: `logout`.
 ### `GET /api/v1/me`
 `200 { "user": { … } }`, or `401 unauthenticated`. Never returns the PIN hash, salt or NID.
 
+### Reset PIN (signed out)
+
+Two steps, like sign-in: **wallet id + NID, then a one-time code + the new PIN**. The NID is the one given when the wallet was opened; it is checked against the KYC vault's fingerprint (`kyc_nid_matches()`), so the NID itself is still never stored. Seeded test people have NID `1990` + their wallet id without the leading `01` (`01711000001` → `1990711000001`; basic-tier people end in `00`).
+
+#### `POST /api/v1/auth/forgot-pin`
+```json
+{ "wallet_id": "01711000001", "nid": "1990711000001" }
+```
+`200`:
+```json
+{ "status": "otp_required", "next": "POST /api/v1/auth/reset-pin", "expires_in": 180,
+  "mock_sms": { "otp": "482915", "note": "Shown because test money has no SMS gateway." } }
+```
+Wrong wallet id or NID → `401 invalid_details` (same answer for both). A wrong NID counts toward the **same wrong-PIN limits** as sign-in (table above), so it cannot be guessed faster than a PIN: over a limit → `429 too_many_attempts`. On success the browser is signed out and the reset waits in the session. Audit: `pin_reset_started` / `pin_reset_failed` / `pin_reset_locked`.
+
+#### `POST /api/v1/auth/reset-pin`
+```json
+{ "otp": "482915", "pin": "54321", "pin_confirm": "54321" }
+```
+`200 { "status": "pin_reset", "wallet_id": "01711000001", "next": "POST /api/v1/auth/login" }`. The code follows the sign-in rules (3 minutes, 3 wrong tries): wrong code → `401 otp_invalid`; third wrong, expired or used → `401 otp_expired`, start again at forgot-pin. No reset in progress → `409 no_reset_in_progress`. `set_pin()` saves the new hash and, in the same step, clears the wallet's wrong-PIN count and any unused code. Then sign in with the new PIN. Audit: `pin_reset` / `pin_reset_otp_failed`.
+
+Test money shows the code on screen, so on this test system anyone who knows a wallet id and its NID can reset that PIN. With a real SMS gateway (`HATBAZAR_SHOW_OTP=false`) the code would reach only the phone.
+
+### `POST /api/v1/me/pin` (change PIN, signed in)
+```json
+{ "pin": "1234", "new_pin": "54321", "new_pin_confirm": "54321" }
+```
+`200 { "status": "pin_changed" }`. The new PIN must differ from the current one (`422 validation`, on `new_pin`). Wrong current PIN → `401 wrong_pin`, counted toward the wrong-PIN limits (`429 too_many_attempts` over them). Signed out → `401 unauthenticated`. Other signed-in devices stay signed in until their session ends. Audit: `pin_changed` / `pin_failed` (detail "PIN change").
+
 ## Step 2: test people and agent float
 
 ### One-time set-up: `npm run seed:basics`

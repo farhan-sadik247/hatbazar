@@ -165,6 +165,9 @@ export function LoginFlow() {
               Continue
             </Button>
             <p className="text-sm text-ink-2">
+              <Link href={wallet.length === 11 ? `/login/forgot-pin?wallet=${wallet}` : "/login/forgot-pin"}>Forgot your PIN?</Link>
+            </p>
+            <p className="text-sm text-ink-2">
               New to HatPay? <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}>Open a wallet</Link>
             </p>
           </form>
@@ -212,8 +215,8 @@ export function LoginFlow() {
   );
 }
 
-/** "Expires in 2:41", counting down from the server's expires_in. Display only. */
-function Countdown({ until }: { until: number | null }) {
+/** "Expires in 2:41", counting down from the server's expires_in. Display only. Also used by Forgot PIN. */
+export function Countdown({ until }: { until: number | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);

@@ -496,6 +496,127 @@
       ]
     },
     {
+      "name": "1c. Auth: reset and change PIN",
+      "item": [
+        {
+          "name": "Forgot PIN: wrong NID (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('generic message, does not say which part was wrong', () => pm.expect(pm.response.json().error.code).to.eql('invalid_details'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/forgot-pin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"nid\": \"1990000000001\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Forgot PIN step 1: wallet id + NID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.mock_sms) pm.collectionVariables.set('otp', j.mock_sms.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/forgot-pin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{walletId}}\",\n  \"nid\": \"1990123456789\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Forgot PIN step 2: code + new PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Resets to the same {{pin}}, so the rest of the collection keeps working.",
+                  "pm.test('200 pin_reset', () => pm.expect(pm.response.json().status).to.eql('pin_reset'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/reset-pin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\",\n  \"pin\": \"{{pin}}\",\n  \"pin_confirm\": \"{{pin}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Change PIN while signed out (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/me/pin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"{{pin}}\",\n  \"new_pin\": \"54321\",\n  \"new_pin_confirm\": \"54321\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "2. Admin setup (ops desk)",
       "description": "Run `npm run seed:basics` once first. Signs in as the ops desk (01511000001, PIN 1234), then creates people and agent float.",
       "item": [

@@ -35,6 +35,46 @@ export const verifyOtpBody = z.object({
   otp: z.string({ error: "Enter the 6-digit code." }).trim().regex(/^\d{6}$/, "The code is 6 digits."),
 });
 
+const otp = z.string({ error: "Enter the 6-digit code." }).trim().regex(/^\d{6}$/, "The code is 6 digits.");
+
+/** Forgot PIN, step 1: prove who you are with the NID given when the wallet was opened. */
+export const forgotPinBody = z.object({
+  wallet_id: walletId,
+  nid: z.string({ error: "Enter the NID." }).trim().regex(/^\d{10}$|^\d{13}$|^\d{17}$/, "The NID is 10, 13 or 17 digits."),
+});
+
+/** Forgot PIN, step 2: the one-time code and the new PIN, twice. */
+export const resetPinBody = z
+  .object({ otp, pin, pin_confirm: z.string({ error: "Repeat the new PIN." }) })
+  .refine((b) => b.pin === b.pin_confirm, {
+    path: ["pin_confirm"],
+    message: "The two PINs do not match.",
+    when: (p) => {
+      const v = p.value as { pin?: unknown; pin_confirm?: unknown } | undefined;
+      return typeof v?.pin === "string" && typeof v?.pin_confirm === "string";
+    },
+  });
+
+/** Change PIN while signed in: the current PIN, then the new one twice. */
+export const changePinBody = z
+  .object({ pin, new_pin: pin, new_pin_confirm: z.string({ error: "Repeat the new PIN." }) })
+  .refine((b) => b.new_pin === b.new_pin_confirm, {
+    path: ["new_pin_confirm"],
+    message: "The two PINs do not match.",
+    when: (p) => {
+      const v = p.value as { new_pin?: unknown; new_pin_confirm?: unknown } | undefined;
+      return typeof v?.new_pin === "string" && typeof v?.new_pin_confirm === "string";
+    },
+  })
+  .refine((b) => b.new_pin !== b.pin, {
+    path: ["new_pin"],
+    message: "Choose a PIN different from the current one.",
+    when: (p) => {
+      const v = p.value as { pin?: unknown; new_pin?: unknown } | undefined;
+      return typeof v?.pin === "string" && typeof v?.new_pin === "string";
+    },
+  });
+
 /** Ops desk creates agents, merchants, sellers (and extra customers). Admins only come from the seed. */
 export const adminCreateUserBody = z.object({
   wallet_id: walletId,
@@ -335,3 +375,6 @@ export type OpsKycQuery = z.infer<typeof opsKycQuery>;
 
 export type RegisterBody = z.infer<typeof registerBody>;
 export type LoginBody = z.infer<typeof loginBody>;
+export type ForgotPinBody = z.infer<typeof forgotPinBody>;
+export type ResetPinBody = z.infer<typeof resetPinBody>;
+export type ChangePinBody = z.infer<typeof changePinBody>;

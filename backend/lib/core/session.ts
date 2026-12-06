@@ -13,6 +13,8 @@ export type SessionData = {
   role?: string;
   /** Between the PIN step and the code step. */
   pending?: { userId: string; walletId: string; exp: number };
+  /** Forgot PIN: between the NID step and the code + new PIN step. */
+  reset?: { userId: string; walletId: string; exp: number };
 };
 
 export type Session = IronSession<SessionData>;
