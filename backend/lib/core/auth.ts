@@ -30,7 +30,7 @@ export async function register(body: RegisterBody): Promise<PublicUser> {
 }
 
 /** Issue a code through the database so the send counter and tries cannot be raced or reset. */
-async function issueOtp(userId: string, fresh: boolean): Promise<string> {
+export async function issueOtp(userId: string, fresh: boolean): Promise<string> {
   const code = newOtp();
   const { data, error } = await db().rpc("otp_issue", {
     p_user_id: userId,
@@ -50,17 +50,13 @@ async function issueOtp(userId: string, fresh: boolean): Promise<string> {
 }
 
 /**
- * Checks a PIN under the shared wrong-PIN limits (core_auth_hardening + core_pin_cap).
- * Used by sign-in and by payment confirmation, so both count toward the same limits.
- * Returns the user on success; throws 429 when a limit is reached, 401 when the PIN is wrong.
+ * Reserves one attempt under the shared wrong-PIN limits (core_auth_hardening + core_pin_cap) before
+ * a secret is checked. The reservation counts as a failure unless attemptOk() removes it.
+ * Used for the PIN (sign-in, payments, PIN change) and for the NID in Forgot PIN, so all of them
+ * count toward the same limits. Throws 429 when a limit is reached.
  */
-export async function checkPin(
-  walletId: string,
-  pin: string,
-  device: string,
-  context: "login" | "payment",
-): Promise<{ id: string; wallet_id: string }> {
-  // Reserve this attempt under a per-wallet lock before checking the PIN.
+export async function gateAttempt(walletId: string, device: string, lockedAction: string): Promise<number | null> {
+  // Reserve this attempt under a per-wallet lock before checking the secret.
   const { data: gate, error: gerr } = await db()
     .rpc("pin_gate", {
       p_wallet_id: walletId,
@@ -73,7 +69,7 @@ export async function checkPin(
     .single<{ allowed: boolean; reason: string | null; reservation_id: number | null }>();
   if (gerr) throw new Error(gerr.message);
   if (!gate.allowed) {
-    await audit(walletId, context === "login" ? "login_locked" : "payment_pin_locked", {
+    await audit(walletId, lockedAction, {
       detail:
         gate.reason === "device"
           ? "too many wrong PINs from this device"
@@ -83,6 +79,28 @@ export async function checkPin(
     });
     throw new ApiError(429, "too_many_attempts", `Too many wrong PINs. Wait ${AUTH.pinWindowMinutes} minutes and try again.`);
   }
+  return gate.reservation_id;
+}
+
+/** The secret was right: this attempt is not a failure. */
+export async function attemptOk(reservationId: number | null): Promise<void> {
+  if (reservationId === null) return;
+  const { error } = await db().rpc("pin_ok", { p_reservation_id: reservationId });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Checks a PIN under the shared wrong-PIN limits.
+ * Used by sign-in, payment confirmation and PIN change, so all of them count toward the same limits.
+ * Returns the user on success; throws 429 when a limit is reached, 401 when the PIN is wrong.
+ */
+export async function checkPin(
+  walletId: string,
+  pin: string,
+  device: string,
+  context: "login" | "payment" | "pin_change",
+): Promise<{ id: string; wallet_id: string }> {
+  const reservation = await gateAttempt(walletId, device, context === "login" ? "login_locked" : "payment_pin_locked");
 
   const { data: user, error } = await db()
     .from("users")
@@ -98,15 +116,12 @@ export async function checkPin(
       // Same answer either way, so the API does not reveal which wallet ids exist.
       throw new ApiError(401, "invalid_credentials", "The wallet id or PIN is not right. Check both and try again.");
     }
-    await audit(walletId, "pin_failed", { detail: "payment confirmation" });
+    await audit(walletId, "pin_failed", { detail: context === "pin_change" ? "PIN change" : "payment confirmation" });
     throw new ApiError(401, "wrong_pin", "That PIN is not right.", { pin: "That PIN is not right." });
   }
 
   // Right PIN: this attempt is not a failure.
-  if (gate.reservation_id !== null) {
-    const { error: okErr } = await db().rpc("pin_ok", { p_reservation_id: gate.reservation_id });
-    if (okErr) throw new Error(okErr.message);
-  }
+  await attemptOk(reservation);
   return { id: user.id, wallet_id: user.wallet_id };
 }
 
@@ -117,6 +132,7 @@ export async function loginWithPin(session: Session, body: LoginBody, device: st
   session.userId = undefined;
   session.walletId = undefined;
   session.role = undefined;
+  session.reset = undefined;
   session.pending = { userId: user.id, walletId: user.wallet_id, exp: Date.now() + AUTH.otpTtlSeconds * 1000 };
   await session.save();
   await audit(user.wallet_id, "login_pin_ok", { detail: "one-time code issued" });

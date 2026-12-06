@@ -1,6 +1,6 @@
 "use client";
 
-// Profile: who this wallet belongs to, as GET /api/v1/me returns it (never the NID).
+// Profile: who this wallet belongs to, as GET /api/v1/me returns it (never the NID), and Change PIN.
 
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
@@ -8,6 +8,7 @@ import { ROLE_LABEL, useMe, useSession } from "@/frontend/lib/session";
 import { walletId } from "@/frontend/lib/format";
 import { PageHeader, Panel } from "@/frontend/components/ui/layout";
 import { Button, LinkButton } from "@/frontend/components/ui/button";
+import { ChangePinForm } from "@/frontend/components/auth/change-pin-form";
 
 export function ProfileView({ kicker = "HatPay" }: { kicker?: string }) {
   const me = useMe();
@@ -34,6 +35,7 @@ export function ProfileView({ kicker = "HatPay" }: { kicker?: string }) {
         </dl>
         <p className="mt-4 text-[13px] text-ink-3">Only a masked form of the ID is kept for display. The full NID is never shown or exported.</p>
       </Panel>
+      <ChangePinForm />
       <div className="mt-5 flex flex-wrap gap-2">
         <LinkButton href="/fees" variant="quiet">
           Fees, limits and rules

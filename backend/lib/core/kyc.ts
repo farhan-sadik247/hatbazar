@@ -6,6 +6,12 @@ export type KycResult =
   | { ok: true; fingerprint: string; match: "match" | "partial"; tier: "full" | "basic"; maskedId: string }
   | { ok: false; reason: "format" | "sanction"; message: string };
 
+/** The only form of the NID that is kept (in the KYC vault). Same digits, same fingerprint. */
+export function nidFingerprint(nidInput: string): string {
+  const nid = String(nidInput ?? "").replace(/\D/g, "");
+  return createHash("sha256").update(`hatbazar-kyc:${nid}`).digest("hex");
+}
+
 export function ekyc(nidInput: string): KycResult {
   const nid = String(nidInput ?? "").replace(/\D/g, "");
   if (![10, 13, 17].includes(nid.length)) {
@@ -21,7 +27,7 @@ export function ekyc(nidInput: string): KycResult {
   const partial = nid.endsWith("00");
   return {
     ok: true,
-    fingerprint: createHash("sha256").update(`hatbazar-kyc:${nid}`).digest("hex"),
+    fingerprint: nidFingerprint(nid),
     match: partial ? "partial" : "match",
     tier: partial ? "basic" : "full",
     maskedId: `****-****-${nid.slice(-4)}`,
