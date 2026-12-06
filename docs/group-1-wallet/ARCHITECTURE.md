@@ -13,44 +13,51 @@ Same server, same database, same website as Groups 2–4. A payment made on the 
 
 ## Screen map
 
-| Id | Screen | Route | Role |
-|---|---|---|---|
-| — | Landing | `/` | anyone |
-| — | Fees and rules | `/fees` | anyone |
-| — | Register (mock e-KYC) | `/register` | anyone |
-| W1 | Sign in: PIN | `/login` | anyone |
-| W2 | One-time code | `/login/code` | anyone |
-| W3 | Wallet home | `/wallet` | customer |
-| W4–W6 | Send: details, fee and total, PIN | `/pay/send`, `/confirm`, `/pin` | customer |
-| Q1–Q2 | Pay a shop (built by Group 1; Group 2 adds the shop's QR, takings and settlement) | `/pay/merchant`, `/confirm`, `/pin` | customer |
-| — | Cash-out (same four steps) | `/pay/cash-out/...` | customer |
-| W7, W9 | Result with ledger slip | `/txn/[id]?result=1` | participants, ops |
-| W8 | History | `/wallet/history` | customer, agent |
-| — | Profile and devices | `/wallet/profile` | signed in |
-| — | Agent desk, cash-in (four steps) | `/agent`, `/pay/cash-in/...` | agent |
-| O1 | Ops: holds | `/ops/holds` | admin |
-| — | Ops: overview + trial balance, transactions, audit, KYC, export | `/ops/...` | admin |
-| O2 | Ops: dashboard preview | `/ops/dashboard` | admin |
-| — | Install the app | `/app` | anyone |
+Pages are in `app/(frontend)/` (the brackets are route groups, not part of the URL). Payment steps (details, fee and total, PIN) are screens inside one page, not separate routes; the result is the shared transaction page.
+
+| Id | Screen | Route | Role | Built by |
+|---|---|---|---|---|
+| — | Landing | `/` | anyone | core (on `main`) |
+| — | Fees and rules | `/fees` | anyone | core (on `main`) |
+| — | Register (mock e-KYC) | `/register` | anyone | core (on `main`) |
+| W1, W2 | Sign in: PIN, then the one-time code | `/login` | anyone | core (on `main`) |
+| W3 | Wallet home | `/wallet` | customer | Group 1 |
+| W4–W6 | Send: details, fee and total, PIN | `/pay/send` | customer | Group 1 |
+| Q1–Q2 | Pay a shop: type the code, fee and total, PIN | `/pay/merchant` | customer | Group 1 (Group 2 builds the shop's QR, takings and settlement) |
+| — | Pay a shop from a QR link | `/pay?to=M-…&amount=…` | customer | Group 1 |
+| — | Cash-out: details, fee and total, PIN | `/pay/cash-out` | customer | Group 1 |
+| W7, W9 | Result with ledger slip (sent, held, refused) | `/txn/[id]?result=1` | the two parties, ops | core (on `main`) |
+| W8 | History | `/wallet/history` | customer | Group 1 |
+| — | Profile | `/wallet/profile` | customer | Group 1 |
+| — | Agent desk | `/agent` | agent | Group 1 |
+| — | Agent cash-in: details, fee and total, PIN | `/agent/cash-in` | agent | Group 1 |
+| — | Agent history | `/agent/history` | agent | Group 1 |
+| O1 | Ops: holds | `/ops/holds` | admin | core |
+| — | Ops: overview + trial balance, transactions, audit, KYC, export | `/ops/...` | admin | core |
+| O2 | Ops: dashboard preview | `/ops/dashboard` | admin | core |
+| — | Install the app | `/app` | anyone | core (on `main`) |
+
+Screen code: pages in `app/(frontend)/(wallet)/` and `app/(frontend)/agent/`, components in `frontend/components/wallet/` and `frontend/components/agent/`. Screens call the JSON API only (`api()` in `frontend/lib/api.ts`); the endpoints are in [API.md](API.md).
 
 ## One send, layer by layer
 
 ```
-Phone (W4) ──amount, receiver──▶ Server Action quoteSend()
-                                   • zod validation, receiver lookup
-                                   • quote = {amount, fee, total} from backend/lib/config.ts
-                                   • draft saved in session
-Phone (W5) ◀──── FeeBox: Tk 500 + Tk 5 = Tk 505
-Phone (W6) ──PIN──▶ Server Action confirmSend()
-                     1 pinMatches()            ──fail──▶ audit pin_failed
-                     2 audit send_attempt
-                     3 rules: daily_send_limit ──fire──▶ failed + audit send_refused
-                              velocity         ──fire──▶ held + pending entries + audit hold_placed
-                     4 mock MFS transfer()  → {ref, amount}; amount must equal quote
-                     5 insert transactions row
-                     6 rpc post_transaction(id, entries)  ──insufficient──▶ failed + send_refused
-                     7 audit send_posted
-Phone (W7) ◀──── result + ledger slip (read back from ledger_entries)
+Phone (W4) ──type, to, amount──▶ POST /api/v1/payments/quote
+                                   • zod validation, receiver lookup (lookup_gate: 30 per 10 minutes)
+                                   • fee from backend/lib/wallet/fees.ts, total, balance after
+                                   • quote saved in payment_quotes for 5 minutes
+Phone (W5) ◀──── FeeBox: Tk 500 + Tk 5 = Tk 505, balance after
+Phone (W6) ──quote_id, PIN──▶ POST /api/v1/payments/confirm
+                     1 quote checks, then the PIN (3 wrong PINs cancel the quote)
+                     2 claim_quote(): the quote is used exactly once
+                     3 mock MFS transfer() → {ref, amount}; amount must equal the quote
+                     4 wallet_payment() in one database step, under a per-wallet lock:
+                         audit send_attempt
+                         rules: daily_send_limit, monthly_send_limit ──fire──▶ failed + send_refused (422)
+                                velocity, amount_spike               ──fire──▶ held + hold_placed (202)
+                         post_transaction(entries)  ──insufficient──▶ failed + send_refused (422)
+                         audit send_posted (201)
+Phone (W7) ◀──── /txn/[id]?result=1: result + ledger slip (read back from ledger_entries)
 Laptop      ──── /ops: same id in trial balance, audit log; next export → dashboard
 ```
 
@@ -58,8 +65,8 @@ Laptop      ──── /ops: same id in trial balance, audit log; next export 
 
 | Path | Owner |
 |---|---|
-| `app/(frontend)/(wallet)`, `app/(frontend)/(site)`, `frontend/components/` | Front end |
-| `backend/lib/ledger.ts`, `backend/lib/auth.ts`, `app/(backend)/api/mock-mfs`, `backend/supabase/migrations` | Back end |
-| `backend/lib/rules.ts`, `backend/tests/rules.test.ts` | Risk and QA |
-| `backend/lib/export.ts`, `backend/scripts/seed.ts`, `backend/scripts/export.ts` | Data and analytics |
-| `backend/lib/config.ts` (fee and limit values) | Product lead approves every change |
+| `app/(frontend)/(wallet)/`, `app/(frontend)/agent/`, `frontend/components/wallet/`, `frontend/components/agent/` | Front end |
+| `app/(backend)/api/v1/payments/`, `backend/lib/wallet/payments.ts`, `backend/lib/wallet/postings.ts`, `backend/supabase/migrations/*_g1_*.sql` | Back end |
+| `backend/lib/wallet/rules.ts`, `backend/tests/wallet/` | Risk and QA |
+| `backend/scripts/seed/wallet.ts`, export columns in `docs/group-1-wallet/DATA_DICTIONARY.md` | Data and analytics |
+| `backend/lib/wallet/fees.ts` (fee values) | Product lead approves every change |

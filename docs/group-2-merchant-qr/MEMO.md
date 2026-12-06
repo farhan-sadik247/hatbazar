@@ -13,7 +13,7 @@ _Example shape:_ "Lower the settlement fee from 1% to 0.75% for shops that settl
 _"Dashboard view 4: settlement fees were Tk ___ over ___ days from ___ shops; shops that skipped settlement on ___% of days held an average of Tk ___ unsettled."_
 
 ### What changes
-_"`backend/lib/config.ts`: settlement percent 1 → 0.75 when the shop settled the previous day."_
+_"`backend/lib/merchant/fees.ts`: settlement percent 1 → 0.75 when the shop settled the previous day."_
 
 ### What we expect from the next 300 rows
 _"Daily settlement share rises from ___% to above 90%; settlement fee revenue falls by no more than 15%."_

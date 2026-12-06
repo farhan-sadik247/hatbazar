@@ -46,7 +46,7 @@ Known gap (decided to leave for now): Group 1's wallet rules (`velocity`, `amoun
 
 ## 3. Audit log
 
-Insert-only (database triggers). Events: `order_created`, `payment_started`, `payment_returned`, `payment_validated`, `payment_failed`, `payment_rejected`, `checkout_attempt`, `checkout_posted`, `checkout_refused` (HatPay), `order_paid`, `order_placed_cod`, `hold_placed`, `hold_released`, `hold_rejected`, `order_packed`, `order_out_for_delivery`, `order_delivered`, `cod_collected`, `escrow_released`, `order_refunded`, `order_cancelled`, `listing_added`, `export_written`, plus the login events.
+Insert-only (database triggers). Events: `order_placed`, `payment_validated`, `payment_failed`, `payment_rejected` (MFS capture), `checkout_attempt`, `checkout_posted`, `checkout_refused` (HatPay), `order_paid`, `hold_placed`, `hold_released`, `hold_rejected`, `order_packed`, `order_out_for_delivery`, `order_delivered`, `order_refunded`, `order_cancelled`, `listing_added`, `listing_updated`, `listing_taken_down`, `listing_back_on_sale`, `export_written`, plus the login events. Delivery money shows as a `cod_collected` or `escrow_release` transaction, not a separate audit event.
 
 Sample lines for the PDF:
 
@@ -62,7 +62,7 @@ Reproduce: one shopper starts six payments for the same order within 10 minutes 
 
 | Step | What happens | Audit |
 |---|---|---|
-| **Detect** | Sixth attempt trips the rule; shopper sees "Held for review, your wallet was not charged" | `payment_returned` |
+| **Detect** | Sixth attempt trips the rule at the capture (`POST /api/v1/orders/:id/capture`) or the HatPay payment; shopper sees "Held for review, your wallet was not charged" | `checkout_attempt` (HatPay) or the capture's `hold_placed` |
 | **Contain** | Order `held`, entries stored, nothing posts | **`hold_placed`** |
 | **Eradicate** | Ops reads the attempts: many declines then success can mean card/wallet testing. Reject and contact the shopper | `hold_rejected` |
 | **Recover** | If genuine (shopper kept mistyping the PIN): release → order paid | `hold_released`, `order_paid` |
@@ -73,7 +73,7 @@ Reproduce: buy a cane armchair (Tk 6,500) cash on delivery.
 
 | Step | What happens | Audit |
 |---|---|---|
-| **Detect** | Checkout sees a COD basket above Tk 5,000 | `order_created` |
+| **Detect** | Placing the order sees a COD basket above Tk 5,000 | `order_placed` |
 | **Contain** | Order `held`; seller does not see it to pack | **`hold_placed`** |
 | **Eradicate** | Ops calls the buyer (test: checks order history and city). Fake or unreachable → reject | `hold_rejected`, `order_cancelled` |
 | **Recover** | Confirmed → release; order `placed`; seller packs | `hold_released` |
@@ -84,7 +84,7 @@ Reproduce: buy a cane armchair (Tk 6,500) cash on delivery.
 | # | Test | Expected |
 |---|---|---|
 | T1 | Pay with test switch "Return Tk 100 less" | `failed`, `amount_mismatch`, order unpaid, no ledger lines |
-| T2 | Close the browser on Test MFS after approving | Order still `pending_payment` until `/orders/return` runs on the server |
+| T2 | Close the browser on Test MFS after approving | Order still `pending_payment` until the capture (`POST /api/v1/orders/:id/capture`, sent by the `/orders/return` page or "Pay again") runs on the server |
 | T3 | Six payment attempts in 10 minutes | Sixth held, `hold_placed` |
 | T4 | COD order Tk 5,001 | Held, `high_cod` |
 | T5 | COD order Tk 5,000 | Placed |

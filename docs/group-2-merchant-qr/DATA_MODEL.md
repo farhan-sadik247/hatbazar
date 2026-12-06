@@ -17,17 +17,9 @@ Owner: back end. Approved by the PM before screens are built. Core tables and `p
 | `SYS-FEE` | `fee_income` | Hatbazar | no |
 | `SYS-ISSUE` | `issuance` | test e-money for agent floats | **yes** |
 
-## Extra table
+## No extra table
 
-```sql
-create table merchants (
-  user_id uuid primary key references users(id),
-  code text unique not null,          -- M-01911000001
-  trade_name text not null,           -- Tong Cha Corner
-  area text not null,                 -- Mirpur 10
-  last_settled_at timestamptz
-);
-```
+A shop is a row in the core `users` table with role `merchant`: its trading name is `users.name`, its city is `users.city`, and its shop code is `M-` + its wallet id (`M-01911000001`), worked out in code, not stored. Its money is its two ledger accounts, `MU-<wallet_id>` and `MS-<wallet_id>`. The last settlement is read from `transactions` (`txn_type = 'settlement'`). Group 2's only migration, `g2_settlement.sql`, adds the function `settle_merchant()`.
 
 ## Transaction types
 
@@ -82,4 +74,4 @@ Send, cash-in and cash-out postings are exactly as in `../group-1-wallet/DATA_MO
 
 ## Seed accounts
 
-24 customers, 5 agents, 4 merchants (`01911000001` Tong Cha Corner, Dhaka; `002` Pahartoli Fruit Stall, Chattogram; `003` Bandar Bazar Pharmacy, Sylhet; `004` Boi Bari Book Corner, Khulna), 1 ops desk. PIN 1234.
+12 customers (`01711000001`–`012`), 5 agents, 4 merchants (`01911000001` Tong Cha Corner, Dhaka; `002` Pahartoli Fruit Stall, Chattogram; `003` Bandar Bazar Pharmacy, Sylhet; `004` Boi Bari Book Corner, Khulna), 1 ops desk. PIN 1234.

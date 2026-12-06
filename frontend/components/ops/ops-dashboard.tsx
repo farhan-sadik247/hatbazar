@@ -31,6 +31,8 @@ type Row = {
   fee: number;
   status: string;
   rule: string;
+  order_id: string;
+  order_status: string;
 };
 
 const LINES = [
@@ -55,6 +57,8 @@ function toRows(csv: string): Row[] {
     fee: at("fee_tk"),
     status: at("status"),
     rule: at("rule_name"),
+    order_id: at("order_id"),
+    order_status: at("order_status"),
   };
   return rest
     .filter((r) => r.length >= head.length)
@@ -69,7 +73,44 @@ function toRows(csv: string): Row[] {
       fee: Number(r[i.fee]) || 0,
       status: r[i.status],
       rule: r[i.rule],
+      order_id: r[i.order_id] ?? "",
+      order_status: r[i.order_status] ?? "",
     }));
+}
+
+const ORDER_WORD: Record<string, string> = {
+  pending_payment: "waiting for payment",
+  placed: "placed",
+  paid: "paid",
+  held: "held",
+  packed: "packed",
+  refunded: "refunded",
+  cancelled: "cancelled",
+};
+
+/** Shop orders (Store and Bazar) by where delivery stands, each order counted once by its current status. */
+function deliveryBars(rows: Row[]) {
+  const status = new Map<string, string>();
+  for (const r of rows) if (r.order_id && r.order_status) status.set(r.order_id, r.order_status);
+  const tally = new Map<string, number>();
+  for (const s of status.values()) tally.set(s, (tally.get(s) ?? 0) + 1);
+  const count = (s: string) => tally.get(s) ?? 0;
+  const others = [...tally.entries()].filter(([s]) => s !== "delivered" && s !== "out_for_delivery").sort((a, b) => b[1] - a[1]);
+  const othersTotal = others.reduce((n, [, v]) => n + v, 0);
+  const breakdown = others.map(([s, n]) => `${n} ${ORDER_WORD[s] ?? humanize(s)}`).join(", ");
+  return {
+    orders: status.size,
+    breakdown,
+    bars: [
+      { label: "Delivered", value: count("delivered") },
+      { label: "Out for delivery", value: count("out_for_delivery") },
+      {
+        label: "Others",
+        value: othersTotal,
+        title: `Others: ${breakdown || "none"}`,
+      },
+    ],
+  };
 }
 
 /** Count (or sum) rows by a key, largest first. */
@@ -130,6 +171,7 @@ export function OpsDashboard() {
       fees: groupBy(posted, (r) => r.txn_type, (r) => r.fee).filter(([, v]) => v !== 0),
       cities: groupBy(rows, (r) => r.city),
       channels: groupBy(rows, (r) => r.channel),
+      delivery: deliveryBars(rows),
     };
   }, [all, line]);
 
@@ -181,6 +223,19 @@ export function OpsDashboard() {
           <div className="grid gap-4 lg:grid-cols-3">
             <Panel title="Funnel">
               <Bars items={d.funnel.map((f) => ({ label: f.label, value: f.value, text: f.value.toLocaleString("en-IN"), warn: f.warn }))} />
+            </Panel>
+            <Panel title="Orders by delivery">
+              {d.delivery.orders ? (
+                <>
+                  <Bars items={d.delivery.bars.map((b) => ({ label: b.label, value: b.value, text: b.value.toLocaleString("en-IN"), title: b.title }))} />
+                  <p className="mt-3 text-[13px] text-ink-3">
+                    {d.delivery.orders.toLocaleString("en-IN")} {line === "shop" ? "Store" : line === "market" ? "Bazar" : "Store and Bazar"} orders, each counted once by its status now.
+                    {d.delivery.breakdown && ` Others: ${d.delivery.breakdown}.`}
+                  </p>
+                </>
+              ) : (
+                <Empty />
+              )}
             </Panel>
             <Panel title="Volume by day">
               <DayColumns days={d.days} />

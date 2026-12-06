@@ -11,10 +11,10 @@ Each group is marked on its own product: own demo transaction, own dashboard (`p
 
 | Area | Path | Owner |
 |---|---|---|
-| Store catalogue and checkout | `app/(frontend)/store/` | G3 |
-| Bazar catalogue, seller desk | `app/(frontend)/bazar/`, `app/(frontend)/seller/` | G4 |
-| Shop core: cart, checkout, payment validation, order states, shop rules | `backend/lib/shop/`, `app/(frontend)/orders/`, `app/(frontend)/mock-pay/` | G3 + G4 (one reviewer from each) |
-| Listings, escrow release | `backend/lib/bazar/` | G4 (seller-side developer) |
+| Store pages (catalogue, product, bag, checkout) | `app/(frontend)/store/` | G3 |
+| Bazar pages, seller desk | `app/(frontend)/bazar/`, `app/(frontend)/seller/`, `frontend/components/seller/` | G4 |
+| Shop core: bag, checkout, payment validation, order states, shop rules, the shared screens | `backend/lib/shop/`, `app/(frontend)/orders/`, `app/(frontend)/mock-pay/`, `frontend/components/shop/` | G3 + G4 (one reviewer from each) |
+| Seller desk, seller orders, listings | `backend/lib/bazar/seller.ts`, `app/(backend)/api/v1/seller/` | G4 (seller-side developer) |
 | Migrations | `backend/supabase/migrations/*_g3_*`, `*_g4_*` | each group |
 | Seed scenarios | `backend/scripts/seed/store.ts`, `backend/scripts/seed/bazar.ts` | each group |
 | Tests | `backend/tests/shop/`, `backend/tests/bazar/` | each group |

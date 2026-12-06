@@ -4,7 +4,7 @@ Owner: risk and QA lead. Pages 6–8 of the project PDF.
 
 ## 1. KYC vault boundary
 
-Same as Group 1 (`../group-1-wallet/CONTROLS.md` §1). Merchants also register through mock e-KYC; their trade name and area live in `merchants`, never their owner's NID.
+Same as Group 1 (`../group-1-wallet/CONTROLS.md` §1). Merchants also register through mock e-KYC; their trading name and city live in `users` (role `merchant`), never their owner's NID, which stays a fingerprint in the KYC vault.
 
 ## 2. Three fraud rules
 

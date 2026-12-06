@@ -13,7 +13,7 @@ _Example shape:_ "Raise the cash-out fee at agents in Dhaka from 1% to 1.25%, mi
 Name the chart and the figure: _"Dashboard view 4, fee revenue by product: cash-out earned Tk ___ from ___ transactions between ___ and ___, ___% of all fee revenue, while agent commission at 0.4% cost Tk ___."_
 
 ### What changes
-The exact row in the fee table, limit or rule, before → after. _"`backend/lib/config.ts`: cash_out percent 1 → 1.25."_
+The exact row in the fee table, limit or rule, before → after. _"`backend/lib/wallet/fees.ts`: cash_out percent 1 → 1.25."_
 
 ### What we expect from the next 300 rows
 A testable prediction: _"Cash-out count falls by no more than 10%; fee revenue from cash-out rises by about 20%."_
