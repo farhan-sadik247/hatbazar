@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { BookCheck, Eye, FlaskConical, QrCode, Store, Users, WalletMinimal } from "lucide-react";
+import { LandingActions } from "@/frontend/components/landing-actions";
 import { LedgerSlip } from "@/frontend/components/ui/ledger-slip";
 
 export const metadata: Metadata = { title: { absolute: "Hatbazar" } };
@@ -14,9 +16,8 @@ export const metadata: Metadata = { title: { absolute: "Hatbazar" } };
 // result screen), filled with an example payment and labelled as one. It prints in once, which is
 // the page's only motion (and it respects reduced motion).
 //
-// On main the product screens are not built yet: a row shows "Being built at /route" until its
-// group's pages exist; then give it a `link` and it becomes one (docs/WORKFLOW.md says who owns
-// which route).
+// A row whose group's pages are not built yet shows "Being built at /route"; once they exist,
+// give it a `link` instead (docs/WORKFLOW.md says who owns which route).
 
 type Row = { name: string; who: string; text: string; icon: typeof Store; route?: string; link?: { href: string; label: string } };
 
@@ -33,7 +34,7 @@ const PAYMENTS: Row[] = [
     who: "For shops, built by Group 2",
     text: "A tea stall shows its QR, customers scan and pay with no fee, and the day's takings settle every evening.",
     icon: QrCode,
-    route: "/merchant",
+    link: { href: "/merchant", label: "Open the merchant desk" },
   },
 ];
 
@@ -43,14 +44,14 @@ const SHOPPING: Row[] = [
     who: "Hatbazar's own shop, built by Group 3",
     text: "Pantry and home goods, sold and delivered by Hatbazar. Pay on Test MFS or cash on delivery; an order counts as paid once the server checks the payment.",
     icon: Store,
-    route: "/store",
+    link: { href: "/store", label: "Shop the Store" },
   },
   {
     name: "Bazar",
     who: "Independent sellers, built by Group 4",
     text: "Weavers, mango growers and cane makers sell here. Your money waits in escrow and reaches the seller only after you confirm delivery.",
     icon: Users,
-    route: "/bazar",
+    link: { href: "/bazar", label: "Shop the Bazar" },
   },
 ];
 
@@ -62,7 +63,7 @@ const BOOKS: Row[] = [
     who: "Nothing here is real",
     text: "No real customer, NID or payment company. Fees, limits and rules are set on the server.",
     icon: FlaskConical,
-    link: { href: "/fees", label: "Every fee and limit" },
+    link: { href: "/fees", label: "See every fee and limit" },
   },
 ];
 
@@ -94,11 +95,12 @@ export default function Home() {
           <p className="mb-7 max-w-[52ch] text-lg text-ink-2">
             HatPay moves the money: a wallet with agents, and pay-by-QR for shops. Hatbazar is where you shop: our own Store, and a Bazar of independent sellers.
           </p>
-          <div className="flex max-w-[52ch] items-start gap-3 rounded-field bg-haldi-wash px-4 py-3 text-[15px] text-ink-2">
+          <LandingActions />
+          <div className="mt-6 flex max-w-[52ch] items-start gap-3 rounded-field bg-haldi-wash px-4 py-3 text-[15px] text-ink-2">
             <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full border border-haldi px-2.5 py-0.5 text-xs font-semibold text-haldi-deep">Test money</span>
             <p>
-              Nothing here is real money. Try the API in Postman: every test PIN is <b className="text-ink">1234</b>, and the one-time code comes back in the sign-in
-              response (there is no SMS on test money). <a href="/api/v1/health">Check the API is up</a>
+              Nothing here is real money, so try anything. Every test PIN is <b className="text-ink">1234</b> and the one-time code shows on screen.{" "}
+              <Link href="/login">Choose a test account</Link>
             </p>
           </div>
         </div>
@@ -150,10 +152,9 @@ function RowItem({ row }: { row: Row }): ReactNode {
         <p className="mt-1.5 max-w-[60ch] text-[15px] text-ink-2">{row.text}</p>
       </div>
       {row.link ? (
-        // Plain <a>: on main the links go to API routes, which are not pages.
-        <a href={row.link.href} className="col-start-2 inline-flex min-h-11 items-center whitespace-nowrap font-semibold md:col-start-3 md:self-center">
+        <Link href={row.link.href} className="col-start-2 inline-flex min-h-11 items-center whitespace-nowrap font-semibold md:col-start-3 md:self-center">
           {row.link.label}
-        </a>
+        </Link>
       ) : row.route ? (
         <span className="col-start-2 inline-flex min-h-11 items-center whitespace-nowrap text-sm text-ink-3 md:col-start-3 md:self-center">Being built at {row.route}</span>
       ) : null}
