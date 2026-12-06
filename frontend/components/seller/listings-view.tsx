@@ -41,7 +41,7 @@ export function ListingsView() {
   const current = typeof editing === "number" ? rows.find((r) => r.id === editing) : undefined;
 
   return (
-    <div className="g4-seller-page g4-listings-page">
+    <div className="max-w-4xl">
       <PageHeader
         kicker="Bazar seller"
         title="Listings"
@@ -55,11 +55,11 @@ export function ListingsView() {
         }
       />
       {data && (
-        <div className="g4-listing-summary">
-          <div><strong>{rows.length}</strong><span>Total listings</span></div>
-          <div><strong>{rows.filter((r) => r.on_sale).length}</strong><span>Currently on sale</span></div>
-          <div><strong>{rows.filter((r) => r.stock <= 0).length}</strong><span>Out of stock</span></div>
-        </div>
+        <dl className="mb-5 grid grid-cols-3 gap-3">
+          <Summary label="Total listings" value={rows.length} />
+          <Summary label="On sale" value={rows.filter((r) => r.on_sale).length} />
+          <Summary label="Out of stock" value={rows.filter((r) => r.stock <= 0).length} />
+        </dl>
       )}
       <ErrorNotice error={error} className="mb-4" />
       {notice && (
@@ -118,7 +118,7 @@ function ListingRow({ listing: l, onEdit, onDone }: { listing: Listing; onEdit: 
   const stockNumber = /^-?\d+$/.test(stockBy) && Number(stockBy) !== 0;
 
   return (
-    <li className={`g4-listing-card ${l.on_sale ? "" : "g4-listing-inactive"}`}>
+    <li className={`rounded-[18px] border border-line bg-surface p-4 ${l.on_sale ? "" : "opacity-75"}`}>
       <div className="flex flex-wrap items-start gap-4">
         <ProductSign bn={l.bn} seed={l.id} size="sm" />
         <div className="min-w-0 flex-1">
@@ -216,7 +216,7 @@ function ListingForm({ listing, onCancel, onDone }: { listing?: Listing; onCance
 
   const f = error?.fields ?? {};
   return (
-    <Panel title={listing ? `Edit ${listing.name}` : "Add a listing"} className="mb-2 g4-listing-form">
+    <Panel title={listing ? `Edit ${listing.name}` : "Add a listing"} className="mb-2">
       <form onSubmit={save} noValidate className="grid gap-4">
         <ErrorNotice error={error} />
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
@@ -241,5 +241,14 @@ function ListingForm({ listing, onCancel, onDone }: { listing?: Listing; onCance
         </div>
       </form>
     </Panel>
+  );
+}
+
+function Summary({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-field border border-line bg-surface px-4 py-3">
+      <dt className="text-[13px] text-ink-3">{label}</dt>
+      <dd className="stretch-narrow text-3xl font-bold text-neel">{value}</dd>
+    </div>
   );
 }
