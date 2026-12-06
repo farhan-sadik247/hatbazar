@@ -18,6 +18,7 @@ import { Skeleton } from "@/frontend/components/ui/loading";
 import { useAddToBag } from "./use-add-to-bag";
 import { BagButton } from "./bag-button";
 import { ShopGuide } from "./shop-guide";
+import { BazarHero } from "./bazar-hero";
 
 // What each shop is for is said once, in the guide under the title (ShopGuide).
 const COPY: Record<ShopStore, { kicker: string; title: string }> = {
@@ -42,14 +43,18 @@ export function CatalogueView({ store }: { store: ShopStore }) {
 
   return (
     <div>
-      <PageHeader
-        kicker={copy.kicker}
-        title={copy.title}
-        actions={<BagButton store={store} />}
-      />
+      {store === "market" ? (
+        <BazarHero />
+      ) : (
+        <PageHeader
+          kicker={copy.kicker}
+          title={copy.title}
+          actions={<BagButton store={store} />}
+        />
+      )}
       <ShopGuide current={store} />
 
-      <form onSubmit={search} role="search" className="mb-4 flex max-w-xl gap-2">
+      <form id={store === "market" ? "bazar-products" : undefined} onSubmit={search} role="search" className="mb-4 flex max-w-xl scroll-mt-6 gap-2">
         <label className="flex h-12 flex-1 items-center gap-2 rounded-field border-[1.5px] border-line bg-surface px-3.5 focus-within:border-neel">
           <Search aria-hidden size={18} strokeWidth={1.75} className="text-ink-3" />
           <span className="sr-only">Search</span>
