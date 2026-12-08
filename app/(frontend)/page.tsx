@@ -27,7 +27,7 @@ const PAYMENTS: Row[] = [
     who: "For everyone, built by Group 1",
     text: "Send money to any wallet, pay a shop by QR, and cash in or out at a Hatbazar Point agent. The fee and total come before the PIN.",
     icon: WalletMinimal,
-    route: "/wallet",
+    link: { href: "/wallet", label: "Open the wallet" },
   },
   {
     name: "HatPay QR",

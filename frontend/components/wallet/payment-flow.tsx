@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ScanLine } from "lucide-react";
 import { api, ApiFailure, asFailure } from "@/frontend/lib/api";
 import { tk, walletId } from "@/frontend/lib/format";
 import { AmountField, Field, PinField } from "@/frontend/components/ui/field";
@@ -19,6 +20,7 @@ import { PageHeader, Panel } from "@/frontend/components/ui/layout";
 import { Steps } from "@/frontend/components/ui/steps";
 import { ErrorNotice, Notice } from "@/frontend/components/ui/notice";
 import { actionLabel, cleanTo, clock, outcomeFor, PAYMENT_COPY, WRONG_PINS_BEFORE_CANCEL, type PaymentType, type Quote } from "./payment-helpers";
+import { QrScanner } from "./qr-scanner";
 
 type Step = "details" | "fee" | "pin";
 const STEP_INDEX: Record<Step, number> = { details: 0, fee: 1, pin: 2 };
@@ -49,6 +51,8 @@ export function PaymentFlow({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<ApiFailure | null>(null);
   const [pending, setPending] = useState(false);
+  // Pay a shop only: the in-app QR scanner is open (DESIGN.md Q1). Typing the code always works.
+  const [scanning, setScanning] = useState(false);
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -99,6 +103,7 @@ export function PaymentFlow({
     setPinTries(0);
     setNotice(null);
     setError(null);
+    setScanning(false);
     router.push(`/txn/${encodeURIComponent(txnId)}?result=1`);
   }
 
@@ -191,6 +196,23 @@ export function PaymentFlow({
 
       {step === "details" && (
         <form onSubmit={getQuote} noValidate className="grid gap-5">
+          {type === "merchant_pay" &&
+            (scanning ? (
+              <QrScanner
+                onScan={(qr) => {
+                  setScanning(false);
+                  setTo(qr.to);
+                  if (qr.amount) setAmount(qr.amount);
+                  setError(null);
+                  setNotice(qr.amount ? `Read from the QR: shop ${qr.to}, amount set by the shop. Check both, then see the fee.` : `Read from the QR: shop ${qr.to}. Enter the amount.`);
+                }}
+                onClose={() => setScanning(false)}
+              />
+            ) : (
+              <Button variant="quiet" className="justify-self-start" onClick={() => setScanning(true)} icon={<ScanLine aria-hidden size={18} strokeWidth={1.75} />}>
+                Scan the shop&apos;s QR
+              </Button>
+            ))}
           <Field label={copy.toLabel} hint={copy.toHint} placeholder={copy.toPlaceholder} value={to} onChange={(e) => setTo(e.target.value)} error={fields.to} autoComplete="off" inputMode={type === "send" || type === "cash_in" ? "numeric" : "text"} />
           <AmountField label="Amount" hint="Whole taka, Tk 1 to Tk 10,00,000" placeholder="0" value={amount} onChange={setAmount} error={fields.amount} />
           <Button type="submit" pending={pending}>
