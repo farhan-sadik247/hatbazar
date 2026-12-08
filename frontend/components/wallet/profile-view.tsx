@@ -5,10 +5,26 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { ROLE_LABEL, useMe, useSession } from "@/frontend/lib/session";
-import { walletId } from "@/frontend/lib/format";
+import { tk, walletId } from "@/frontend/lib/format";
+import { useApi } from "@/frontend/lib/hooks";
+import { Notice } from "@/frontend/components/ui/notice";
 import { PageHeader, Panel } from "@/frontend/components/ui/layout";
 import { Button, LinkButton } from "@/frontend/components/ui/button";
 import { ChangePinForm } from "@/frontend/components/auth/change-pin-form";
+
+type Fees = { products: { wallet: { limits: { daily_send: { full: number; basic: number } } } } };
+
+// The limits come from GET /api/v1/fees (the same numbers the payments use), never typed in here.
+function TierNote() {
+  const { data } = useApi<Fees>("/api/v1/fees");
+  const limit = data?.products.wallet.limits.daily_send;
+  if (!limit) return null;
+  return (
+    <Notice tone="info" className="mt-4">
+      Basic tier: daily send limit {tk(limit.basic)}. Full tier: {tk(limit.full)}.
+    </Notice>
+  );
+}
 
 export function ProfileView({ kicker = "HatPay" }: { kicker?: string }) {
   const me = useMe();
@@ -33,6 +49,7 @@ export function ProfileView({ kicker = "HatPay" }: { kicker?: string }) {
           <dt className="text-ink-3">ID on file</dt>
           <dd className="stretch-semi tracking-[0.04em]">{me.masked_id ?? "–"}</dd>
         </dl>
+        {me.role === "customer" && me.tier !== "full" && <TierNote />}
         <p className="mt-4 text-[13px] text-ink-3">Only a masked form of the ID is kept for display. The full NID is never shown or exported.</p>
       </Panel>
       <ChangePinForm />
